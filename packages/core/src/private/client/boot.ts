@@ -67,7 +67,10 @@ export default <T extends Dict>(frontend: string, u: Updater<T>) => {
     const { enctype } = target;
     const action = target.getAttribute("action") ?? location.href;
     const url = new URL(action, location.href);
-    const data = new FormData(target);
+    const submitter = (event as SubmitEvent).submitter;
+    const data = submitter === null
+      ? new FormData(target)
+      : new FormData(target, submitter);
     const form = enctype === http.MIME.MULTIPART_FORM_DATA
       ? data
       : new URLSearchParams(data as any);

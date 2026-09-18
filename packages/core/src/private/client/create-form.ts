@@ -216,7 +216,10 @@ function createForm<Result = unknown>(init: FormInit): FormController<Result> {
     const url = init.url
       ?? form_element.getAttribute("action")
       ?? globalThis.location.href;
-    const form_data = new FormData(form_element);
+    const submitter = (event as SubmitEvent | undefined)?.submitter;
+    const form_data = submitter === null || submitter === undefined
+      ? new FormData(form_element)
+      : new FormData(form_element, submitter);
 
     setSubmitting(true);
 

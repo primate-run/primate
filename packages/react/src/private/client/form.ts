@@ -60,6 +60,7 @@ function form<Values extends Dict = Dict>(
         preventDefault: () => event.preventDefault(),
         stopPropagation: () => event.stopPropagation(),
         currentTarget: event.currentTarget,
+        submitter: event.nativeEvent.submitter,
       } as unknown as Event);
     },
     [controller],
