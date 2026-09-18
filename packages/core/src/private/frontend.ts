@@ -1,5 +1,6 @@
 import type App from "#App";
 import type BuildApp from "#build/App";
+import client_app_asset from "#client-app-asset";
 import type ClientData from "#client/Data";
 import type Render from "#client/Render";
 import type ServerData from "#client/ServerData";
@@ -122,9 +123,7 @@ export default function frontend_module<
 
       if (!init.client) {
         if (app.mode === "development") {
-          const asset = app.assets.find(a =>
-            a.src?.includes("app") && a.src.endsWith(".js"),
-          );
+          const asset = app.assets.find(client_app_asset);
           if (asset === undefined) throw E.frontend_missing_app_js();
           const app_script = `<script type="module" src="${asset.src}"></script>`;
           return { body, head: head.concat(app_script), headers };
@@ -136,9 +135,7 @@ export default function frontend_module<
 
       if (!interactive) return { body, head, headers };
 
-      const app_asset = app.assets.find(asset =>
-        asset.src?.includes("app") && asset.src.endsWith(".js"),
-      );
+      const app_asset = app.assets.find(client_app_asset);
 
       if (app_asset === undefined) throw E.frontend_missing_app_js();
 
