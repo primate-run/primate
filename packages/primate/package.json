@@ -33,7 +33,7 @@
     "@rcompat/fs": "^0.35.1",
     "@rcompat/http": "~0.31.0",
     "@rcompat/is": "^0.12.1",
-    "@rcompat/runtime": "^0.17.0"
+    "@rcompat/runtime": "^0.17.1"
   },
   "devDependencies": {
     "@rcompat/type": "^0.18.0"
