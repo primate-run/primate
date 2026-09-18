@@ -213,7 +213,9 @@ function createForm<Result = unknown>(init: FormInit): FormController<Result> {
     const method = init.method
       ?? form_element.method.toUpperCase() as FormInit["method"]
       ?? "POST";
-    const url = init.url ?? form_element.action;
+    const url = init.url
+      ?? form_element.getAttribute("action")
+      ?? globalThis.location.href;
     const form_data = new FormData(form_element);
 
     setSubmitting(true);

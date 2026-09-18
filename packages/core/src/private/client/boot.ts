@@ -65,8 +65,8 @@ export default <T extends Dict>(frontend: string, u: Updater<T>) => {
     event.preventDefault();
     const target = event.target as HTMLFormElement;
     const { enctype } = target;
-    const action = target.action ?? location.pathname;
-    const url = new URL(action);
+    const action = target.getAttribute("action") ?? location.href;
+    const url = new URL(action, location.href);
     const data = new FormData(target);
     const form = enctype === http.MIME.MULTIPART_FORM_DATA
       ? data

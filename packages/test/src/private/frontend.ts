@@ -198,6 +198,21 @@ function frontend(dirname: string) {
       assert(tab.get("#submitted").exists()).true();
     });
 
+    test.case("form controls do not shadow the action URL", async assert => {
+      await using tab = await browser.open();
+      await tab.goto("/form");
+
+      const control = tab.window.document.createElement("input");
+      control.name = "action";
+      control.type = "hidden";
+      control.value = "queue";
+      tab.window.document.querySelector("form")?.append(control);
+
+      await tab.click("button");
+      await tab.waitfor(() => tab.get("#submitted").exists());
+      assert(tab.get("#submitted").exists()).true();
+    });
+
     test.case("url-bound form shows field error", async assert => {
       await using tab = await browser.open();
       await tab.goto("/form");
