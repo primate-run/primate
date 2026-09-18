@@ -53,6 +53,20 @@ test.case("accepts null inside array", assert => {
   assert(p.json().parse([1, null, "three"])).equals([1, null, "three"]);
 });
 
+test.case("drops undefined object values", assert => {
+  assert(p.json().parse({ port: undefined, host: "localhost" }))
+    .equals({ host: "localhost" });
+});
+
+test.case("drops nested undefined object values", assert => {
+  assert(p.json().parse({ server: { port: undefined, host: "localhost" } }))
+    .equals({ server: { host: "localhost" } });
+});
+
+test.case("rejects undefined array values", assert => {
+  assert(p.json()).invalid_type([[undefined]]);
+});
+
 test.case("rejects non-json value (bigint)", assert => {
   assert(p.json()).invalid_type([{ a: 1n }]);
 });

@@ -18,6 +18,15 @@ type JSONInfer<S extends JSONInput> = S extends ParsedJSON
   : JSONValue
   ;
 
+function json_with_undefined_object_values(x: unknown): boolean {
+  if (Array.isArray(x)) return x.every(json_with_undefined_object_values);
+  if (is.dict(x)) {
+    return Object.values(x).every(value =>
+      is.undefined(value) || json_with_undefined_object_values(value));
+  }
+  return is.json(x);
+}
+
 export default class JSONType<S extends JSONInput = undefined>
   extends Storable<"json", JSONInfer<S>> {
   #inner: S;
@@ -49,7 +58,9 @@ export default class JSONType<S extends JSONInput = undefined>
     // delegate to inner schema for typed validation
     if (is.defined(this.#inner)) return this.#inner.parse(x, options) as never;
 
-    if (!is.json(x)) throw E.invalid_type(x, "json", options);
+    if (!json_with_undefined_object_values(x)) {
+      throw E.invalid_type(x, "json", options);
+    }
 
     return JSON.parse(JSON.stringify(x));
   }
