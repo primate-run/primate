@@ -786,7 +786,9 @@ export default class SQLite implements SQLDB<Client> {
         ? options.input.parse(args)
         : undefined;
 
-      const query = options.query.replace(/:(\w+)/g, (_, name) => `$${name}`);
+      const query = is.defined(options.input)
+        ? options.query.replace(/:(\w+)/g, (_, name) => `$${name}`)
+        : options.query;
 
       const binds = is.defined(input)
         ? await bind(

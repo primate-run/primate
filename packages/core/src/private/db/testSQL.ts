@@ -125,6 +125,19 @@ export default function testSQL(db: SQLDB, cb: (setup: Setup) => void) {
       });
     });
 
+    test.case("raw SQL without input preserves colon-word literals", async assert => {
+      await $(async () => {
+        await db.create(users, { id: 1, name: "alice", age: 30 });
+
+        const selectLiteral = db.sql({
+          query: "SELECT ':true' AS name FROM users",
+          output: p.array(p({ name: p.string })),
+        });
+
+        assert(await selectLiteral()).equals([{ name: ":true" }]);
+      });
+    });
+
     test.case("insert with no output", async assert => {
       await $(async () => {
         const insert = db.sql({
@@ -241,4 +254,3 @@ export default function testSQL(db: SQLDB, cb: (setup: Setup) => void) {
     });
   });
 }
-

@@ -720,19 +720,22 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
 
       const params: unknown[] = [];
       const name_to_index = new Map<string, number>();
-      for (const [, name] of options.query.matchAll(/:(\w+)/g)) {
-        if (!name_to_index.has(name)) {
-          name_to_index.set(name, params.length + 1);
-          const types = Object.fromEntries(
-            Object.entries(options.input!.properties)
-              .map(([k, v]) => [k, (v as Storable).datatype]),
-          );
-          params.push(await bind_value(types[name], (input as Dict)[name]));
+      let query: string = options.query;
+      if (is.defined(options.input)) {
+        const types = Object.fromEntries(
+          Object.entries(options.input.properties)
+            .map(([k, v]) => [k, (v as Storable).datatype]),
+        );
+        for (const [, name] of options.query.matchAll(/:(\w+)/g)) {
+          if (!name_to_index.has(name)) {
+            name_to_index.set(name, params.length + 1);
+            params.push(await bind_value(types[name], (input as Dict)[name]));
+          }
         }
+        query = options.query.replace(/:(\w+)/g, (_, name) => {
+          return `:${name_to_index.get(name)}`;
+        });
       }
-      const query = options.query.replace(/:(\w+)/g, (_, name) => {
-        return `:${name_to_index.get(name)}`;
-      });
 
       const rows = await this.#sql<Dict[]>(query, params);
       return (is.defined(options.output)
