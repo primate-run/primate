@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 CONTAINER="${CONTAINER:-postgresql}"
 IMAGE="${IMAGE:-docker.io/library/postgres:17}"
-HOST_PORT="${HOST_PORT:-5432}"
+HOST_PORT="${HOST_PORT:-15432}"
 
 SUPERUSER="${SUPERUSER:-postgres}"
 SUPERUSER_PASSWORD="${SUPERUSER_PASSWORD:-password}"

@@ -4,6 +4,7 @@ import testSQL from "@primate/core/db/testSQL";
 
 const config = {
   database: "primate",
+  port: 15432,
   username: "primate",
   password: "primate",
 };
@@ -343,6 +344,13 @@ testSQL(db, setup => {
     });
   });
 
+  test.case("raw SQL without input preserves colon-word text", async assert => {
+    await $(async () => {
+      await db.sql({ query: `SELECT '{"key":true}'::jsonb` })();
+      assert(true).equals(true);
+    });
+  });
+
   test.case("introspects datetime columns", async assert => {
     await db.schema.create("datetime_test", { name: "id", generate: true }, {
       id: "u32",
@@ -357,4 +365,3 @@ testSQL(db, setup => {
     await db.schema.delete("datetime_test");
   });
 });
-

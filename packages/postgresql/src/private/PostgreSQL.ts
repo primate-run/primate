@@ -785,23 +785,23 @@ export default class PostgreSQL implements SQLDB<Sql> {
       }
     }
     return async args => {
-      const input = is.defined(options.input)
-        ? options.input.parse(args)
-        : undefined;
-
       const params: unknown[] = [];
       const name_to_index = new Map<string, number>();
-      const query = options.query.replace(PLACEHOLDER_RE, (_, name) => {
-        if (!name_to_index.has(name)) {
-          name_to_index.set(name, params.length + 1);
-          const types = Object.fromEntries(
-            Object.entries(options.input!.properties)
-              .map(([k, v]) => [k, (v as Storable).datatype]),
-          );
-          params.push(bind_value(types[name], (input as Dict)[name]));
-        }
-        return `$${name_to_index.get(name)}`;
-      });
+      let query: string = options.query;
+      if (is.defined(options.input)) {
+        const input = options.input.parse(args);
+        const types = Object.fromEntries(
+          Object.entries(options.input.properties)
+            .map(([k, v]) => [k, (v as Storable).datatype]),
+        );
+        query = options.query.replace(PLACEHOLDER_RE, (_, name) => {
+          if (!name_to_index.has(name)) {
+            name_to_index.set(name, params.length + 1);
+            params.push(bind_value(types[name], (input as Dict)[name]));
+          }
+          return `$${name_to_index.get(name)}`;
+        });
+      }
 
       const rows = await this.#sql<Dict[]>(query, params);
       return (is.defined(options.output)
