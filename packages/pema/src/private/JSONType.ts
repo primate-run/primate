@@ -19,7 +19,7 @@ type JSONInfer<S extends JSONInput> = S extends ParsedJSON
   ;
 
 function json_with_undefined_object_values(x: unknown): boolean {
-  if (Array.isArray(x)) return x.every(json_with_undefined_object_values);
+  if (is.array(x)) return x.every(json_with_undefined_object_values);
   if (is.dict(x)) {
     return Object.values(x).every(value =>
       is.undefined(value) || json_with_undefined_object_values(value));

@@ -28,6 +28,10 @@
 - Prefer focused package tests/builds for the files you changed, then mention exact verification commands in the task submission.
 - Use `pnpm install --lockfile-only` when a package manifest change may require lockfile updates.
 
+## Code conventions
+
+- Prefer `@rcompat/is` predicates over native type checks when an equivalent predicate exists, for example `is.array(value)` instead of `Array.isArray(value)`.
+
 ## Release branches and versions
 
 - `master` may track prerelease work for the next Primate line.
