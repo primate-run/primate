@@ -42,19 +42,7 @@ mix them in the same app.
 [Handlebars]: /docs/frontend/handlebars
 [Markdown]: /docs/frontend/markdown
 
-## Navigation
-
-Use the public client facade for programmatic browser navigation, such as a
-notification click handler:
-
-```ts
-import client from "primate/client";
-
-await client.navigate("/projects/42");
-```
-
-Same-origin destinations use Primate's SPA navigation. External destinations
-fall back to a normal browser navigation.
+For programmatic browser navigation, see [Client navigation](/docs/frontend/navigation).
 
 ## Features
 

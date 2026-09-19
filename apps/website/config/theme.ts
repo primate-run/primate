@@ -80,6 +80,9 @@ export default {
       items: [{
         href: "/frontend",
         title: "Intro",
+      }, {
+        href: "/frontend/navigation",
+        title: "Navigation",
       }].concat(...[
         "Angular",
         "Eta",
