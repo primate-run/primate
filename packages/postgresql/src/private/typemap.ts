@@ -1,5 +1,6 @@
 import type ColumnTypes from "#ColumnTypes";
 import type { TypeMap } from "@primate/core/db";
+import is from "@rcompat/is";
 
 function identity<C extends keyof ColumnTypes>(column: C): {
   bind: (value: ColumnTypes[C]) => ColumnTypes[C];
@@ -67,7 +68,7 @@ const typemap: TypeMap<ColumnTypes> = {
     },
     column: "JSONB",
     unbind(value) {
-      return JSON.parse(value as unknown as string);
+      return is.string(value) ? JSON.parse(value) : value;
     },
   },
   string: identity("TEXT"),

@@ -1,6 +1,9 @@
 import PostgreSQL from "#PostgreSQL";
+import typemap from "#typemap";
 import baseTest from "@primate/core/db/test";
 import testSQL from "@primate/core/db/testSQL";
+import test from "@rcompat/test";
+import type { JSONValue } from "@rcompat/type";
 
 const config = {
   database: "primate",
@@ -8,6 +11,14 @@ const config = {
   username: "primate",
   password: "primate",
 };
+
+test.case("JSONB unbinds serialized and parsed values", assert => {
+  const value = { jobs: [{ id: 14, status: "running" }] };
+  const json = typemap.json as { unbind(value: JSONValue): JSONValue };
+
+  assert(json.unbind(JSON.stringify(value))).equals(value);
+  assert(json.unbind(value)).equals(value);
+});
 
 baseTest(new PostgreSQL(config));
 
@@ -18,7 +29,19 @@ function normalize(sql: string) {
 }
 
 testSQL(db, setup => {
-  const { test, $, users, posts, transactions, json, query_equals } = setup;
+  const {
+    test: dbTest, $, users, posts, transactions, json, query_equals,
+  } = setup;
+
+  dbTest.case("reads JSONB values parsed by the driver", async assert => {
+    await $(async () => {
+      const value = { jobs: [{ id: 14, status: "running" }] };
+      await db.create(json, { id: "jsonb", data: value });
+
+      const [row] = await db.read(json, { where: { id: "jsonb" } });
+      assert(row.data).equals(value);
+    });
+  });
 
   query_equals("select all",
     () => db.read(users, { where: {} }),
@@ -84,7 +107,7 @@ testSQL(db, setup => {
     "SELECT * FROM \"users\" WHERE \"age\" > $1 ORDER BY \"name\" ASC LIMIT 5",
   );
 
-  test.case("$like uses LIKE", async assert => {
+  dbTest.case("$like uses LIKE", async assert => {
     await $(async () => {
       await db.read(users, { where: { name: { $like: "bob%" } } });
       const q = db.explain.users.query;
@@ -93,7 +116,7 @@ testSQL(db, setup => {
     });
   });
 
-  test.case("$ilike uses ILIKE", async assert => {
+  dbTest.case("$ilike uses ILIKE", async assert => {
     await $(async () => {
       await db.read(users, { where: { name: { $ilike: "bob%" } } });
       const q = db.explain.users.query;
@@ -102,14 +125,14 @@ testSQL(db, setup => {
   });
 
   // BIGINT handling, we cast to numeric on compare/order
-  test.case("u128 $gt uses ::numeric cast", async assert => {
+  dbTest.case("u128 $gt uses ::numeric cast", async assert => {
     await $(async () => {
       await db.read(transactions, { where: { amount: { $gt: 1000n } } });
       assert(db.explain.transactions.query.includes("::numeric")).true();
     });
   });
 
-  test.case("u64 pk $gte uses ::numeric cast", async assert => {
+  dbTest.case("u64 pk $gte uses ::numeric cast", async assert => {
     await $(async () => {
       await db.read(transactions, { where: { id: { $gte: 100n } } });
       assert(db.explain.transactions.query.includes("::numeric")).true();
@@ -117,14 +140,14 @@ testSQL(db, setup => {
   });
 
   // QUERY PLAN
-  test.case("plan: name equality uses Seq Scan (no index)", async assert => {
+  dbTest.case("plan: name equality uses Seq Scan (no index)", async assert => {
     await $(async () => {
       await db.read(users, { where: { name: "bob" } });
       assert(db.explain.users.plans.some(plan => /Seq Scan/i.test(plan))).true();
     });
   });
 
-  test.case("plan: pk lookup likely uses an index scan", async assert => {
+  dbTest.case("plan: pk lookup likely uses an index scan", async assert => {
     await $(async () => {
       await db.read(users, { where: { id: 1 } });
       const plans = db.explain.users.plans.join("\n");
@@ -132,7 +155,7 @@ testSQL(db, setup => {
     });
   });
 
-  test.case("join: simple many-relation", async assert => {
+  dbTest.case("join: simple many-relation", async assert => {
     await $(async () => {
       await db.create(users, { id: 1, name: "bob", age: 30 });
       await db.create(posts, { id: 1, user_id: 1, title: "post" });
@@ -155,7 +178,7 @@ testSQL(db, setup => {
     });
   });
 
-  test.case("join: field projection", async assert => {
+  dbTest.case("join: field projection", async assert => {
     await $(async () => {
       await db.create(users, { id: 1, name: "bob", age: 30 });
       await db.create(posts, { id: 1, user_id: 1, title: "post" });
@@ -181,7 +204,7 @@ testSQL(db, setup => {
     });
   });
 
-  test.case("phased: where triggers IN clause", async assert => {
+  dbTest.case("phased: where triggers IN clause", async assert => {
     await $(async () => {
       await db.create(users, { id: 1, name: "bob", age: 30 });
       await db.create(posts, { id: 1, user_id: 1, title: "hello" });
@@ -205,7 +228,7 @@ testSQL(db, setup => {
     });
   });
 
-  test.case("phased: sort triggers IN clause", async assert => {
+  dbTest.case("phased: sort triggers IN clause", async assert => {
     await $(async () => {
       await db.create(users, { id: 1, name: "bob", age: 30 });
       await db.create(posts, { id: 1, user_id: 1, title: "post" });
@@ -230,7 +253,7 @@ testSQL(db, setup => {
     });
   });
 
-  test.case("phased: limit triggers window function", async assert => {
+  dbTest.case("phased: limit triggers window function", async assert => {
     await $(async () => {
       await db.create(users, { id: 1, name: "bob", age: 30 });
       await db.create(posts, { id: 1, user_id: 1, title: "p1" });
@@ -256,7 +279,7 @@ testSQL(db, setup => {
     });
   });
 
-  test.case("phased: kind=one triggers window function", async assert => {
+  dbTest.case("phased: kind=one triggers window function", async assert => {
     await $(async () => {
       await db.create(users, { id: 1, name: "bob", age: 30 });
       await db.create(posts, { id: 1, user_id: 1, title: "p1" });
@@ -280,7 +303,7 @@ testSQL(db, setup => {
   });
 
   // window function
-  test.case("window: ORDER BY uses relation sort", async assert => {
+  dbTest.case("window: ORDER BY uses relation sort", async assert => {
     await $(async () => {
       await db.create(users, { id: 1, name: "bob", age: 30 });
       await db.create(posts, { id: 1, user_id: 1, title: "z-last" });
@@ -307,7 +330,7 @@ testSQL(db, setup => {
     });
   });
 
-  test.case("window: limit + sort returns correct row", async assert => {
+  dbTest.case("window: limit + sort returns correct row", async assert => {
     await $(async () => {
       await db.create(users, { id: 1, name: "bob", age: 30 });
       await db.create(posts, { id: 1, user_id: 1, title: "z-last" });
@@ -333,7 +356,7 @@ testSQL(db, setup => {
     });
   });
 
-  test.case("ddl with no input or output", async assert => {
+  dbTest.case("ddl with no input or output", async assert => {
     await $(async () => {
       const createIndex = db.sql({
         query: "CREATE INDEX IF NOT EXISTS idx_users_name ON users (name)",
@@ -344,14 +367,17 @@ testSQL(db, setup => {
     });
   });
 
-  test.case("raw SQL without input preserves colon-word text", async assert => {
-    await $(async () => {
-      await db.sql({ query: `SELECT '{"key":true}'::jsonb` })();
-      assert(true).equals(true);
-    });
-  });
+  dbTest.case(
+    "raw SQL without input preserves colon-word text",
+    async assert => {
+      await $(async () => {
+        await db.sql({ query: `SELECT '{"key":true}'::jsonb` })();
+        assert(true).equals(true);
+      });
+    },
+  );
 
-  test.case("introspects datetime columns", async assert => {
+  dbTest.case("introspects datetime columns", async assert => {
     await db.schema.create("datetime_test", { name: "id", generate: true }, {
       id: "u32",
       created_at: "datetime",
