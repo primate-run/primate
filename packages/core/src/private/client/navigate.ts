@@ -57,26 +57,29 @@ async function goto(target: Location, state = false, after?: () => void) {
 }
 
 async function go(href: string, event?: Event) {
-  const url = new URL(href);
-  const { hash, pathname } = url;
   const { location } = globalThis;
+  const url = new URL(href, location.href);
+  const { hash, pathname, search } = url;
 
-  if (url.host === location.host) {
-    event?.preventDefault();
+  if (url.origin !== location.origin) {
+    if (event === undefined) location.assign(url.toString());
+    return;
+  }
 
-    if (location.pathname !== pathname) {
-      await goto(url, true, () => {
-        scroll_hash(hash);
-        globalThis.dispatchEvent(new Event("updated"));
-      });
-    }
+  event?.preventDefault();
 
-    if (location.hash !== hash) {
-      const { scrollTop } = globalThis.document.scrollingElement!;
-      storage.new({ hash: location.hash, pathname: location.pathname, scrollTop, stop: true });
-      history.pushState(null, "", `${location.pathname}${hash}`);
+  if (location.pathname !== pathname || location.search !== search) {
+    await goto(url, true, () => {
       scroll_hash(hash);
-    }
+      globalThis.dispatchEvent(new Event("updated"));
+    });
+  }
+
+  if (location.hash !== hash) {
+    const { scrollTop } = globalThis.document.scrollingElement!;
+    storage.new({ hash: location.hash, pathname: location.pathname, scrollTop, stop: true });
+    history.pushState(null, "", `${location.pathname}${location.search}${hash}`);
+    scroll_hash(hash);
   }
 }
 

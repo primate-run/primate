@@ -1,4 +1,6 @@
 import { request } from "app:marko";
+import client from "primate/client";
 
 <span id="pathname">${request.url.pathname}</span>
 <a id="next" href="/pathnamed">next</a>
+<button id="public-navigate" onClick() { client.navigate("/pathnamed?from=navigate"); }>navigate</button>

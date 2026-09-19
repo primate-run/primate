@@ -116,6 +116,16 @@ function frontend(dirname: string) {
     assert(tab.get("#pathname").text()).equals("/pathname");
   });
 
+  test.case("public client navigates", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathname");
+    await tab.click("#public-navigate");
+    await tab.waitfor(() => tab.pathname() === "/pathnamed");
+    assert(tab.window.location.search).equals("?from=navigate");
+  });
+
   const cases = {
     json: JSON.stringify({ foo: "bar" }),
     text: "hello",
