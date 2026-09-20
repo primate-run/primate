@@ -1,5 +1,6 @@
 import MemoryDB from "#db/MemoryDB";
 import session_module from "#session/module";
+import schema from "#session/schema";
 import type SessionHandle from "#session/SessionHandle";
 import storage from "#session/storage";
 import store from "#store";
@@ -41,9 +42,10 @@ class MultiHeaders {
 async function run(
   store: Store<any>,
   cookie: string | undefined,
-  route: () => unknown | Promise<unknown>) {
+  route: () => unknown | Promise<unknown>,
+  maxAge?: number) {
   const request = { cookies: { try: () => cookie } } as any;
-  return await session_module(config(store)).hooks.handle[0](request,
+  return await session_module(config(store, maxAge)).hooks.handle[0](request,
     async () => {
       const response = { headers: new MultiHeaders() } as any;
       await route();
@@ -58,17 +60,23 @@ function session<T>() {
   return h;
 }
 
-function config(store: Store<any>): any {
+function config(store: Store<any>, maxAge?: number): any {
   return {
     store,
     cookie: {
       name: "sid",
       httpOnly: true,
+      maxAge,
       path: "/",
       sameSite: "Lax" as const,
     },
   };
 }
+
+test.case("configuration accepts cookie maxAge", assert => {
+  const config = schema.parse({ cookie: { maxAge: 60 } });
+  assert(config.cookie.maxAge).equals(60);
+});
 
 test.case("types", async assert => {
   type X = { foo: string };
@@ -119,6 +127,21 @@ test.case("no base, create -> set cookie", async assert => {
   const session_id = cookies[0].split(";")[0].split("=")[1];
   assert(!!session_id).true();
   assert((await store.find({ where: { session_id } }))[0]!.user).equals("u1");
+  assert(cookies[0].includes("Max-Age=")).false();
+});
+
+test.case("cookie maxAge creates a persistent session", async assert => {
+  const store = new_store();
+
+  const response = await run(store, undefined, () => {
+    session().create({ user: "u1" });
+  }, 60 * 60 * 24 * 30);
+
+  const [cookie] = response.headers.getAll("set-cookie");
+  assert(cookie.includes("Max-Age=2592000")).true();
+  assert(cookie.includes("Path=/")).true();
+  assert(cookie.includes("SameSite=Lax")).true();
+  assert(cookie.includes("HttpOnly")).true();
 });
 
 test.case("base, no final -> destroy, clear cookie", async assert => {

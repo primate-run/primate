@@ -20,6 +20,7 @@ one directly in `config/session.ts`.
 |Option|Default|Description|
 |-|-|-|
 |[cookie.httpOnly](#cookie-httponly)|`true`|mark cookie as `HttpOnly`|
+|[cookie.maxAge](#cookie-maxage)|none|persist cookie for this many seconds|
 |[cookie.name](#cookie-name)|`"session_id"`|name of the session cookie|
 |[cookie.path](#cookie-path)|`"/"`|path for which the cookie is valid|
 |[cookie.sameSite](#cookie-samesite)|`"Lax"`|`SameSite` cookie policy|
@@ -29,6 +30,25 @@ one directly in `config/session.ts`.
 
 Whether the session cookie should be marked `HttpOnly` (hidden from client-side
 JavaScript).
+
+### `cookie.maxAge`
+
+The number of seconds for which the browser should retain the session cookie.
+When omitted, the cookie is a browser session cookie and is removed when the
+browser session ends. Set a non-negative integer to emit `Max-Age` and create
+a persistent cookie:
+
+```ts
+export default session({
+  cookie: {
+    maxAge: 60 * 60 * 24 * 30,
+  },
+  store: Session,
+});
+```
+
+This controls the browser cookie lifetime; ensure the session records in your
+store have an appropriate retention policy as well.
 
 ### `cookie.name`
 

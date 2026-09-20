@@ -7,6 +7,7 @@ import p from "pema";
 export default p({
   cookie: {
     httpOnly: p.boolean.default(true),
+    maxAge: p.u32.optional(),
     name: p.string.default("session_id"),
     path: p.string.startsWith("/").default("/"),
     sameSite: p.union("Strict", "Lax", "None").default("Lax"),
