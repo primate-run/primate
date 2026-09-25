@@ -2,6 +2,7 @@ import type AppFacade from "#app/Facade";
 import type { Schema as LogSchema } from "#logger";
 import type Mode from "#Mode";
 import type SessionConfig from "#session/Config";
+import type { MigrationEntry } from "#db/migrate/production";
 import type { Dict } from "@rcompat/type";
 
 type Import = {
@@ -21,6 +22,7 @@ type ServeInit = {
   mode: Mode;
   target: string;
   log: typeof LogSchema.infer;
+  migrations: MigrationEntry[];
   templates: Dict<string>;
   session?: SessionConfig;
 };

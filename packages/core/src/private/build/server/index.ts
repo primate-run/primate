@@ -30,9 +30,7 @@ export default async function build_server(app: BuildApp) {
   app.plugin("server", plugin_roots(app));
   app.plugin("server", plugin_views(app));
   app.plugin("server", plugin_assets(app));
-  if (app.config("db.migrations")?.autoapply === true) {
-    app.plugin("server", plugin_migrations(app));
-  }
+  app.plugin("server", plugin_migrations(app));
   app.plugin("server", plugin_native_addons(app));
   app.plugin("server", plugin_requires(app));
   app.plugin("server", plugin_config(app));
@@ -41,8 +39,15 @@ export default async function build_server(app: BuildApp) {
 
   const tsconfig_json = app.root.join("tsconfig.json");
   const options: esbuild.BuildOptions = {
-    entryPoints: [app.path.build.join("serve.js").path],
-    outfile: app.path.build.join("server.js").path,
+    entryPoints: app.mode === "development"
+      ? [app.path.build.join("serve.js").path]
+      : {
+        server: app.path.build.join("serve.js").path,
+        migrate: app.path.build.join("migrate-entry.js").path,
+      },
+    ...app.mode === "development"
+      ? { outfile: app.path.build.join("server.js").path }
+      : { outdir: app.path.build.path },
     bundle: true,
     minify: app.mode === "production",
     platform: "node",

@@ -15,7 +15,6 @@ import { CodeError } from "@rcompat/error";
 import * as esbuild from "esbuild";
 
 const write_bootstrap = async (app: BuildApp) => {
-  const migrate_auto = app.config("db.migrations")?.autoapply === true;
   const build_start_script = `
     import serve from "primate/serve";
     import views from "app:views";
@@ -23,8 +22,8 @@ const write_bootstrap = async (app: BuildApp) => {
     import routes from "app:routes";
     import templates from "app:templates";
     import assets from "app:assets";
-    ${migrate_auto ? `import migrations from "app:migrations";` : ""}
-    ${migrate_auto ? `import autoapply from "app:migrations/autoapply";` : ""}
+    import migrations from "app:migrations";
+    import autoapply from "app:migrations/autoapply";
     import s_config from "primate/symbol/config";
     ${app.session_active ? `
     import session from "app:config:session";
@@ -34,7 +33,9 @@ const write_bootstrap = async (app: BuildApp) => {
     `}
     import facade from "$:app";
 
-    ${migrate_auto ? `await autoapply(facade, migrations);` : ""}
+    if (facade.config("db.migrations")?.autoapply === true) {
+      await autoapply(facade, migrations);
+    }
 
     const app = await serve(import.meta.url, {
       assets,
@@ -46,12 +47,22 @@ const write_bootstrap = async (app: BuildApp) => {
       session: session_config,
       mode: "${app.mode}",
       target: "${app.target.name}",
-      log: "${app.log.level}"
+      log: "${app.log.level}",
+      migrations,
     });
 
     export default app;
   `;
   await app.path.build.join("serve.js").write(build_start_script);
+
+  const migrate_script = `
+    import facade from "$:app";
+    import migrations from "app:migrations";
+    import migrate from "app:migrations/entrypoint";
+
+    await migrate(facade, migrations);
+  `;
+  await app.path.build.join("migrate-entry.js").write(migrate_script);
 };
 
 function user_entrypoints(app: BuildApp) {

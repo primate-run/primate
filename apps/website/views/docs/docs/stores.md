@@ -367,14 +367,29 @@ new numbered migration file into `migrations/`. `migrate:status` shows which
 migrations are applied and which are pending. `migrate:apply` runs pending
 migrations in order and records them in the migration table.
 
-Set `db.migrations.autoapply` to `true` to apply pending migrations
-automatically when starting a built app. Migrations are bundled at build time
-and run before the server starts serving requests.
+For production, `primate build` emits a self-contained migration entrypoint
+alongside the server. Run it before starting the server:
+
+```bash
+node build/migrate.js status --json
+node build/migrate.js apply --json
+node build/server.js
+```
+
+The entrypoint contains the exact configuration, database adapter, and
+migrations bundled with that server build. It does not need the source tree or
+the Primate CLI. `status` exits with code 0 when clean, 2 when migrations are
+pending or the database is ahead, and 1 on an invalid command or operational
+error. `apply` exits with code 0 on success and 1 on failure.
+
+Explicitly applying migrations before startup is the recommended workflow.
+`db.migrations.autoapply` remains available for compatibility and applies
+bundled migrations before the server starts.
 
 Primate is strict about unapplied migrations. If migration files exist that
 have not yet been applied, `migrate:create` refuses to generate another one on
-top. And when serving a built app, Primate checks the migration version
-captured at build time and errors on startup if the database is behind.
+top. A built app checks its exact bundled migration list and exits with an
+error before listening if the database is behind or ahead.
 
 ## Lifecycle
 

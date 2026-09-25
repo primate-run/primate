@@ -13,9 +13,21 @@ export default function plugin_server_migrations(app: BuildApp): Plugin {
         return { path: "migrations-autoapply", namespace: "primate-migrations" };
       });
 
+      build.onResolve({ filter: /^app:migrations\/entrypoint$/ }, () => {
+        return { path: "migrations-entrypoint", namespace: "primate-migrations" };
+      });
+
       build.onLoad({ filter: /^migrations-autoapply$/, namespace: "primate-migrations" }, () => {
         return {
           contents: `export { default } from "#db/migrate/autoapply";`,
+          loader: "js",
+          resolveDir: import.meta.dirname,
+        };
+      });
+
+      build.onLoad({ filter: /^migrations-entrypoint$/, namespace: "primate-migrations" }, () => {
+        return {
+          contents: `export { run_migration_entrypoint as default } from "#db/migrate/entrypoint";`,
           loader: "js",
           resolveDir: import.meta.dirname,
         };

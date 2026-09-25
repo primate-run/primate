@@ -1,11 +1,9 @@
 import { s_attach, s_config } from "#app/Facade";
 import E from "#db/errors";
-import key from "#store/key";
-import store from "#store";
+import { migration_status } from "#db/migrate/production";
 import ServeApp from "#serve/App";
 import serve_hook from "#serve/hook";
 import type ServeInit from "#serve/Init";
-import p from "pema";
 
 export default async (root: string, options: ServeInit) => {
   const facade = options.facade;
@@ -17,30 +15,12 @@ export default async (root: string, options: ServeInit) => {
   const config = facade[s_config];
   const migrations = config.db.migrations;
 
-  try {
-    if (migrations !== undefined) {
-      const { table, db } = migrations;
-      const Migration = store({
-        table,
-        db,
-        schema: {
-          id: key.primary(p.u16, { generate: false }),
-          applied: p.date,
-        },
-      });
-
-      await Migration.create();
-      const last = await Migration.find({ limit: 1, sort: { id: "desc" } });
-      const last_id = last.length === 0 ? 0 : last[0].id;
-
-      const build_json = app.root.join("build.json");
-      const { migration_version } = await build_json.json() as {
-        migration_version: number;
-      };
-      if (last_id < migration_version) throw E.unapplied_migrations();
+  if (migrations !== undefined) {
+    const status = await migration_status(facade, options.migrations);
+    if (status.status === "pending") throw E.unapplied_migrations();
+    if (status.status === "ahead") {
+      throw E.migration_ahead(status.current, status.target);
     }
-    return serve_hook(app);
-  } catch (cause) {
-    app.log.error(cause);
   }
+  return serve_hook(app);
 };

@@ -1,0 +1,11 @@
+{
+  "extends": "primate/tsconfig",
+  "compilerOptions": {
+    "baseUrl": "${configDir}"
+  },
+  "include": [
+    "${configDir}/config",
+    "${configDir}/migrations",
+    "${configDir}/routes"
+  ]
+}

@@ -254,8 +254,11 @@ function migration_store_conflict(message: string) {
 }
 function unapplied_migrations() {
   return t`You have unapplied migrations.
-— Show migration status ${"npx primate migrate:status"}
-- Apply pending migrations ${"npx primate migrate:apply"}`;
+— Show migration status ${"build/migrate.js status"}
+- Apply pending migrations ${"build/migrate.js apply"}`;
+}
+function migration_ahead(current: number, target: number) {
+  return t`Database migration version ${current} is ahead of build version ${target}.`;
 }
 function sql_placeholder_missing(key: string) {
   return t`input key ${key} has no matching placeholder in query`;
@@ -271,6 +274,7 @@ const MISC = error.coded({
   count_overflow,
   migration_directory_missing,
   migration_store_conflict,
+  migration_ahead,
   unapplied_migrations,
   sql_placeholder_missing,
   sql_input_missing,
