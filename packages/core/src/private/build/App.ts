@@ -44,6 +44,7 @@ export default class BuildApp extends App {
   #paths!: Dict<string[]>;
   #plugins: { type: PluginType; plugin: Plugin }[] = [];
   #entrypoint_imports: string[] = [];
+  #client_entrypoints: Dict<string> = {};
 
   async buildInit() {
     this.#paths = await resolve_paths(this);
@@ -124,6 +125,14 @@ export default class BuildApp extends App {
 
   get entrypoints() {
     return this.#entrypoint_imports.join("\n");
+  }
+
+  get client_entrypoints() {
+    return this.#client_entrypoints;
+  }
+
+  set client_entrypoints(entrypoints: Dict<string>) {
+    this.#client_entrypoints = entrypoints;
   }
 
   load(file: FileRef) {

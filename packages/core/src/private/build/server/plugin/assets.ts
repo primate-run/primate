@@ -60,6 +60,7 @@ export default function plugin_server_assets(app: BuildApp): Plugin {
             const static_assets = ${JSON.stringify(static_assets, null, 2)};
             export default {
               client: client_assets,
+              entrypoints: ${JSON.stringify(app.client_entrypoints, null, 2)},
               static: static_assets,
             };
           `;
@@ -69,6 +70,7 @@ export default function plugin_server_assets(app: BuildApp): Plugin {
         const contents = `
           export default {
             client: {},
+            entrypoints: ${JSON.stringify(app.client_entrypoints, null, 2)},
             static: {},
           };
         `;
@@ -77,4 +79,3 @@ export default function plugin_server_assets(app: BuildApp): Plugin {
     },
   };
 }
-

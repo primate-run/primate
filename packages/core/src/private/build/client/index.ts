@@ -1,4 +1,5 @@
 import type BuildApp from "#build/App";
+import entrypoint_name from "#asset/entrypoint-name";
 import plugin_alias from "#build/client/plugin/alias";
 import plugin_entrypoint from "#build/client/plugin/entrypoint";
 import plugin_frontend from "#build/client/plugin/frontend";
@@ -98,6 +99,7 @@ export default async function build_client(app: BuildApp) {
     format: "esm",
     logLevel: "silent",
     loader: app.config("loaders"),
+    metafile: true,
   };
 
   if (app.mode === "development") {
@@ -133,14 +135,23 @@ export default async function build_client(app: BuildApp) {
   const options: esbuild.BuildOptions = { ...build_options, ...mode_options };
 
   try {
+    let result: esbuild.BuildResult;
     if (app.mode === "development") {
       const context = await esbuild.context(options);
       await context.watch();
-      await context.rebuild();
+      result = await context.rebuild();
       await context.serve(app.livereload);
     } else {
-      await esbuild.build(options);
+      result = await esbuild.build(options);
     }
+
+    app.client_entrypoints = Object.fromEntries(Object.entries(
+      result.metafile!.outputs,
+    ).flatMap(([output, metadata]) => metadata.entryPoint === undefined
+      ? []
+      : [[`/${output.replaceAll("\\", "/").split("/").at(-1)}`,
+        entrypoint_name(output)]],
+    ));
   } catch (cause: any) {
     const original = cause?.errors?.[0]?.detail;
     if (CodeError.is(original)) throw original;

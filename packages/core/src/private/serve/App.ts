@@ -84,12 +84,6 @@ const render_head = (assets: Asset[], head?: string) => {
     ).join("\n")).concat("\n", head ?? "");
 };
 
-function entrypoint_name(src: string) {
-  const file = src.split("/").at(-1) ?? src;
-  return file.replace(/-[A-Z0-9]+(?=\.(?:js|css)$)/i, "")
-    .replace(/\.(?:js|css)$/i, "");
-}
-
 function render_entrypoint(asset: Asset) {
   if (asset.type === "style") {
     return tags.style({
@@ -108,16 +102,15 @@ function render_entrypoint(asset: Asset) {
   } as Script);
 }
 
-function render_entrypoints(assets: Asset[], names: string[]) {
+export function render_entrypoints(assets: Asset[], names: string[]) {
   return Object.fromEntries(names.map(name => {
-    const asset = assets.find(asset =>
-      asset.src !== undefined && entrypoint_name(asset.src) === name);
+    const emitted = assets.filter(asset => asset.entrypoint === name);
 
-    if (asset === undefined) {
+    if (emitted.length === 0) {
       throw new Error(`entrypoint ${name} not emitted`);
     }
 
-    return [name, render_entrypoint(asset)];
+    return [name, emitted.map(render_entrypoint).join("\n")];
   }));
 }
 
@@ -142,6 +135,7 @@ export default class ServeApp extends App {
   #assets: Asset[] = [];
   #serve_assets: {
     client: PartialDict<{ mime: string; data: string }>;
+    entrypoints: PartialDict<string>;
     static: PartialDict<{ mime: string; data: string }>;
   };
 
@@ -278,8 +272,8 @@ export default class ServeApp extends App {
       .replace("%body%", body)
       .replace("%head%", render_head(
         this.#assets.filter(asset =>
-          asset.src === undefined
-          || !entrypoint_names.includes(entrypoint_name(asset.src)),
+          asset.entrypoint === undefined
+          || !entrypoint_names.includes(asset.entrypoint),
         ),
         head,
       ));
@@ -408,6 +402,7 @@ export default class ServeApp extends App {
 
             return {
               code,
+              entrypoint: this.#serve_assets.entrypoints[src],
               inline: false,
               integrity: await hash(code),
               src,
@@ -428,9 +423,10 @@ export default class ServeApp extends App {
           const type = file.extension === ".css" ? "style" : "js";
           const code = await file.text();
 
-          return {
-            code,
-            inline: false,
+            return {
+              code,
+              entrypoint: this.#serve_assets.entrypoints[`/${file.name}`],
+              inline: false,
             integrity: await hash(code),
             src: `/${file.name}`,
             type,
