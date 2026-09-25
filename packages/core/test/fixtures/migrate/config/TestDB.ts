@@ -5,12 +5,19 @@ type Data = Record<string, Record<string, unknown>[]>;
 export default class TestDB {
   client = undefined;
   private file: string;
+  private keepalive?: ReturnType<typeof setInterval>;
 
   constructor(file: string) {
     this.file = file;
+    if (process.env.PRIMATE_MIGRATION_TEST_KEEPALIVE === "1") {
+      this.keepalive = setInterval(() => undefined, 60_000);
+    }
   }
 
   async #read(): Promise<Data> {
+    if (process.env.PRIMATE_MIGRATION_TEST_CONNECTION_FAIL === "1") {
+      throw new Error("fixture connection failed");
+    }
     try {
       return JSON.parse(await readFile(this.file, "utf8"));
     } catch (error) {
@@ -38,7 +45,9 @@ export default class TestDB {
     alter: async () => undefined,
   };
 
-  async close() {}
+  async close() {
+    if (this.keepalive !== undefined) clearInterval(this.keepalive);
+  }
 
   async create(as: { table: string }, record: Record<string, unknown>) {
     const data = await this.#read();

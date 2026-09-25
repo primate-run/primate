@@ -14,9 +14,15 @@ type Result = {
   code: number | null;
   stderr: string;
   stdout: string;
+  timed_out: boolean;
 };
 
-function run(file: string, args: string[], env: Record<string, string>) {
+function run(
+  file: string,
+  args: string[],
+  env: Record<string, string>,
+  timeout = 2_000,
+) {
   return new Promise<Result>(resolve => {
     const child = spawn(process.execPath, [build_path.join(file).path, ...args], {
       cwd: fixture.path,
@@ -24,9 +30,17 @@ function run(file: string, args: string[], env: Record<string, string>) {
     });
     let stdout = "";
     let stderr = "";
+    let timed_out = false;
+    const timer = setTimeout(() => {
+      timed_out = true;
+      child.kill("SIGKILL");
+    }, timeout);
     child.stdout.on("data", chunk => stdout += chunk);
     child.stderr.on("data", chunk => stderr += chunk);
-    child.on("close", code => resolve({ code, stderr, stdout }));
+    child.on("close", code => {
+      clearTimeout(timer);
+      resolve({ code, stderr, stdout, timed_out });
+    });
   });
 }
 
@@ -42,6 +56,7 @@ test.ended(async () => {
     "autoapply.db",
     "autoapply-success.db",
     "build-config.db",
+    "failure.db",
   ]) {
     await remove(name);
   }
@@ -94,7 +109,10 @@ test.case("production migration artifact applies before serve", async assert => 
   assert(await build_path.join("migrate.js").exists()).true();
   assert(await build_path.join("server.js").exists()).true();
 
-  const env = { PRIMATE_MIGRATION_TEST_DB: "./artifact.db" };
+  const env = {
+    PRIMATE_MIGRATION_TEST_DB: "./artifact.db",
+    PRIMATE_MIGRATION_TEST_KEEPALIVE: "1",
+  };
   const pending = await run("migrate.js", ["status", "--json"], env);
   assert(pending.code).equals(2);
   assert(JSON.parse(pending.stdout).status).equals("pending");
@@ -104,10 +122,12 @@ test.case("production migration artifact applies before serve", async assert => 
   assert(blocked.stderr.includes("unapplied migrations")).true();
 
   const applied = await run("migrate.js", ["apply", "--json"], env);
+  assert(applied.timed_out).false();
   assert(applied.code).equals(0);
   assert(JSON.parse(applied.stdout).status).equals("clean");
 
   const clean = await run("migrate.js", ["status", "--json"], env);
+  assert(clean.timed_out).false();
   assert(clean.code).equals(0);
   assert(JSON.parse(clean.stdout).status).equals("clean");
 
@@ -198,4 +218,35 @@ test.case("production artifact reports an ahead database", async assert => {
   assert(server.stderr.includes("ahead of build version")).true();
 
   await remove("ahead.db");
+});
+
+test.case("production artifact exits 1 for command failures", async assert => {
+  await remove("failure.db");
+  await prepare();
+  const env = {
+    PRIMATE_MIGRATION_TEST_DB: "./failure.db",
+    PRIMATE_MIGRATION_TEST_KEEPALIVE: "1",
+  };
+
+  const invalid = await run("migrate.js", [], env);
+  assert(invalid.timed_out).false();
+  assert(invalid.code).equals(1);
+
+  const connection = await run("migrate.js", ["status", "--json"], {
+    ...env,
+    PRIMATE_MIGRATION_TEST_CONNECTION_FAIL: "1",
+  });
+  assert(connection.timed_out).false();
+  assert(connection.code).equals(1);
+  assert(JSON.parse(connection.stderr).status).equals("error");
+
+  const migration = await run("migrate.js", ["apply", "--json"], {
+    ...env,
+    PRIMATE_MIGRATION_TEST_FAIL: "1",
+  });
+  assert(migration.timed_out).false();
+  assert(migration.code).equals(1);
+  assert(JSON.parse(migration.stderr).status).equals("error");
+
+  await remove("failure.db");
 });

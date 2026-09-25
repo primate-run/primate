@@ -73,8 +73,23 @@ export async function run_migration_entrypoint(
   facade: AppFacade,
   migrations: MigrationEntry[],
 ) {
-  const result = await migration_entrypoint(facade, migrations, runtime.args);
+  let result = await migration_entrypoint(facade, migrations, runtime.args);
+  const db = facade.config("db.migrations")?.db;
+  if (db !== undefined) {
+    try {
+      await db.close();
+    } catch {
+      const error = "failed to close migration database";
+      result = {
+        code: 1,
+        error: true,
+        output: runtime.args.includes("--json")
+          ? JSON.stringify({ status: "error", error })
+          : error,
+      };
+    }
+  }
   const print = result.error ? console.error : console.log;
   print(result.output);
-  if (result.code !== 0) runtime.exit(result.code);
+  runtime.exit(result.code);
 }
