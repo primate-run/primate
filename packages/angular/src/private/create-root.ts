@@ -5,17 +5,21 @@ export default (depth: number) => {
 
   const layer = (i: number, child: string | null) => {
     const slot = `slot_${i}`;
-    const childTemplate = child
-      ? `<ng-template #${slot}>${child}</ng-template>`
-      : "";
-
-    const inputs = child
-      ? `(has(${i + 1}) ? slotInputs(${i}, ${slot}) : inputs(${i}))`
-      : `inputs(${i})`;
-
-    return `${childTemplate}
-      <ng-container *ngComponentOutlet="comp(${i}); inputs: ${inputs}">
+    const leaf = `@for (key of pageKey(); track key) {
+      <ng-container *ngComponentOutlet="comp(${i}); inputs: inputs(${i})">
       </ng-container>
+    }`;
+
+    if (child === null) return leaf;
+
+    return `<ng-template #${slot}>${child}</ng-template>
+      @if (has(${i + 1})) {
+        <ng-container
+          *ngComponentOutlet="comp(${i}); inputs: slotInputs(${i}, ${slot})"
+        ></ng-container>
+      } @else {
+        ${leaf}
+      }
     `;
   };
 
@@ -78,6 +82,11 @@ export default class RootComponent {
 
   inputs(i: number) {
     return (this.P?.props?.[i] ?? {}) as Dict;
+  }
+
+  pageKey() {
+    const { pathname, search } = this.P.request.url;
+    return [pathname + search];
   }
 
   slotInputs(i: number, slot: TemplateRef<unknown>) {

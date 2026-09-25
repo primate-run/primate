@@ -282,6 +282,18 @@ function frontend(dirname: string) {
       assert(tab.get("#result").json()).equals({ name: "foo" });
     });
 
+    test.case("same-route navigation remounts the page", async assert => {
+      await using tab = await browser.open();
+      await tab.goto("/route-client/path/foo");
+      assert(tab.get("#local-name").text()).equals("foo");
+      await tab.click("#same-route");
+      await tab.waitfor(() =>
+        tab.pathname() === "/route-client/path/bar"
+        && tab.get("#local-name").text() === "bar"
+      );
+      assert(tab.get("#local-name").text()).equals("bar");
+    });
+
     test.case("route client optional path param is interpolated", async assert => {
       await using tab = await browser.open();
       await tab.goto("/route-client/optional-path/foo");

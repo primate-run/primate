@@ -7,9 +7,13 @@ export default (depth: number) => {
           ${child}
         </svelte:component>
       {:else}
-        <svelte:component this={p.views[${i}]} {...p.props[${i}]}/>
+        {#key p.request.url.pathname + p.request.url.search}
+          <svelte:component this={p.views[${i}]} {...p.props[${i}]}/>
+        {/key}
       {/if}
-    `, `<svelte:component this={p.views[${n}]} {...p.props[${n}]}/>`);
+    `, `{#key p.request.url.pathname + p.request.url.search}
+      <svelte:component this={p.views[${n}]} {...p.props[${n}]}/>
+    {/key}`);
 
   return `
     <script>

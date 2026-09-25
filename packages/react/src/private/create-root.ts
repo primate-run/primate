@@ -3,8 +3,14 @@ export default (length: number) => {
   const body = Array.from({ length: n }, (_, i) => i - 1)
     .reduceRight((child, _, i) => `views[${i + 1}] !== undefined
         ? createElement(views[${i}], props[${i}], ${child})
-        : createElement(views[${i}], props[${i}])
-    `, `createElement(views[${n}], props[${n}])`);
+        : createElement(views[${i}], {
+            ...props[${i}],
+            key: request.url.pathname + request.url.search,
+          })
+    `, `createElement(views[${n}], {
+      ...props[${n}],
+      key: request.url.pathname + request.url.search,
+    })`);
 
   return `
     import { createElement } from "react";

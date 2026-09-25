@@ -5,6 +5,7 @@ export interface Input {
 }
 
 <let/result=null/>
+<let/localName=input.name/>
 
 <const/send=async () => {
   const response = await route.post({ path: { name: input.name } });
@@ -12,6 +13,8 @@ export interface Input {
 }/>
 
 <button onClick=send>Send</button>
+<span id="local-name">${localName}</span>
+<a id="same-route" href="/route-client/path/bar">next</a>
 
 <if=result !== null>
   <span id="result">${JSON.stringify(result)}</span>
