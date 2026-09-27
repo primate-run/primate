@@ -1,3 +1,4 @@
+import storage from "#client/storage";
 import http from "@rcompat/http";
 
 const sameorigin = (url: URL) => url.origin === globalThis.location.origin;
@@ -54,7 +55,7 @@ async function submit(pathname: string, body: any, method: string) {
   const { requested, response } = await refetch(pathname, { body, method });
 
   if (is_json(response)) {
-    history.replaceState({}, "", requested.pathname + requested.search);
+    storage.replace({}, requested.pathname + requested.search);
   } else {
     globalThis.location.assign(requested.toString());
   }

@@ -123,7 +123,7 @@ async function redirect(response: Response) {
     return true;
   }
 
-  const { location, document, history } = globalThis;
+  const { location, document } = globalThis;
   const scrollTop = document.scrollingElement?.scrollTop ?? 0;
 
   root.update(await response.json());
@@ -135,7 +135,7 @@ async function redirect(response: Response) {
   });
 
   const url = new URL(response.url);
-  history.pushState({}, "", url.pathname + url.search);
+  storage.push({}, url.pathname + url.search);
 
   return true;
 }

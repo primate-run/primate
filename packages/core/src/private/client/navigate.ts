@@ -59,7 +59,7 @@ async function goto(target: Location, state = false, after?: () => void) {
       }
       if (state) {
         storage.new({ hash: location.hash, pathname: location.pathname, scrollTop });
-        history.pushState({}, "", `${path}${target.hash}`);
+        storage.push({}, `${path}${target.hash}`);
       }
       after?.();
       return;
@@ -95,7 +95,7 @@ async function go(href: string, event?: Event) {
   if (location.hash !== hash) {
     const { scrollTop } = globalThis.document.scrollingElement!;
     storage.new({ hash: location.hash, pathname: location.pathname, scrollTop, stop: true });
-    history.pushState(null, "", `${location.pathname}${location.search}${hash}`);
+    storage.push(null, `${location.pathname}${location.search}${hash}`, false);
     scroll_hash(hash);
   }
 }

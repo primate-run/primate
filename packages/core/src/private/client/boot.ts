@@ -15,6 +15,7 @@ export default <T extends Dict>(frontend: string, u: Updater<T>) => {
   booted = true;
 
   const { location, history } = globalThis;
+  storage.mark();
 
   if (document.contentType === "application/json") {
     location.reload();
@@ -34,7 +35,24 @@ export default <T extends Dict>(frontend: string, u: Updater<T>) => {
     history.scrollRestoration = "auto";
   });
 
-  globalThis.addEventListener("popstate", () => {
+  globalThis.addEventListener("popstate", event => {
+    const movement = storage.move(event.state);
+    if (movement !== undefined) {
+      const restored = movement.direction === "back"
+        ? storage.back()
+        : storage.forward();
+      const scrollTop = restored?.scrollTop ?? 0;
+      if (movement.same_view) {
+        location.hash !== ""
+          ? navigate.scroll_hash(location.hash)
+          : globalThis.scrollTo(0, scrollTop);
+        return;
+      }
+      navigate.goto(globalThis.location, false,
+        () => globalThis.scrollTo(0, scrollTop));
+      return;
+    }
+
     const state = storage.peek() ?? { scrollTop: 0 };
     const { pathname } = location;
     let { scrollTop } = state;

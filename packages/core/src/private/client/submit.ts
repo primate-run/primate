@@ -17,7 +17,7 @@ async function submit(
   });
 
   if (response.redirected) {
-    const { location, document, history } = globalThis;
+    const { location, document } = globalThis;
     const scrollTop = document.scrollingElement?.scrollTop ?? 0;
 
     if (transport.is_json(response)) root.update(await response.json());
@@ -29,14 +29,14 @@ async function submit(
     });
 
     const url = new URL(response.url);
-    history.pushState({}, "", url.pathname + url.search);
+    storage.push({}, url.pathname + url.search);
     return response;
   }
 
   if (transport.is_json(response)) {
     if (response.ok) {
       root.update(await response.json());
-      history.replaceState({}, "", requested.pathname + requested.search);
+      storage.replace({}, requested.pathname + requested.search);
     }
     return response;
   }

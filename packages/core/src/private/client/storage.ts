@@ -1,9 +1,73 @@
+import is from "@rcompat/is";
+
 const global = globalThis;
 
 const last = -1;
 const scrollTop = () => global.document.scrollingElement!.scrollTop;
+const marker_key = "$$primate_navigation$$";
+type Marker = { path: string; position: number; view: number };
+type Movement = { direction: "back" | "forward"; same_view: boolean };
+
+let path = "";
+let position = 0;
+let view = 0;
+
+function marker(state: unknown): Marker | undefined {
+  if (!is.dict(state)) return;
+  const value = state[marker_key];
+  if (
+    !is.dict(value) || !is.number(value.position) ||
+    !is.string(value.path) || !is.number(value.view)
+  ) {
+    return;
+  }
+  return value as Marker;
+}
+
+function state_with_marker(state: unknown) {
+  const navigation = { path, position, view };
+  return is.dict(state)
+    ? { ...state, [marker_key]: navigation }
+    : { [marker_key]: navigation };
+}
 
 export default {
+  mark() {
+    const current = marker(global.history.state);
+    if (is.defined(current)) {
+      path = current.path;
+      position = current.position;
+      view = current.view;
+      return;
+    }
+    path = global.location.pathname + global.location.search;
+    global.history.replaceState(state_with_marker(global.history.state), "");
+  },
+  move(state: unknown): Movement | undefined {
+    const target = marker(state);
+    if (is.undefined(target) || target.position === position) return;
+    const movement: Movement = {
+      direction: target.position < position ? "back" : "forward",
+      same_view: target.view === view,
+    };
+    path = target.path;
+    position = target.position;
+    view = target.view;
+    return movement;
+  },
+  push(state: unknown, url: string, view_changed = true) {
+    const target = new URL(url, global.location.href);
+    path = target.pathname + target.search;
+    position++;
+    if (view_changed) view++;
+    global.history.pushState(state_with_marker(state), "", url);
+  },
+  replace(state: unknown, url: string) {
+    const target = new URL(url, global.location.href);
+    path = target.pathname + target.search;
+    view++;
+    global.history.replaceState(state_with_marker(state), "", url);
+  },
   // going back in the history
   back() {
     const { next = [], old = [], stack = [] } = this.get();
