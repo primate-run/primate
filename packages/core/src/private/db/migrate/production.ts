@@ -1,6 +1,7 @@
 import type AppFacade from "#app/Facade";
 import type DB from "#db/DB";
 import DBE from "#db/errors";
+import migration_plan from "#db/migrate/plan";
 import E from "#errors";
 import key from "#store/key";
 import store from "#store";
@@ -36,21 +37,11 @@ export async function migration_status(
 ): Promise<MigrationStatus> {
   const Migration = migration_store(facade);
   await Migration.create();
-  const last = await Migration.find({ limit: 1, sort: { id: "desc" } });
-  const current = last.length === 0 ? 0 : last[0].id;
-  const target = migrations.at(-1)?.[0] ?? 0;
-  const pending = migrations
-    .filter(([id]) => id > current)
-    .map(([id, name]) => ({ id, name }));
-
-  return {
-    current,
-    target,
-    pending,
-    status: current > target
-      ? "ahead"
-      : pending.length > 0 ? "pending" : "clean",
-  };
+  const applied = await Migration.find({ sort: { id: "desc" } });
+  return migration_plan(
+    migrations.map(([id, name]) => ({ id, name })),
+    applied.map(({ id }) => id),
+  );
 }
 
 export async function apply_migrations(
@@ -64,8 +55,9 @@ export async function apply_migrations(
 
   const Migration = migration_store(facade);
   const applied: { id: number; name: string }[] = [];
+  const pending = new Set(status.pending.map(({ id }) => id));
   for (const [id, name, migration] of migrations) {
-    if (id <= status.current) continue;
+    if (!pending.has(id)) continue;
     await migration(Migration.db);
     await Migration.insert({ id, applied: new Date() });
     applied.push({ id, name });

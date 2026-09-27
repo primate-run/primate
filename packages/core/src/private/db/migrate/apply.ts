@@ -1,4 +1,6 @@
 import E from "#db/errors";
+import migration_files from "#db/migrate/files";
+import migration_plan from "#db/migrate/plan";
 import store from "#db/migrate/store";
 import cli from "@rcompat/cli";
 import runtime from "@rcompat/runtime";
@@ -6,31 +8,28 @@ import runtime from "@rcompat/runtime";
 export default async function apply_migration() {
   const Migration = await store();
   await Migration.create();
-  const last = await Migration.find({ limit: 1, sort: { id: "desc" } });
-  const last_id = last.length === 0 ? 0 : last[0].id;
+  const applied = await Migration.find({ sort: { id: "desc" } });
 
   const root = await runtime.projectRoot();
   const migrations_dir = root.join("migrations");
   if (!await migrations_dir.exists()) throw E.migration_directory_missing();
 
-  const files = (await migrations_dir.files({ filter: /\d+-.*\.[jt]s$/ }))
-    .map(f => ({ file: f, n: parseInt(f.name.split("-")[0]) }))
-    .filter(({ n }) => n > last_id)
-    .toSorted((a, b) => a.n - b.n);
+  const files = await migration_files(migrations_dir);
+  const { pending } = migration_plan(files, applied.map(({ id }) => id));
 
-  if (files.length === 0) {
+  if (pending.length === 0) {
     cli.print("No pending migrations.\n");
     runtime.exit();
   }
 
-  for (const { file, n } of files) {
+  for (const { file, id, name } of pending) {
     const { default: migration } = await import(file.path);
     await migration(Migration.db);
-    await Migration.insert({ id: n, applied: new Date() });
-    cli.print(`Applied migration ${cli.fg.bold(file.name)}.\n`);
+    await Migration.insert({ id, applied: new Date() });
+    cli.print(`Applied migration ${cli.fg.bold(name)}.\n`);
   }
 
-  const plural = files.length === 1 ? "" : "s";
-  cli.print(`Done. Applied ${files.length} migration${plural}.\n`);
+  const plural = pending.length === 1 ? "" : "s";
+  cli.print(`Done. Applied ${pending.length} migration${plural}.\n`);
   runtime.exit();
 }

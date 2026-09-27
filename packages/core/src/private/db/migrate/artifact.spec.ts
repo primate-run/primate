@@ -201,7 +201,10 @@ test.case("production artifact reports an ahead database", async assert => {
   await remove("ahead.db");
   await prepare();
   await writeFile(fixture.join("ahead.db").path, JSON.stringify({
-    migration: [{ id: 3, applied: new Date().toISOString() }],
+    migration: [1, 2, 3].map(id => ({
+      id,
+      applied: new Date().toISOString(),
+    })),
   }));
   const env = { PRIMATE_MIGRATION_TEST_DB: "./ahead.db" };
 

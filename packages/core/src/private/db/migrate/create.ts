@@ -1,6 +1,8 @@
 import type { SchemaDiff } from "#db/DB";
 import E from "#db/errors";
 import bundle from "#db/migrate/bundle";
+import migration_files from "#db/migrate/files";
+import migration_plan from "#db/migrate/plan";
 import toMigrationStore from "#db/migrate/store";
 import type Types from "#db/Types";
 import type Store from "#store/Store";
@@ -59,14 +61,14 @@ export default async function create_migration(desc: string) {
   if (await migrations.exists()) {
     const Migration = await toMigrationStore();
     await Migration.create();
-    const last = await Migration.find({ limit: 1, sort: { id: "desc" } });
-    const last_id = last.length === 0 ? 0 : last[0].id;
-    const files = await migrations.files({ filter: /\d+-.*\.ts$/ });
-    const highest = files.length === 0 ? 0 : Math.max(
-      ...files.map(f => parseInt(f.name.split("-")[0])),
-    );
-    if (highest > last_id) throw E.unapplied_migrations();
-    next = highest + 1;
+    const applied = await Migration.find({ sort: { id: "desc" } });
+    const files = await migration_files(migrations);
+    const plan = migration_plan(files, applied.map(({ id }) => id));
+    if (plan.status === "pending") throw E.unapplied_migrations();
+    if (plan.status === "ahead") {
+      throw E.migration_ahead(plan.current, plan.target);
+    }
+    next = plan.target + 1;
   }
 
   // generate virtual entry

@@ -260,6 +260,13 @@ function unapplied_migrations() {
 function migration_ahead(current: number, target: number) {
   return t`Database migration version ${current} is ahead of build version ${target}.`;
 }
+function migration_id_duplicate(id: number, files: string[]) {
+  return t`Migration ID ${id} is used by multiple files: ${files.join(", ")}.`;
+}
+function migration_out_of_order(id: number, name: string, current: number) {
+  return t`Migration ${name} (ID ${id}) is unapplied, but the database is already at migration ${current}.
+Renumber ${name} above ${current} before applying migrations.`;
+}
 function sql_placeholder_missing(key: string) {
   return t`input key ${key} has no matching placeholder in query`;
 }
@@ -275,6 +282,8 @@ const MISC = error.coded({
   migration_directory_missing,
   migration_store_conflict,
   migration_ahead,
+  migration_id_duplicate,
+  migration_out_of_order,
   unapplied_migrations,
   sql_placeholder_missing,
   sql_input_missing,

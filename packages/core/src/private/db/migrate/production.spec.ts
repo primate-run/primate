@@ -60,6 +60,67 @@ test.case("production migrations apply in order", async assert => {
   assert(result.status).equals("clean");
 });
 
+test.case("duplicate migration IDs fail before applying", async assert => {
+  const applied: string[] = [];
+  const fixture_ = fixture([[
+    48,
+    "48-first.ts",
+    () => applied.push("first"),
+  ], [
+    48,
+    "48-second.ts",
+    () => applied.push("second"),
+  ]]);
+  const result = await migration_entrypoint(
+    fixture_.facade,
+    fixture_.migrations,
+    ["apply", "--json"],
+  );
+
+  assert(result.code).equals(1);
+  assert(applied).equals([]);
+  const error = JSON.parse(result.output).error as string;
+  assert(error.includes("48-first.ts")).true();
+  assert(error.includes("48-second.ts")).true();
+});
+
+test.case("duplicate migration IDs fail after one was applied", async assert => {
+  const initial: MigrationEntry[] = [[48, "48-first.ts", () => undefined]];
+  const fixture_ = fixture(initial);
+  await apply_migrations(fixture_.facade, initial);
+
+  const result = await migration_entrypoint(fixture_.facade, [
+    ...initial,
+    [48, "48-second.ts", () => undefined],
+  ], ["status", "--json"]);
+
+  assert(result.code).equals(1);
+  const error = JSON.parse(result.output).error as string;
+  assert(error.includes("48-first.ts")).true();
+  assert(error.includes("48-second.ts")).true();
+});
+
+test.case("lower unapplied migration fails after a higher ID", async assert => {
+  const initial: MigrationEntry[] = [
+    [46, "46-first.ts", () => undefined],
+    [47, "47-second.ts", () => undefined],
+  ];
+  const fixture_ = fixture(initial);
+  await apply_migrations(fixture_.facade, initial);
+  let lower_applied = false;
+
+  const result = await migration_entrypoint(fixture_.facade, [
+    [45, "45-late.ts", () => lower_applied = true],
+    ...initial,
+  ], ["apply", "--json"]);
+
+  assert(result.code).equals(1);
+  assert(lower_applied).false();
+  const error = JSON.parse(result.output).error as string;
+  assert(error.includes("45-late.ts")).true();
+  assert(error.includes("47")).true();
+});
+
 test.case("production migration status detects an ahead database", async assert => {
   const fixture_ = fixture(migrations());
   await apply_migrations(fixture_.facade, fixture_.migrations);

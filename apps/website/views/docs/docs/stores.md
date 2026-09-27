@@ -391,6 +391,12 @@ have not yet been applied, `migrate:create` refuses to generate another one on
 top. A built app checks its exact bundled migration list and exits with an
 error before listening if the database is behind or ahead.
 
+Migration IDs must be unique and append-only. The source commands and built
+migration artifact reject duplicate IDs, and they reject an unapplied
+migration whose ID is below the database's highest applied ID. Renumber a late
+migration above the current database version rather than applying it out of
+order.
+
 ## Lifecycle
 
 Create tables or collections at app startup, e.g. in a route file.

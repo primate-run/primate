@@ -19,7 +19,9 @@ export default class TestDB {
       throw new Error("fixture connection failed");
     }
     try {
-      return JSON.parse(await readFile(this.file, "utf8"));
+      return JSON.parse(await readFile(this.file, "utf8"), (key, value) =>
+        key === "applied" ? new Date(value) : value,
+      );
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
       throw error;

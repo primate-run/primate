@@ -1,3 +1,5 @@
+import migration_files from "#db/migrate/files";
+import migration_plan from "#db/migrate/plan";
 import store from "#db/migrate/store";
 import cli from "@rcompat/cli";
 import runtime from "@rcompat/runtime";
@@ -9,24 +11,18 @@ export default async function status_migration() {
   const Migration = await store();
   await Migration.create();
 
-  const applied = await Migration.find({
-    limit: 3,
-    sort: { id: "desc" },
-  });
+  const applied = await Migration.find({ sort: { id: "desc" } });
 
   const files = await (async () => {
     if (!await migrations_dir.exists()) return [];
-    return (await migrations_dir.files({ filter: /\d+-.*\.[jt]s$/ }))
-      .map(f => ({ name: f.name, n: parseInt(f.name.split("-")[0]) }))
-      .toSorted((a, b) => a.n - b.n);
+    return migration_files(migrations_dir);
   })();
 
-  const last_id = applied.length === 0 ? 0 : applied[0].id;
-  const pending = files.filter(f => f.n > last_id);
-  const last_applied = applied.toReversed();
+  const { pending } = migration_plan(files, applied.map(({ id }) => id));
+  const last_applied = applied.slice(0, 3).toReversed();
 
   for (const { id, applied: date } of last_applied) {
-    const file = files.find(f => f.n === id);
+    const file = files.find(f => f.id === id);
     cli.print(`${cli.fg.green("Applied")} ${file?.name ?? "unknown"} (${date.toISOString()})\n`);
   }
 
