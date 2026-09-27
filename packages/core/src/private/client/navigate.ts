@@ -2,19 +2,36 @@ import root from "#client/root";
 import storage from "#client/storage";
 import transport from "#client/transport";
 import http from "@rcompat/http";
+import is from "@rcompat/is";
 
 const headers = {
   Accept: http.MIME.APPLICATION_JSON,
 };
 
-const get_by_id_or_name = (name: string) =>
+const get_by_id_or_name = (name: string): HTMLElement | undefined =>
   document.getElementById(name) ?? document.getElementsByName(name)[0];
+
+const decode_fragment = (fragment: string) => {
+  try {
+    return decodeURIComponent(fragment);
+  } catch {
+    return fragment;
+  }
+};
 
 const scroll_hash = (hash: string) => {
   if (hash === "") {
     globalThis.scrollTo(0, 0);
-  } else {
-    get_by_id_or_name(hash.slice(1)).scrollIntoView();
+    return;
+  }
+
+  const fragment = hash.slice(1);
+  const target = get_by_id_or_name(fragment)
+    ?? get_by_id_or_name(decode_fragment(fragment));
+  if (is.defined(target)) {
+    target.scrollIntoView();
+  } else if (fragment.toLowerCase() === "top") {
+    globalThis.scrollTo(0, 0);
   }
 };
 
