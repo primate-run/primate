@@ -43,9 +43,13 @@ async function run(
   store: Store<any>,
   cookie: string | undefined,
   route: () => unknown | Promise<unknown>,
-  maxAge?: number) {
+  options: RunOptions = {}) {
   const request = { cookies: { try: () => cookie } } as any;
-  return await session_module(config(store, maxAge)).hooks.handle[0](request,
+  const module = session_module(config(store, options));
+  if (options.appSecure !== undefined) {
+    await module.hooks.serve[0]({ secure: options.appSecure } as any);
+  }
+  return await module.hooks.handle[0](request,
     async () => {
       const response = { headers: new MultiHeaders() } as any;
       await route();
@@ -72,7 +76,14 @@ function barrier(count: number) {
   };
 }
 
-function config(store: Store<any>, maxAge?: number): any {
+type RunOptions = {
+  appSecure?: boolean;
+  maxAge?: number;
+  secure?: boolean;
+};
+
+function config(store: Store<any>, options: RunOptions = {}): any {
+  const { maxAge, secure } = options;
   return {
     store,
     cookie: {
@@ -81,6 +92,7 @@ function config(store: Store<any>, maxAge?: number): any {
       maxAge,
       path: "/",
       sameSite: "Lax" as const,
+      ...(secure === undefined ? {} : { secure }),
     },
   };
 }
@@ -88,6 +100,12 @@ function config(store: Store<any>, maxAge?: number): any {
 test.case("configuration accepts cookie maxAge", assert => {
   const config = schema.parse({ cookie: { maxAge: 60 } });
   assert(config.cookie.maxAge).equals(60);
+});
+
+test.case("configuration accepts explicit cookie secure", assert => {
+  assert(schema.parse({ cookie: { secure: true } }).cookie.secure).equals(true);
+  assert(schema.parse({ cookie: { secure: false } }).cookie.secure)
+    .equals(false);
 });
 
 test.case("types", async assert => {
@@ -147,7 +165,7 @@ test.case("cookie maxAge creates a persistent session", async assert => {
 
   const response = await run(store, undefined, () => {
     session().create({ user: "u1" });
-  }, 60 * 60 * 24 * 30);
+  }, { maxAge: 60 * 60 * 24 * 30 });
 
   const [cookie] = response.headers.getAll("set-cookie");
   assert(cookie.includes("Max-Age=2592000")).true();
@@ -195,6 +213,44 @@ test.case("concurrent destroy is idempotent", async assert => {
     assert(cookies.length).equals(1);
     assert(cookies[0].includes("Max-Age=0")).true();
   }
+});
+
+test.case("cookie secure overrides the app default", async assert => {
+  const insecure_store = new_store();
+  const secure_response = await run(insecure_store, undefined, () => {
+    session().create({ user: "u1" });
+  }, { appSecure: false, secure: true });
+  const [secure_cookie] = secure_response.headers.getAll("set-cookie");
+  assert(secure_cookie.includes("Secure")).true();
+
+  const secure_store = new_store();
+  const insecure_response = await run(secure_store, undefined, () => {
+    session().create({ user: "u1" });
+  }, { appSecure: true, secure: false });
+  const [insecure_cookie] = insecure_response.headers.getAll("set-cookie");
+  assert(insecure_cookie.includes("Secure")).false();
+});
+
+test.case("cookie secure defaults to the app", async assert => {
+  const store = new_store();
+  const response = await run(store, undefined, () => {
+    session().create({ user: "u1" });
+  }, { appSecure: true });
+  const [value] = response.headers.getAll("set-cookie");
+  assert(value.includes("Secure")).true();
+});
+
+test.case("destroy clearing cookie uses explicit secure", async assert => {
+  const store = new_store();
+  const session_id = crypto.randomUUID();
+  await store.insert({ x: 1, session_id });
+
+  const response = await run(store, session_id, () => {
+    session().destroy();
+  }, { appSecure: false, secure: true });
+  const [value] = response.headers.getAll("set-cookie");
+  assert(value.includes("Max-Age=0")).true();
+  assert(value.includes("Secure")).true();
 });
 
 test.case("base, same id, unchanged -> noop", async assert => {

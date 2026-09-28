@@ -28,7 +28,7 @@ function cookie(name: string, value: string, options: CookieOptions) {
 };
 
 export default function session_module(config: Config) {
-  let secure: boolean;
+  let app_secure: boolean;
   const store: Store<StoreSchema> = config.store;
 
   const props = store.schema.properties;
@@ -44,12 +44,12 @@ export default function session_module(config: Config) {
     name: "builtin/session",
     setup({ onServe, onHandle }) {
       onServe(async app => {
-        secure = app.secure;
+        app_secure = app.secure;
         await store.create();
       });
 
       onHandle(async (request, next) => {
-        const { name, ...cookie_config } = config.cookie;
+        const { name, secure = app_secure, ...cookie_config } = config.cookie;
         const sid = request.cookies.try(name);
 
         // Look up session by session_id

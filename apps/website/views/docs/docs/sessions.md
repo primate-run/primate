@@ -24,6 +24,7 @@ one directly in `config/session.ts`.
 |[cookie.name](#cookie-name)|`"session_id"`|name of the session cookie|
 |[cookie.path](#cookie-path)|`"/"`|path for which the cookie is valid|
 |[cookie.sameSite](#cookie-samesite)|`"Lax"`|`SameSite` cookie policy|
+|[cookie.secure](#cookie-secure)|app TLS setting|mark cookie as `Secure`|
 |[store](#store)|default in-memory store|store managing sessions|
 
 ### `cookie.httpOnly`
@@ -61,6 +62,23 @@ The path for which the cookie is valid.
 ### `cookie.sameSite`
 
 The `SameSite` cookie policy: `"Strict"`, `"Lax"`, or `"None"`.
+
+### `cookie.secure`
+
+Whether the session cookie should be marked `Secure`. By default, this follows
+Primate's TLS configuration. Set it explicitly when TLS terminates at a reverse
+proxy and Primate receives plain HTTP from that trusted proxy:
+
+```ts
+export default session({
+  cookie: {
+    secure: true,
+  },
+  store: Session,
+});
+```
+
+The same setting is used when clearing a destroyed session cookie.
 
 ### `store`
 

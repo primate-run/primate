@@ -11,6 +11,7 @@ export default p({
     name: p.string.default("session_id"),
     path: p.string.startsWith("/").default("/"),
     sameSite: p.union("Strict", "Lax", "None").default("Lax"),
+    secure: p.boolean.optional(),
   },
   store: p.constructor(Store).default(() => {
     return store({
