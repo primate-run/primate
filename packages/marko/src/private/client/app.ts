@@ -1,6 +1,7 @@
 import type Data from "#client/Data";
 import type Payload from "#client/Payload";
 import root from "#client/root";
+import request from "#request/store";
 import type I18NModule from "#I18NModule";
 import client from "@primate/core/client";
 import type { Dict } from "@rcompat/type";
@@ -50,18 +51,29 @@ export default class MarkoApp {
 
     if (data.csr) {
       const start = () =>
-        client.boot<Payload>("marko", (next, update) => {
-          if (initial && key(next) === key(current)) {
-            initial = false;
-            current = next;
-            update?.();
-            return;
-          }
+        client.boot<Payload>(
+          "marko",
+          (next, update) => {
+            if (initial && key(next) === key(current)) {
+              initial = false;
+              current = next;
+              update?.();
+              return;
+            }
 
-          initial = false;
-          render(next, instance === undefined);
-          update?.();
-        });
+            initial = false;
+            render(next, instance === undefined);
+            update?.();
+          },
+          (url, query) => {
+            request.set({
+              cookies: request.cookies,
+              headers: request.headers,
+              query,
+              url,
+            });
+          },
+        );
 
       if (document.readyState === "loading") {
         window.addEventListener("DOMContentLoaded", start, { once: true });

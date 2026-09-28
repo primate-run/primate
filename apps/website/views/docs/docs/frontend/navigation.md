@@ -85,5 +85,28 @@ Navigating to a different query string on the current route performs an SPA
 navigation. Navigating to a hash on the current route updates history and
 scrolls to the matching element.
 
+## Shallow navigation
+
+Use `shallow` to update the query string without fetching, remounting the
+current view, or scrolling:
+
+```ts
+await client.navigate("/search?q=primate", { shallow: true });
+```
+
+The public request store updates immediately. Back and Forward update it again
+without fetching while traversal remains within the same rendered view. Use
+`replace` when the new URL should replace the current history entry:
+
+```ts
+await client.navigate("/search?q=framework", {
+  replace: true,
+  shallow: true,
+});
+```
+
+Shallow navigation applies only when the destination has the current pathname.
+A different pathname performs normal SPA navigation.
+
 See [Frontends](/docs/frontend) for frontend setup and the available hydrated
 frontend integrations.

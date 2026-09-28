@@ -1,6 +1,7 @@
 import type Data from "#client/Data";
 import type Payload from "#client/Payload";
 import root from "#client/root";
+import { get as get_request, set as set_request } from "#request/store";
 import client from "@primate/core/client";
 import ReactHead from "@primate/react/Head";
 import { createElement } from "react";
@@ -22,10 +23,14 @@ export default class ReactApp {
 
     if (data.csr) {
       const start = () =>
-        client.boot<Payload>("react", (_data, update) => {
-          Root.render(createElement(RootView, root.toProps(_data)));
-          update?.();
-        });
+        client.boot<Payload>(
+          "react",
+          (_data, update) => {
+            Root.render(createElement(RootView, root.toProps(_data)));
+            update?.();
+          },
+          (url, query) => set_request({ ...get_request(), query, url }),
+        );
 
       if (document.readyState === "loading") {
         window.addEventListener("DOMContentLoaded", start, { once: true });

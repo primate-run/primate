@@ -1,5 +1,5 @@
 import navigate from "#client/navigate";
-import type { Updater } from "#client/root";
+import type { ShallowUpdater, Updater } from "#client/root";
 import root from "#client/root";
 import storage from "#client/storage";
 import submit from "#client/submit";
@@ -8,8 +8,12 @@ import type { Dict } from "@rcompat/type";
 
 let booted = false;
 
-export default <T extends Dict>(frontend: string, u: Updater<T>) => {
-  root.set(u, frontend);
+export default <T extends Dict>(
+  frontend: string,
+  u: Updater<T>,
+  shallow: ShallowUpdater,
+) => {
+  root.set(u, shallow, frontend);
 
   if (booted) return;
   booted = true;
@@ -43,6 +47,7 @@ export default <T extends Dict>(frontend: string, u: Updater<T>) => {
         : storage.forward();
       const scrollTop = restored?.scrollTop ?? 0;
       if (movement.same_view) {
+        navigate.shallow(globalThis.location);
         location.hash !== ""
           ? navigate.scroll_hash(location.hash)
           : globalThis.scrollTo(0, scrollTop);

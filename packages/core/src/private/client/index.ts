@@ -8,6 +8,7 @@ import type {
 import createForm from "#client/create-form";
 import type Data from "#client/Data";
 import navigate from "#client/navigate";
+import type { NavigateOptions } from "#client/navigate";
 import type Publish from "#client/Publish";
 import type Render from "#client/Render";
 import submit from "#client/submit";
@@ -37,6 +38,5 @@ export type {
   ValidateInit,
   ValidateUpdater,
   ValidationError,
-  ViewResponse
+  NavigateOptions, ViewResponse,
 };
-

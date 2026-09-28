@@ -7,6 +7,86 @@ const csr = env.try("CSR") !== "0";
 test.frontend.imports(browser);
 test.frontend.head(browser);
 
+test.case("shallow navigation preserves the mounted view", async assert => {
+  if (!csr) return;
+
+  await using tab = await browser.open();
+  await tab.goto("/pathname");
+  const window = tab.window;
+  const input = window.document.querySelector(
+    "#local-state",
+  ) as HTMLInputElement;
+  input.value = "preserved";
+  input.focus();
+  let scrolls = 0;
+  let requests = 0;
+  const fetch = window.fetch.bind(window);
+  window.scrollTo = () => { scrolls++; };
+  window.fetch = (resource, init) => {
+    requests++;
+    return fetch(resource, init);
+  };
+
+  await tab.click("#shallow-navigate");
+  await tab.waitfor(() => tab.get("#query").text() === "a");
+
+  assert(window.location.search).equals("?filter=a");
+  assert(input.value).equals("preserved");
+  assert(window.document.activeElement.id).equals("local-state");
+  assert(requests).equals(0);
+  assert(scrolls).equals(0);
+});
+
+test.case("shallow history updates the request store", async assert => {
+  if (!csr) return;
+
+  await using tab = await browser.open();
+  await tab.goto("/pathname");
+  await tab.click("#shallow-navigate");
+  await tab.click("#shallow-b");
+
+  await tab.back();
+  await tab.waitfor(() => tab.get("#query").text() === "a");
+  assert(tab.window.location.search).equals("?filter=a");
+
+  await tab.forward();
+  await tab.waitfor(() => tab.get("#query").text() === "b");
+  assert(tab.window.location.search).equals("?filter=b");
+
+  await tab.click("#shallow-replace");
+  await tab.waitfor(() => tab.get("#query").text() === "c");
+  await tab.back();
+  await tab.waitfor(() => tab.get("#query").text() === "a");
+});
+
+test.case("new navigation suppresses a stale response", async assert => {
+  if (!csr) return;
+
+  await using tab = await browser.open();
+  await tab.goto("/pathname");
+  const window = tab.window;
+  const fetch = window.fetch.bind(window);
+  let release: (() => void) | undefined;
+  window.fetch = (input, init) => {
+    if (!input.toString().includes("slow=1")) return fetch(input, init);
+    return new Promise<Response>(resolve => {
+      release = () => { fetch(input, init).then(resolve); };
+    });
+  };
+
+  await tab.click("#slow-navigate");
+  await tab.waitfor(() => release !== undefined);
+  await tab.click("#public-navigate");
+  await tab.waitfor(() =>
+    window.location.search === "?from=navigate",
+  );
+  release!();
+  await new Promise(resolve => setTimeout(resolve, 50));
+
+  assert(window.location.pathname).equals("/pathnamed");
+  assert(window.location.search).equals("?from=navigate");
+});
+
 for (const [name, hash, expected] of [
   ["encoded", "a%2Fb.txt", "a/b.txt"],
   ["missing", "missing", undefined],

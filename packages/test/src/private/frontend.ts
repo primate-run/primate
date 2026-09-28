@@ -126,6 +126,20 @@ function frontend(dirname: string) {
     assert(tab.window.location.search).equals("?from=navigate");
   });
 
+  test.case("public client navigates shallowly", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathname");
+    await tab.click("#shallow-navigate");
+    await tab.waitfor(() => tab.window.location.search === "?filter=a");
+    if (!dirname.includes("/marko/")) {
+      await tab.waitfor(() => tab.get("#query").text() === "a");
+    }
+    assert(tab.pathname()).equals("/pathname");
+    assert(tab.window.location.search).equals("?filter=a");
+  });
+
   const cases = {
     json: JSON.stringify({ foo: "bar" }),
     text: "hello",

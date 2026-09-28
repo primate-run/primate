@@ -62,10 +62,10 @@ export default {
     if (view_changed) view++;
     global.history.pushState(state_with_marker(state), "", url);
   },
-  replace(state: unknown, url: string) {
+  replace(state: unknown, url: string, view_changed = true) {
     const target = new URL(url, global.location.href);
     path = target.pathname + target.search;
-    view++;
+    if (view_changed) view++;
     global.history.replaceState(state_with_marker(state), "", url);
   },
   // going back in the history

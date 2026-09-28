@@ -3,6 +3,7 @@ import type Data from "#client/Data";
 import type Payload from "#client/Payload";
 import type { RootProps } from "#client/root";
 import root from "#client/root";
+import request from "#request/store";
 import INITIAL_PROPS from "#INITIAL_PROPS";
 import type { ApplicationRef, ComponentRef } from "@angular/core";
 import { enableProdMode } from "@angular/core";
@@ -51,11 +52,18 @@ export default class AngularApp {
 
       if (data.csr) {
         const start = () =>
-          client.boot<Payload>("angular", (next, update) => {
-            this.#root.instance.p = root.toProps(next, update);
-            this.#app.tick();
-            update?.();
-          });
+          client.boot<Payload>(
+            "angular",
+            (next, update) => {
+              this.#root.instance.p = root.toProps(next, update);
+              this.#app.tick();
+              update?.();
+            },
+            (url, query) => {
+              request.update(value => ({ ...value, query, url }));
+              this.#app.tick();
+            },
+          );
 
         if (document.readyState === "loading") {
           window.addEventListener("DOMContentLoaded", start, { once: true });

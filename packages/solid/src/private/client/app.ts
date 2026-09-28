@@ -1,6 +1,7 @@
 import type Data from "#client/Data";
 import type Payload from "#client/Payload";
 import root from "#client/root";
+import { setRequest } from "#request/store";
 import client from "@primate/core/client";
 import SolidHead from "@primate/solid/Head";
 import Root from "solid:root";
@@ -32,11 +33,15 @@ export default class SolidApp {
 
     if (data.csr) {
       const start = () =>
-        client.boot<Payload>("solid", (_data, update) => {
-          dispose();
-          dispose = root.csr(() => Root(root.toProps(_data, update)), body);
-          update?.();
-        });
+        client.boot<Payload>(
+          "solid",
+          (_data, update) => {
+            dispose();
+            dispose = root.csr(() => Root(root.toProps(_data, update)), body);
+            update?.();
+          },
+          (url, query) => setRequest(value => ({ ...value, query, url })),
+        );
 
       if (document.readyState === "loading") {
         window.addEventListener("DOMContentLoaded", start, { once: true });
