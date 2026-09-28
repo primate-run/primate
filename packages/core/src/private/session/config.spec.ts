@@ -60,6 +60,18 @@ function session<T>() {
   return h;
 }
 
+function barrier(count: number) {
+  let arrived = 0;
+  let release!: () => void;
+  const blocked = new Promise<void>(resolve => { release = resolve; });
+
+  return async () => {
+    arrived++;
+    if (arrived === count) release();
+    await blocked;
+  };
+}
+
 function config(store: Store<any>, maxAge?: number): any {
   return {
     store,
@@ -165,6 +177,26 @@ test.case("base, no final -> destroy, clear cookie", async assert => {
 
 });
 
+test.case("concurrent destroy is idempotent", async assert => {
+  const store = new_store();
+  const session_id = crypto.randomUUID();
+  const { id } = await store.insert({ x: 1, session_id });
+  const wait = barrier(2);
+
+  const destroy = () => run(store, session_id, async () => {
+    session().destroy();
+    await wait();
+  });
+  const responses = await Promise.all([destroy(), destroy()]);
+
+  assert(await store.try(id)).equals(undefined);
+  for (const response of responses) {
+    const cookies = response.headers.getAll("set-cookie");
+    assert(cookies.length).equals(1);
+    assert(cookies[0].includes("Max-Age=0")).true();
+  }
+});
+
 test.case("base, same id, unchanged -> noop", async assert => {
   type X = { ok: boolean };
   const store = new_store();
@@ -210,4 +242,27 @@ test.case("base, rotation -> destroy, create, set cookie", async assert => {
   assert(cookies.length).equals(1);
   const new_id = cookies[0].split(";")[0].split("=")[1];
   assert((await store.find({ where: { session_id: new_id } }))[0].v).equals(2);
+});
+
+test.case("concurrent rotation tolerates a missing old session", async assert => {
+  const store = new_store();
+  const session_id = crypto.randomUUID();
+  const { id } = await store.insert({ v: 1, session_id });
+  const wait = barrier(2);
+
+  const rotate = (v: number) => run(store, session_id, async () => {
+    const s = session();
+    s.destroy();
+    s.create({ v });
+    await wait();
+  });
+  const responses = await Promise.all([rotate(2), rotate(3)]);
+
+  assert(await store.try(id)).equals(undefined);
+  for (const response of responses) {
+    const [value] = response.headers.getAll("set-cookie");
+    const next_id = value.split(";")[0].split("=")[1];
+    assert((await store.find({ where: { session_id: next_id } })).length)
+      .equals(1);
+  }
 });

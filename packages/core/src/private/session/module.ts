@@ -118,7 +118,7 @@ export default function session_module(config: Config) {
 
         // current absent -> destroy + clear cookie
         if (!snap.exists) {
-          await store.delete(db_id!);
+          await store.delete({ where: { session_id: sid! } });
           response.headers.append("set-cookie", cookie(name, "", {
             ...options, maxAge: 0,
           }));
@@ -127,7 +127,7 @@ export default function session_module(config: Config) {
 
         // session recreated in route -> destroy old, create new, set cookie
         if (snap.id !== sid) {
-          await store.delete(db_id!);
+          await store.delete({ where: { session_id: sid! } });
           await store.insert({ session_id: snap.id!, ...snap.data! });
           response.headers.append("set-cookie", cookie(name, snap.id!, options));
           return response;
