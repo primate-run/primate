@@ -166,6 +166,10 @@ return response.sse(source => {
 });
 ```
 
+Call `source.close()` to end the stream from the server. This closes the
+response cleanly and runs the returned cleanup function. Cleanup runs exactly
+once whether the server closes the stream or the client disconnects.
+
 For app-level pub/sub, use [`primate/events`](/docs/events) and return the
 unsubscribe function from the SSE setup.
 

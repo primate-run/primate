@@ -37,6 +37,7 @@ Expose `/sse` and periodically send events.
 
 The function passed to `response.sse` runs when the stream starts. Return a
 cleanup function to clear timers or unsubscribe from event channels when the
-client disconnects.
+client disconnects. Call `source.close()` when the server needs to end the
+stream; the same cleanup function runs exactly once in either case.
 
 For keyed in-memory pub/sub, see [`primate/events`](/docs/events).
