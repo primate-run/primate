@@ -28,10 +28,16 @@ type NarrowedPath<O extends RouteOptions> =
   ? RequestBag<Unpack<InferSchema<S>>>
   : RequestBag;
 
+type NarrowedQuery<O extends RouteOptions> =
+  O extends { query: infer S }
+  ? RequestBag<Unpack<InferSchema<S>>>
+  : RequestBag;
+
 type NarrowedRequest<O extends RouteOptions> =
-  Omit<RequestFacade, "body" | "path"> & {
+  Omit<RequestFacade, "body" | "path" | "query"> & {
     body: NarrowedBody<O, RequestBody>;
     path: NarrowedPath<O>;
+    query: NarrowedQuery<O>;
   };
 
 export type { NarrowedRequest as default };

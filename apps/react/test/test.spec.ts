@@ -7,6 +7,34 @@ const csr = env.try("CSR") !== "0";
 test.frontend.imports(browser);
 test.frontend.head(browser);
 
+test.case("client route sends a validated query", async _assert => {
+  if (!csr) return;
+
+  await using tab = await browser.open();
+  await tab.goto("/pathname");
+  await tab.click("#route-query");
+  await tab.waitfor(() =>
+    tab.get("#route-query-result").text() === "created at",
+  );
+});
+
+test.case("route query schema rejects a missing value", async assert => {
+  await using tab = await browser.open();
+  assert(await tab.status("/route-client/query")).equals(400);
+});
+
+test.case("route query rejects case-variant collisions", async assert => {
+  await using tab = await browser.open();
+  const path = "/route-client/query?sortBy=date&sortby=name";
+  assert(await tab.status(path)).equals(400);
+});
+
+test.case("route query lookup remains case insensitive", async assert => {
+  await using tab = await browser.open();
+  const result = await tab.json("/route-client/query?sortby=date");
+  assert(result).equals({ sortBy: "date" });
+});
+
 test.case("shallow navigation preserves the mounted view", async assert => {
   if (!csr) return;
 

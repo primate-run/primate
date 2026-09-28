@@ -5,7 +5,7 @@ import type RouteHandler from "#route/Handler";
 import hook from "#route/hook";
 import type RouteOptions from "#route/Options";
 import is from "@rcompat/is";
-import type { Dict, Unpack } from "@rcompat/type";
+import type { Dict, PartialDict, Unpack } from "@rcompat/type";
 
 type InputSchema<S> = S extends { input: infer I } ? I : never;
 
@@ -26,13 +26,21 @@ type Path<O extends RouteOptions> =
   ? Unpack<InputSchema<S>>
   : never;
 
+type Query<O extends RouteOptions> =
+  O extends { query: infer S }
+  ? Unpack<InputSchema<S>>
+  : Dict<string>;
+
 type MethodMeta = {
   contentType?: string;
 };
 
-type RequestMeta = {
+type RequestMeta<O extends RouteOptions> = {
   headers?: HeadersInit;
-};
+  signal?: AbortSignal;
+} & (O extends { query: unknown }
+  ? { query: Query<O> | URLSearchParams }
+  : { query?: Query<O> | URLSearchParams });
 
 type Page<R> = Awaited<R> extends infer Result
   ? Result extends ResponseFunction<infer Props, unknown> ? Props : never
@@ -48,11 +56,11 @@ type ClientMethod<O extends RouteOptions, R = unknown> = MethodMeta & {
 } & (
     Body<O> extends never
     ? Path<O> extends never
-    ? (args?: RequestMeta) => Promise<Response>
-    : (args: { path: Path<O> } & RequestMeta) => Promise<Response>
+    ? (args?: RequestMeta<O>) => Promise<Response>
+    : (args: { path: Path<O> } & RequestMeta<O>) => Promise<Response>
     : Path<O> extends never
-    ? (args: { body: Body<O> } & RequestMeta) => Promise<Response>
-    : (args: { body: Body<O>; path: Path<O> } & RequestMeta) =>
+    ? (args: { body: Body<O> } & RequestMeta<O>) => Promise<Response>
+    : (args: { body: Body<O>; path: Path<O> } & RequestMeta<O>) =>
       Promise<Response>
   );
 
@@ -63,8 +71,8 @@ type ClientRoute<R> = {
   }
   ? ClientMethod<O, Result>
   : R[K] extends (...args: any[]) => infer Result
-  ? ClientMethod<{}, Result>
-  : (args?: RequestMeta) => Promise<Response>;
+  ? ClientMethod<Record<never, never>, Result>
+  : (args?: RequestMeta<Record<never, never>>) => Promise<Response>;
 };
 
 type WithResult<O extends RouteOptions, R = unknown> = {
@@ -101,6 +109,16 @@ function headers(contentType: string | undefined): HeadersInit {
   return { "Content-Type": contentType };
 }
 
+function with_query(path: string, query?: Dict<string> | URLSearchParams) {
+  if (query === undefined) return path;
+  const params = query instanceof URLSearchParams
+    ? query
+    : new URLSearchParams(query);
+  const search = params.toString();
+  if (search === "") return path;
+  return `${path}${path.includes("?") ? "&" : "?"}${search}`;
+}
+
 function route<R extends RouteHandlers>(handlers: R): ClientRoute<R> {
   const r = {
     _handlers: Object.fromEntries(
@@ -114,26 +132,29 @@ function route<R extends RouteHandlers>(handlers: R): ClientRoute<R> {
         Object.entries(this._handlers).map(([method, { contentType }]) => {
           const fn = async (args: {
             body?: unknown;
-            path?: Dict<string>;
+            path?: PartialDict<string>;
+            query?: Dict<string> | URLSearchParams;
             headers?: HeadersInit;
+            signal?: AbortSignal;
           } = {}) => {
             const resolved = is.defined(args.path)
               ? path.replace(/\[{1,2}\.{0,3}([^\]]+)\]{1,2}/g, (match, key) => {
                 const is_rest = match.includes("...");
                 const is_optional = match.startsWith("[[");
-                const value = (args.path as Dict<string>)[key];
+                const value = args.path![key];
                 if (value === undefined) return is_optional ? "" : match;
                 return is_rest ? value : encodeURIComponent(value);
               })
               : path;
 
-            return fetch(resolved, {
+            return fetch(with_query(resolved, args.query), {
               method: method.toUpperCase(),
               headers: {
                 ...headers(contentType),
                 ...(args.headers ?? {}),
               },
               body: serialize_body(contentType, args.body),
+              signal: args.signal,
             });
           };
 

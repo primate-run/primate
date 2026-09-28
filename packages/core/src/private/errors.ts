@@ -55,6 +55,14 @@ function build_path_schema_mismatch(
     path schema keys [${declared.join(", ")}] do not match
     dynamic segments [${expected.join(", ")}]`;
 }
+function build_query_schema_key_collision(
+  route: string,
+  method: string,
+  keys: string[],
+) {
+  return t`route ${route} method ${method}:
+    query schema keys [${keys.join(", ")}] differ only by case`;
+}
 function build_reserved_entrypoints(
   conflicts: string[]) {
   return t`entrypoint name(s) reserved: ${conflicts.map(n => `"${n}"`).join(", ")}`;
@@ -72,6 +80,7 @@ const BUILD = error.coded({
   build_body_requires_content_type,
   build_unrecognized_loader,
   build_path_schema_mismatch,
+  build_query_schema_key_collision,
   build_reserved_entrypoints,
   build_duplicate_route_page,
 });

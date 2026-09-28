@@ -258,13 +258,31 @@ const Query = p({
 });
 
 export default route({
-  get(request) {
-      const params = Query.parse(request.query);
-      // params.page is a validated number
-      return `Showing page ${params.page}`;
-  },
+  get: route.with({ query: Query }, request => {
+    // page is a validated number
+    return `Showing page ${request.query.get("page")}`;
+  }),
 });
 ```
+
+Importing this route in client code creates a typed stub. Its `query` option is
+serialized into the URL, and an `AbortSignal` can cancel the request:
+
+```ts
+import search from "@/routes/search";
+
+const controller = new AbortController();
+const response = await search.get({
+  query: { filter: "active" },
+  signal: controller.signal,
+});
+```
+
+Client stubs also accept `URLSearchParams`, which is useful for repeated query
+keys. Invalid query parameters produce a `400 Bad Request` before the route
+handler runs. Query lookup remains case-insensitive; schema keys preserve their
+declared casing, and requests or schemas with case-variant duplicate keys are
+rejected as ambiguous.
 
 ## Path parameters
 Path parameters are extracted from the route definition and exposed on

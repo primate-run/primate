@@ -38,6 +38,7 @@ import is from "@rcompat/is";
 import utf8 from "@rcompat/string/utf8";
 import type { Dict, PartialDict } from "@rcompat/type";
 import p from "pema";
+import ParseError from "pema/ParseError";
 
 interface FullViewOptions extends ViewOptions {
   body: string;
@@ -52,6 +53,28 @@ const deroot = (pathname: string) => pathname.endsWith("/") && pathname !== "/"
 const deslash = (url: string) => url.replaceAll(/\/{2,}/gu, _ => "/");
 
 const normalize = (pathname: string) => deroot(deslash(pathname));
+
+function query_input(url: URL, declared: string[]) {
+  const names = new Map(declared.map(key => [key.toLowerCase(), key]));
+  const seen = new Map<string, string>();
+  const input: Dict<string> = {};
+
+  for (const [raw, value] of url.searchParams) {
+    const key = names.get(raw.toLowerCase()) ?? raw.toLowerCase();
+    const previous = seen.get(key);
+    if (previous !== undefined && previous !== raw) {
+      throw new ParseError([{
+        input: raw,
+        message: `query keys ${previous} and ${raw} differ only by case`,
+        path: "",
+        type: "duplicate",
+      }]);
+    }
+    seen.set(key, raw);
+    input[key] = value;
+  }
+  return input;
+}
 
 const to_csp = (config_csp: Entry<CSP>[], assets: CSP, override: CSP) =>
   config_csp
@@ -507,7 +530,7 @@ export default class ServeApp extends App {
     }
     const handler = route_path.handler;
 
-    const { contentType, body, path } = route_path.options;
+    const { contentType, body, path, query } = route_path.options;
 
     if (contentType !== undefined) {
       const raw = request.headers.try("content-type") ?? "";
@@ -520,6 +543,12 @@ export default class ServeApp extends App {
     const params = is.defined(path)
       ? await path.parse(matched.params) as PartialDict<string>
       : matched.params as PartialDict<string>;
+    const query_params = is.defined(query)
+      ? await query.parse(query_input(
+        request.url,
+        Object.keys(query.properties),
+      )) as PartialDict<string>
+      : undefined;
 
     const refined = Object.assign(Object.create(request), {
       path: new RequestBag(params,
@@ -529,6 +558,14 @@ export default class ServeApp extends App {
           raw: request.url.pathname,
         },
       ),
+      ...(is.defined(query_params)
+        ? {
+          query: new RequestBag(query_params, "query", {
+            normalize: k => k.toLowerCase(),
+            raw: request.url.search,
+          }),
+        }
+        : {}),
       ...(body !== undefined && contentType !== undefined
         ? { body: request.body[BodyPatch]({ contentType, schema: body }) }
         : {}),

@@ -32,11 +32,25 @@ class Router {
     if (options?.path !== undefined) {
       const declared = Object.keys(options.path.properties);
       const expected = [...path.matchAll(/\[([^\]]+)\]/g)]
-        .map(m => m[1].replace(/^[\[.]+/, ""));
+        .map(m => m[1].replace(/^(?:\[|\.)+/, ""));
       const missing = expected.filter(k => !declared.includes(k));
       const extra = declared.filter(k => !expected.includes(k));
       if (missing.length > 0 || extra.length > 0) {
         throw E.build_path_schema_mismatch(path, method, expected, declared);
+      }
+    }
+
+    if (options?.query !== undefined) {
+      const keys = Object.keys(options.query.properties);
+      const by_case = Map.groupBy(keys, key => key.toLowerCase());
+      const collisions = [...by_case.values()]
+        .filter(group => group.length > 1);
+      if (collisions.length > 0) {
+        throw E.build_query_schema_key_collision(
+          path,
+          method,
+          collisions.flat(),
+        );
       }
     }
 

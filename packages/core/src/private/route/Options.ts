@@ -10,6 +10,7 @@ type RouteOptions = {
   contentType?: MIMEValue;
   body?: BodySchema;
   path?: ObjectType | AsyncType;
+  query?: ObjectType | AsyncType;
 };
 
 export type { RouteOptions as default };
