@@ -1,3 +1,4 @@
+import error from "#request/error";
 import type RequestFacade from "#request/RequestFacade";
 import type ServeApp from "#serve/App";
 import http from "@rcompat/http";
@@ -10,9 +11,7 @@ async function run(
   hooks: Hook[],
   request: RequestFacade,
 ): Promise<Response> {
-  const [first, ...rest] = hooks;
-
-  if (first === undefined) {
+  if (hooks.length === 0) {
     return new Response(null, {
       headers: {
         "Content-Length": String(0),
@@ -21,10 +20,14 @@ async function run(
       status: http.Status.INTERNAL_SERVER_ERROR,
     });
   }
-
+  const [first, ...rest] = hooks;
   return await first(request, next => run(rest, next));
 }
 
-export default function handle(app: ServeApp, request: RequestFacade) {
-  return run(app.handle_hooks, request);
+export default async function handle(app: ServeApp, request: RequestFacade) {
+  try {
+    return await run(app.handle_hooks, request);
+  } catch (cause) {
+    return error(app, request, cause);
+  }
 }

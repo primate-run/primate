@@ -329,6 +329,12 @@ Error files live in `+error.ts`. An error handler applies to its directory
 thrown, the **nearest** `+error.ts` up the directory tree handles it. Only one
 error handler runs.
 
+This also includes failures in application request hooks that run before route
+dispatch, such as session or database lookup failures, when the request matches
+a route. The matched route's nearest error file is used. Error handlers apply
+to API routes as well as browser routes; branch on the request path or headers
+when APIs should retain a plain or JSON error response.
+
 [s=routing/errors]
 
 !!!

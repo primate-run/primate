@@ -573,4 +573,15 @@ export default class ServeApp extends App {
 
     return { errors, hooks, layouts, handler, request: refined, is_head, path: matched.path };
   }
+
+  error_route(request: RequestFacade) {
+    const matched = this.router.match(request.original);
+    if (is.undefined(matched)) return undefined;
+    const method = request.method.toLowerCase() as Method;
+    return (matched.specials.error ?? [])
+      .toReversed()
+      .map(path => ({ handler: router.get(path)[method]?.handler, path }))
+      .find(({ handler }) => is.defined(handler)) as
+        { handler: RouteHandler; path: string } | undefined;
+  }
 }

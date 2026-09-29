@@ -41,6 +41,29 @@ test.case("i18n with-unknown-locale", async assert => {
   assert(response.status).equals(http.Status.NOT_FOUND);
 });
 
+test.case("pre-routing errors use the app error route", async assert => {
+  await using tab = await browser.open();
+  const response = await tab.fetch("/pre-routing-error");
+  assert(response.status).equals(http.Status.INTERNAL_SERVER_ERROR);
+  assert(await response.text()).equals("BRANDED_PRE_ROUTING_ERROR");
+});
+
+test.case("pre-routing errors use the nearest error route", async assert => {
+  await using tab = await browser.open();
+  const response = await tab.fetch("/nested/pre-routing-error");
+  assert(response.status).equals(http.Status.INTERNAL_SERVER_ERROR);
+  assert(await response.text()).equals("NESTED_PRE_ROUTING_ERROR");
+});
+
+test.case("pre-routing API errors retain app policy", async assert => {
+  await using tab = await browser.open();
+  const response = await tab.fetch("/api/pre-routing-error");
+  assert(response.status).equals(http.Status.INTERNAL_SERVER_ERROR);
+  assert(response.headers.get("content-type"))
+    .equals(http.MIME.APPLICATION_JSON);
+  assert(await response.json()).equals({ error: "Internal error" });
+});
+
 test.ended(async () => {
   await browser.close();
 });

@@ -3,12 +3,14 @@ title: 404 fallback vs. `+error.ts`
 ---
 
 Use a **rest route** for "not found" pages. Use **`+error.ts`** to handle
-errors thrown by matched routes. Only the **nearest** `+error.ts` runs; error
-handlers don't compose.
+errors associated with matched routes, including failures in request hooks that
+run before route dispatch. Only the **nearest** `+error.ts` runs; error handlers
+don't compose.
 
 !!!
 404 fallback ≠ error handler. The fallback only runs when nothing else matched.
-`+error.ts` runs when a matched route (or hook/layout) throws.
+`+error.ts` runs when a matched route, layout, route hook, or earlier application
+request hook throws.
 !!!
 
 ---
@@ -30,9 +32,12 @@ export default route({
 
 ---
 
-### 2) Error handler (handles thrown errors in matched routes)
+### 2) Error handler (handles errors associated with matched routes)
 
-`+error.ts` is triggered on any thrown errors within routes.
+`+error.ts` is triggered by errors in route processing and application request
+hooks. If browser and API routes need different representations, inspect the
+request in the error handler and return HTML, JSON, or a plain response as
+appropriate.
 
 ```ts
 // routes/+error.ts
@@ -53,5 +58,5 @@ export default route({
 ### 3) When to use which
 
 - Use the **fallback route** to show a friendly 404.
-- Use **`+error.ts`** for exceptions/timeouts/validation errors in routes that
-**did** match.
+- Use **`+error.ts`** for exceptions, timeouts, validation errors, and
+  pre-routing request-hook failures associated with routes that **did** match.
