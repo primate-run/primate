@@ -1,8 +1,10 @@
 import response from "primate/response";
 import route from "primate/route";
 
+let revision = 0;
+
 export default route({
   get() {
-    return response.view("Pathname.vue");
+    return response.view("Pathname.vue", { revision: ++revision });
   },
 });

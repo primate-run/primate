@@ -21,7 +21,6 @@ export default class MarkoApp {
 
     let instance: Instance | undefined;
     let current = data;
-    let initial = data.ssr;
 
     const key = (next: Data) => `${next.views.join("\0")}\0${next.request.url}`;
 
@@ -58,14 +57,6 @@ export default class MarkoApp {
         client.boot<Payload>(
           "marko",
           (next, update) => {
-            if (initial && key(next) === key(current)) {
-              initial = false;
-              current = next;
-              update?.();
-              return;
-            }
-
-            initial = false;
             const remount = key(next) !== key(current);
             render(next, remount || instance === undefined);
             update?.();

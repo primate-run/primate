@@ -560,6 +560,63 @@ function frontend(dirname: string) {
     assert(tab.window.location.search).equals("?from=navigate");
   });
 
+  test.case("public client refreshes the current route", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathname?filter=a#current");
+    const { document, history, location } = tab.window;
+    const href = location.href;
+    const length = history.length;
+    const state = history.state;
+    const revision = tab.get("#revision").text();
+    delete document.documentElement.dataset.refresh;
+
+    await tab.click("#public-refresh");
+    await tab.waitfor(() =>
+      document.documentElement.dataset.refresh === "true",
+    );
+    await tab.waitfor(() => tab.get("#revision").text() !== revision);
+
+    assert(location.href).equals(href);
+    assert(history.length).equals(length);
+    assert(history.state).equals(state);
+  });
+
+  test.case("failed public refresh preserves current route", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathname?filter=a#current");
+    const { document, history, location } = tab.window;
+    const href = location.href;
+    const length = history.length;
+    const state = history.state;
+    const revision = tab.get("#revision").text();
+    const fetch = tab.window.fetch.bind(tab.window);
+    delete document.documentElement.dataset.refresh;
+    tab.window.fetch = ((...args: Parameters<typeof fetch>) => {
+      const url = new URL(String(args[0]), location.href);
+      if (url.pathname === "/pathname") {
+        return Promise.resolve(new tab.window.Response("failed", {
+          headers: { "content-type": "application/json" },
+          status: 500,
+        }));
+      }
+      return fetch(...args);
+    }) as typeof fetch;
+
+    await tab.click("#public-refresh");
+    await tab.waitfor(() =>
+      document.documentElement.dataset.refresh === "false",
+    );
+
+    assert(tab.get("#revision").text()).equals(revision);
+    assert(location.href).equals(href);
+    assert(history.length).equals(length);
+    assert(history.state).equals(state);
+  });
+
   test.case("public client navigates shallowly", async assert => {
     if (!csr) return;
 

@@ -56,6 +56,27 @@ notification.addEventListener("click", () => {
 
 Use `void` when the caller does not need to wait for the navigation to finish.
 
+## Refreshing the current route
+
+Use `refresh` to fetch fresh server data for the current pathname and query
+without changing the URL, adding a history entry, scrolling, or reloading the
+document:
+
+```ts
+import client from "primate/client";
+
+const refreshed = await client.refresh();
+```
+
+The promise resolves to `true` after Primate applies the fresh route data and
+dispatches the `updated` event. It resolves to `false` if the request fails, is
+superseded by another navigation, redirects to another URL, or does not return
+a successful Primate route response. In those cases, the current view, URL, and
+history remain unchanged.
+
+`refresh` is distinct from navigating to the current URL. A same-URL
+`client.navigate()` call keeps its existing no-op behavior.
+
 ## Links and events
 
 Primate automatically intercepts ordinary same-origin links after hydration, so

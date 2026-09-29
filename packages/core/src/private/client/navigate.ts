@@ -76,6 +76,7 @@ async function goto(
   state = false,
   after?: () => void,
   operation = supersede(),
+  preserve_location = false,
 ): Promise<NavigationResult> {
   try {
     const { scrollTop } = globalThis.document.scrollingElement!;
@@ -83,6 +84,8 @@ async function goto(
     const path = target.pathname + target.search;
     const { requested, response } = await transport.refetch(path, { headers });
     if (operation !== current) return "superseded";
+    if (preserve_location
+      && requested.pathname + requested.search !== path) return "failed";
 
     if (transport.is_json(response)) {
       if (!response.ok) return "failed";
@@ -97,6 +100,7 @@ async function goto(
       return "completed";
     }
     if (!response.ok) return "failed";
+    if (preserve_location) return "failed";
     const dest = response.type !== "opaqueredirect"
       ? requested.toString() + target.hash
       : new URL(target.pathname + target.hash, location.href).toString();
@@ -107,6 +111,15 @@ async function goto(
     console.warn(error);
     return "failed";
   }
+}
+
+async function refresh() {
+  const operation = supersede();
+  const { hash, pathname, search } = globalThis.location;
+  const result = await goto({ hash, pathname, search }, false, () => {
+    globalThis.dispatchEvent(new Event("updated"));
+  }, operation, true);
+  return result === "completed";
 }
 
 async function go(
@@ -175,6 +188,7 @@ const shallow = (location: Location) => {
 const navigate = {
   go,
   goto,
+  refresh,
   shallow,
   scroll_hash,
   update,

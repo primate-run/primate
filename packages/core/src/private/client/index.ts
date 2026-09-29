@@ -22,6 +22,7 @@ import type ViewResponse from "#client/ViewResponse";
 const client = {
   boot,
   navigate: navigate.go,
+  refresh: navigate.refresh,
   submit,
   createForm,
   validateField,
