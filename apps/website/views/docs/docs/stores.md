@@ -116,6 +116,24 @@ export default store({
 Foreign keys should use the same scalar type as the referenced primary key,
 for example `key.foreign(p.u32)` or `key.foreign(p.uuid)`.
 
+### Insertion type
+
+Every store exposes the type accepted by `insert` as `Store.Insert`. Generated
+and defaulted fields remain optional.
+
+```ts
+import Post from "@/stores/Post";
+
+type NewPost = typeof Post.Insert;
+
+const draft: NewPost = {
+  title: "Primate 0.41",
+  body: "...",
+};
+
+await Post.insert(draft);
+```
+
 ## Relations
 
 Define relationships between stores inline in the schema using `store.relation`.
@@ -316,6 +334,22 @@ const page = await Post.find({
 
 Using `offset` without `limit` throws. All six database drivers support offset
 pagination natively.
+
+## First matching record
+
+Use `first` when a query needs at most one record. It accepts `where`, `select`,
+`sort`, `offset`, and `with`, applies a limit of one internally, and returns
+`undefined` when no record matches.
+
+```ts
+const latest = await Post.first({
+  where: { published: true },
+  sort: { created: "desc" },
+  select: ["id", "title"],
+});
+```
+
+Unlike `find`, `first` does not accept a `limit` option.
 
 ## Configure a database
 

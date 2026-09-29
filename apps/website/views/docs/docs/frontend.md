@@ -132,3 +132,26 @@ export default config({
   modules: [react(), markdown(), htmx()],
 });
 ```
+
+Hydrated links can navigate between reactive frontend modules without replacing
+the document. Primate disposes the outgoing adapter before mounting the
+destination adapter. For independently built route groups, the destination
+graph is loaded before this handoff; see
+[Client groups](/docs/configuration#client-groups).
+
+## Forms with multiple submit buttons
+
+Primate's enhanced forms include the button that initiated submission. Give
+buttons a shared `name` and distinct values when one form has multiple actions:
+
+```html
+<form method="post">
+  <input name="title" />
+  <button name="intent" value="draft">Save draft</button>
+  <button name="intent" value="publish">Publish</button>
+</form>
+```
+
+The clicked button appears in `request.body.form()` as `intent`. This works for
+automatically enhanced forms and for `client.form` submit handlers in Angular,
+Marko, React, Solid, Svelte, and Vue.

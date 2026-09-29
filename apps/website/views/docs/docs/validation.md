@@ -78,6 +78,38 @@ logic.
 `ParseError` that is intercepted and passed to the client.
 !!!
 
+## String normalization
+
+Normalize strings before validating them with `trim()`, `lowercase()`, and
+`uppercase()`. Transforms run in declaration order before validators, and the
+normalized string is the parsed value.
+
+```ts
+const Username = p.string
+  .trim()
+  .lowercase()
+  .regex(/^[a-z][a-z0-9]{2,31}$/);
+
+Username.parse("  Primate41  "); // "primate41"
+```
+
+Use `check(predicate, message)` for validation that is more naturally expressed
+as a function. `check` is available on primitive Pema types.
+
+```ts
+const EvenCode = p.u32.check(
+  value => value % 2 === 0,
+  "Code must be even",
+);
+```
+
+String validators accept custom error messages as a string or message option:
+
+```ts
+const Slug = p.string.startsWith("/", "Slug must start with a slash");
+const Email = p.string.email({ message: "Enter a valid email address" });
+```
+
 ## JSON API calls
 When clients send JSON data (e.g. via `fetch`), you access it with
 `request.body.json`.

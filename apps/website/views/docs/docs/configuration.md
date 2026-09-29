@@ -274,14 +274,21 @@ Locale persistence mode.
 
 |Option|Default|Description|
 |-|-|-|
-|[cookie.httponly](#cookie-http-only)|`true`|mark cookie as `HttpOnly`|
+|[cookie.httpOnly](#cookie-httponly)|`true`|mark cookie as `HttpOnly`|
+|[cookie.maxAge](#cookie-maxage)|none|persist cookie for this many seconds|
 |[cookie.name](#cookie-name)|`"session_id"`|name of the session cookie|
 |[cookie.path](#cookie-path)|`"/"`|path for which the cookie is valid|
-|[cookie.samesite](#cookie-samesite)|`"Lax"`|`SameSite` cookie policy|
-|[manager](#manager)|`InMemorySessionManager`|the session manager class|
+|[cookie.sameSite](#cookie-samesite)|`"Lax"`|`SameSite` cookie policy|
+|[cookie.secure](#cookie-secure)|app TLS setting|mark cookie as `Secure`|
+|[store](#store)|default in-memory store|store managing sessions|
 
 ### `cookie.httpOnly`
-Whether the session cookie should be set as and not be readable in JavaScript.
+Whether the session cookie should be marked `HttpOnly` and hidden from
+client-side JavaScript.
+
+### `cookie.maxAge`
+The number of seconds for which the browser should retain the session cookie.
+When omitted, it is removed when the browser session ends.
 
 ### `cookie.name`
 The name of the session cookie.
@@ -293,9 +300,14 @@ The session cookie path (paths on which the cookie is loaded).
 The level of security to use in sending the session cookies when browsing
 between websites.
 
-### `manager`
-The session cookie manager. By default, we use an in-memory session manager
-that resets when the app restarts.
+### `cookie.secure`
+Whether the session cookie should be marked `Secure`. By default, this follows
+the app's TLS setting. Set it explicitly when TLS terminates at a trusted reverse
+proxy.
+
+### `store`
+The store used to validate and persist sessions. By default, Primate uses an
+in-memory store that resets when the app restarts.
 
 ## `db/*.ts`
 
