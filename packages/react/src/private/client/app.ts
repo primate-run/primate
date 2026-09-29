@@ -30,6 +30,10 @@ export default class ReactApp {
             update?.();
           },
           (url, query) => set_request({ ...get_request(), query, url }),
+          () => {
+            Root.unmount();
+            ReactHead.clear();
+          },
         );
 
       if (document.readyState === "loading") {

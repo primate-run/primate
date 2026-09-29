@@ -1,5 +1,6 @@
 import type BuildApp from "#build/App";
 import type Config from "#config/Config";
+import ClientGroups from "#client/Groups";
 import E from "#errors";
 import type Flags from "#Flags";
 import location from "#location";
@@ -35,6 +36,7 @@ export default class App {
   #mode: Mode;
   #target: TargetManager;
   #target_name: string;
+  #client_groups: ClientGroups;
 
   constructor(root: FileRef, config: Config, flags: typeof Flags.infer) {
     if (Object.values(location).includes(flags.outdir as any)) {
@@ -42,6 +44,7 @@ export default class App {
     }
     this.#root = root;
     this.#config = config;
+    this.#client_groups = new ClientGroups(config.client);
     for (const module of config.modules) this.module(create(module));
     this.#path = dict.map({
       ...location,
@@ -109,6 +112,10 @@ export default class App {
 
   get target() {
     return this.#target;
+  }
+
+  get client_groups() {
+    return this.#client_groups;
   }
 
   get root() {

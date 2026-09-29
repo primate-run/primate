@@ -22,6 +22,8 @@ value at runtime — including `app.config()`, `app.env()`, `app.view()`, and
 
 |Option|Default|Description|
 |-|-|-|
+|[client.groups](#client-groups)|`undefined`|isolated client bundle groups|
+|[client.routes](#client-groups)|`undefined`|route-prefix to bundle-group mapping|
 |[db.migrations](@/config/db-migrations)|`undefined`|database migration configuration|
 |[entrypoints](#entrypoints)|`{}`|named client entrypoints|
 |[http.csp](#http-csp)|`{}`|content security policy|
@@ -61,6 +63,66 @@ Apply migrations explicitly with `primate migrate:apply` during development or
 `build/migrate.js apply` before starting a production server. The legacy
 `autoapply` option is deprecated in 0.41 and will be removed in 0.42. See the
 [Stores] page for the complete migration workflow.
+
+### `client.groups`
+
+Client groups partition browser code and assets by URL route prefix. Each group
+is built as an independent graph, so shared dependencies are duplicated rather
+than emitted as chunks shared across an access boundary.
+
+```ts
+import config from "primate/config";
+
+export default config({
+  client: {
+    groups: {
+      public: "/",
+      admin: "/admin/app/",
+    },
+    routes: {
+      "/": "public",
+      "/admin": "admin",
+    },
+  },
+});
+```
+
+`client.groups` maps group names to asset URL prefixes. `client.routes` maps URL
+path prefixes to those names; TypeScript rejects route values that are not keys
+in `client.groups`. The longest matching route prefix wins, and prefixes match
+whole path segments: `/admin` includes `/admin/users` but not `/administrator`.
+A `/` assignment is required as the default and is checked during startup.
+Mappings to unknown groups, duplicate normalized mappings, and duplicate asset
+prefixes are also rejected during startup.
+
+Each group receives its own bootstrap, route-page registry, CSS, dynamic
+imports, and file-loader assets beneath its configured asset prefix. Top-level
+files in `views` are shared deliberately and are duplicated into every group;
+put group-private pages and layouts beside their handlers in `routes`.
+
+Imported fonts, images, and other file-loader assets are likewise emitted under
+each group's prefix, even when their contents are identical. Distinct URLs are
+part of the isolation guarantee. Assets that are deliberately public and shared
+across every authorization boundary can instead live in `static` and be
+referenced by an absolute URL.
+
+Navigation within a group keeps normal client routing. Navigation across groups
+stays in the same document: Primate first loads the destination bootstrap and
+styles, then disposes the active frontend instance, removes its group styles,
+and mounts the destination. Links, form redirects, and browser history all use
+this transition. If a destination asset cannot be loaded or is rejected by the
+proxy, the active app, URL, and styles remain in place. Static module code may
+remain in the browser's module cache after disposal.
+
+This allows a reverse proxy to apply the same authentication rule to both the
+HTML route and its complete client graph. For example, protect `/admin` and
+`/admin/app/`, with the more specific asset rule evaluated before a catch-all
+public rule. Production filenames are content-hashed and can be cached as
+immutable assets; HTML should not be cached with the same policy.
+
+Client groups provide asset isolation, not application authorization. Continue
+to authorize every protected request in route hooks or handlers. Source maps
+are not emitted by Primate's client production build.
 
 ### `entrypoints`
 

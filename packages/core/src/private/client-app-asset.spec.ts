@@ -3,7 +3,9 @@ import client_app_asset from "#client-app-asset";
 import test from "@rcompat/test";
 
 function asset(src?: string): Asset {
-  return { code: "", inline: false, integrity: "", src, type: "script" };
+  return {
+    code: "", group: "default", inline: false, integrity: "", src, type: "script",
+  };
 }
 
 test.case("matches app entrypoint assets", assert => {
@@ -17,4 +19,9 @@ test.case("does not match non-app chunks containing app", assert => {
   assert(client_app_asset(asset("/assets/my-app-ABC123.js"))).false();
   assert(client_app_asset(asset("/app-ABC123.css"))).false();
   assert(client_app_asset(asset(undefined))).false();
+});
+
+test.case("matches app entrypoint assets by group", assert => {
+  assert(client_app_asset(asset("/app.js"), "default")).true();
+  assert(client_app_asset(asset("/app.js"), "protected")).false();
 });

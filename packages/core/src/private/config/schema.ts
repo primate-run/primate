@@ -8,6 +8,10 @@ import p from "pema";
 
 export default p({
   conditions: p.array(p.string).unique().default([]),
+  client: p.object({
+    groups: p.dict(p.string),
+    routes: p.dict(p.string),
+  }).optional(),
   http: {
     csp: p.dict(p.array(p.string)).optional(),
     headers: p.dict().optional(),

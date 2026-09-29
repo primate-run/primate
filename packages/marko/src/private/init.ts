@@ -1,5 +1,6 @@
 import type { Init } from "@primate/core/frontend";
 import type { Template } from "marko/src/runtime/html/index.js";
+import runtime_id from "#runtime-id";
 
 const module: Init<Template> = {
   name: "marko",
@@ -7,8 +8,9 @@ const module: Init<Template> = {
   conditions: ["marko"],
   layouts: true,
   client: true,
-  async render(component, props) {
-    return { body: (await component.render(props)).toString() };
+  async render(component, props, { group }) {
+    const $global = { runtimeId: runtime_id(group) };
+    return { body: (await component.render({ ...props, $global })).toString() };
   },
 };
 

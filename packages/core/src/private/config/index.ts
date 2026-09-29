@@ -8,7 +8,12 @@ import type { ObjectType } from "pema";
 type ConfigInput<
   P extends EnvSchema,
   I extends I18NConfig | undefined,
+  G extends Record<string, string>,
 > = typeof schema.input & {
+  client?: {
+    groups: G;
+    routes: Record<string, keyof NoInfer<G> & string>;
+  };
   db?: {
     migrations?: {
       table: string;
@@ -28,8 +33,9 @@ type ConfigInput<
 export default function config<
   P extends EnvSchema = EnvSchema,
   const I extends I18NConfig | undefined = undefined,
+  const G extends Record<string, string> = Record<string, string>,
 >(
-  input: ConfigInput<P, I> = {} as ConfigInput<P, I>,
+  input: ConfigInput<P, I, G> = {} as ConfigInput<P, I, G>,
 ): AppFacade<P, I> {
   return new AppFacade<P, I>(schema.parse(input as typeof schema.input));
 }

@@ -6,20 +6,18 @@ import submit from "#client/submit";
 import http from "@rcompat/http";
 import type { Dict } from "@rcompat/type";
 
-let booted = false;
-
 export default <T extends Dict>(
   frontend: string,
   u: Updater<T>,
   shallow: ShallowUpdater,
+  dispose?: () => void | Promise<void>,
 ) => {
-  root.set(u, shallow, frontend);
+  root.set(u, shallow, frontend, dispose);
 
-  if (booted) return;
-  booted = true;
+  if (!root.boot()) return;
 
   const { location, history } = globalThis;
-  storage.mark();
+  storage.mark(root.group());
 
   if (document.contentType === "application/json") {
     location.reload();
@@ -39,22 +37,38 @@ export default <T extends Dict>(
     history.scrollRestoration = "auto";
   });
 
+  let restoring_history:
+    ReturnType<typeof storage.snapshot> | undefined;
   globalThis.addEventListener("popstate", event => {
+    if (restoring_history !== undefined
+      && storage.matches(event.state, restoring_history)) {
+      restoring_history = undefined;
+      return;
+    }
+    restoring_history = undefined;
+    const snapshot = storage.snapshot();
+    const pending_state = event.state;
     const movement = storage.move(event.state);
     if (movement !== undefined) {
       const restored = movement.direction === "back"
         ? storage.back()
         : storage.forward();
       const scrollTop = restored?.scrollTop ?? 0;
-      if (movement.same_view) {
+      if (movement.same_group && movement.same_view) {
         navigate.shallow(globalThis.location);
         location.hash !== ""
           ? navigate.scroll_hash(location.hash)
           : globalThis.scrollTo(0, scrollTop);
         return;
       }
-      navigate.goto(globalThis.location, false,
-        () => globalThis.scrollTo(0, scrollTop));
+      void navigate.goto(globalThis.location, false,
+        () => globalThis.scrollTo(0, scrollTop)).then(result => {
+        if (result !== "failed"
+          || !storage.same(history.state, pending_state)) return;
+        storage.restore(snapshot);
+        restoring_history = snapshot;
+        movement.direction === "back" ? history.forward() : history.back();
+      });
       return;
     }
 
@@ -73,7 +87,7 @@ export default <T extends Dict>(
     const back = state.pathname === pathname;
     back ? storage.back() : (scrollTop = storage.forward().scrollTop);
 
-    navigate.goto(globalThis.location, false,
+    void navigate.goto(globalThis.location, false,
       () => globalThis.scrollTo(0, scrollTop ?? 0));
   });
 

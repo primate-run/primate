@@ -1,5 +1,6 @@
 import create_root from "#create-root";
 import init from "#init";
+import runtime_id from "#runtime-id";
 import { compileSync } from "@marko/compiler";
 import frontend from "@primate/core/frontend";
 import type { FileRef } from "@rcompat/fs";
@@ -45,12 +46,14 @@ function compile(
   file: FileRef,
   output: "html" | "dom" | "hydrate",
   root = false,
+  group?: string,
 ) {
   return compileSync(text, root || file.path.startsWith("root:")
     ? root_file
     : file.path, {
     output,
     resolveVirtualDependency,
+    ...group === undefined ? {} : { runtimeId: runtime_id(group) },
   });
 }
 
@@ -105,18 +108,24 @@ export default frontend({
     server: (text: string, file: FileRef) =>
       compile(text, file, "html").code,
 
-    client: (text: string, file: FileRef, root: boolean, hydrate: boolean) => {
+    client: (
+      text: string,
+      file: FileRef,
+      root: boolean,
+      hydrate: boolean,
+      group: string,
+    ) => {
       if (root && hydrate) {
-        root_dom = compile(text, file, "dom", true).code;
+        root_dom = compile(text, file, "dom", true, group).code;
 
         return {
-          js: `${compile(text, file, "hydrate", true).code}
+          js: `${compile(text, file, "hydrate", true, group).code}
            export { default } from "./root.marko";`,
         };
       }
 
       return {
-        js: compile(text, file, "dom", root).code,
+        js: compile(text, file, "dom", root, group).code,
       };
     },
   },

@@ -26,6 +26,7 @@ export default class VueApp {
           (url, query) => {
             request.value = { ...request.value, query, url };
           },
+          () => app.unmount(),
         );
 
       if (document.readyState === "loading") {

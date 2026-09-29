@@ -2,8 +2,16 @@ import type Mode from "#Mode";
 import type RequestView from "#request/RequestView";
 import type { Dict } from "@rcompat/type";
 
+export type ClientAsset = {
+  entrypoint?: string;
+  src: string;
+  type: "js" | "style";
+};
+
 type ClientData<T extends Dict = Dict> = {
+  assets: ClientAsset[];
   frontend: string;
+  group: string;
   view: string;
   request: RequestView;
   csr: boolean;

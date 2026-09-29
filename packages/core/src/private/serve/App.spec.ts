@@ -5,6 +5,7 @@ import test from "@rcompat/test";
 const asset = (src: string, type: string, entrypoint?: string): Asset => ({
   code: "",
   entrypoint,
+  group: "default",
   inline: false,
   integrity: "sha256-test",
   src,

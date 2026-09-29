@@ -100,6 +100,28 @@ function config_missing(property: string) {
 function config_failed_to_parse_tsconfig(path: FileRef, cause: Error) {
   return t`failed to parse tsconfig at ${path}: ${cause}`;
 }
+function config_client_group_default_missing() {
+  return t`client route groups require a default ${"/"} route mapping`;
+}
+function config_client_group_unknown(route: string, group: string) {
+  return t`client route ${route} refers to unknown group ${group}`;
+}
+function config_client_group_route_invalid(route: string) {
+  return t`invalid client group route prefix ${route}`;
+}
+function config_client_group_route_conflict(first: string, second: string) {
+  return t`client group route prefixes ${first} and ${second} conflict`;
+}
+function config_client_group_prefix_invalid(group: string, prefix: string) {
+  return t`invalid asset prefix ${prefix} for client group ${group}`;
+}
+function config_client_group_prefix_conflict(
+  first: string,
+  second: string,
+  prefix: string,
+) {
+  return t`client groups ${first} and ${second} use the same asset prefix ${prefix}`;
+}
 
 const CONFIG = error.coded({
   config_file_missing,
@@ -107,6 +129,12 @@ const CONFIG = error.coded({
   config_file_empty,
   config_file_error,
   config_failed_to_parse_tsconfig,
+  config_client_group_default_missing,
+  config_client_group_unknown,
+  config_client_group_route_invalid,
+  config_client_group_route_conflict,
+  config_client_group_prefix_invalid,
+  config_client_group_prefix_conflict,
 });
 
 function frontend_missing(view: string, module?: string) {

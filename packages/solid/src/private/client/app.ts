@@ -41,6 +41,10 @@ export default class SolidApp {
             update?.();
           },
           (url, query) => setRequest(value => ({ ...value, query, url })),
+          () => {
+            dispose();
+            SolidHead.clear();
+          },
         );
 
       if (document.readyState === "loading") {

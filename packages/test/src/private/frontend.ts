@@ -10,6 +10,34 @@ const csr = env.try("CSR") !== "0";
 
 function frontend(dirname: string) {
   const browser = setup(dirname);
+  type Tab = Awaited<ReturnType<typeof browser.open>>;
+  type Stylesheet = {
+    dispatchEvent: (event: unknown) => unknown;
+    href: string;
+    media: string;
+    tagName: string;
+  };
+
+  const intercept_stylesheets = (
+    tab: Tab,
+    intercept: (link: Stylesheet) => boolean,
+  ) => {
+    const document_head = tab.window.document.head;
+    const append = document_head.append.bind(document_head);
+    document_head.append = ((...nodes: Parameters<typeof append>) => {
+      append(...nodes.filter(node => {
+        const link = node as unknown as Stylesheet;
+        return link.tagName !== "LINK" || link.media !== "not all"
+          || !intercept(link);
+      }));
+    }) as typeof append;
+  };
+
+  const fail_stylesheet = (tab: Tab, link: Stylesheet) => {
+    Promise.resolve().then(() => {
+      link.dispatchEvent(new tab.window.Event("error"));
+    });
+  };
 
   test.ended(async () => {
     await browser.close();
@@ -50,6 +78,412 @@ function frontend(dirname: string) {
     await using tab = await browser.open();
     await tab.goto("/request-prop");
     assert(tab.get("#request").text()).equals("foo");
+  });
+
+  test.case("client bundle output graphs are isolated", async assert => {
+    const files = await browser.clientFiles();
+    const protected_files = files.filter(file =>
+      file.path.startsWith("/bundle-protected/app/"));
+    const public_files = files.filter(file =>
+      !file.path.startsWith("/bundle-protected/app/")
+      && file.path !== "/server-stamp.js");
+
+    assert(protected_files.some(file =>
+      file.text.includes("PROTECTED_ONLY_JS_MARKER"))).true();
+    assert(protected_files.some(file =>
+      file.text.includes("protected-bundle-marker"))).true();
+    assert(public_files.some(file =>
+      file.text.includes("PUBLIC_ONLY_JS_MARKER"))).true();
+    assert(public_files.some(file =>
+      file.text.includes("public-bundle-marker"))).true();
+    assert(public_files.some(file =>
+      file.text.includes("PROTECTED_ONLY_JS_MARKER")
+      || file.text.includes("protected-bundle-marker")
+      || file.text.includes("/bundle-protected/app/"))).false();
+    assert(files.some(file => file.path.endsWith(".map"))).false();
+    if (dirname.includes("/react/")) {
+      assert(protected_files.some(file =>
+        file.text.includes("PROTECTED_LAZY_JS_MARKER"))).true();
+      assert(protected_files.some(file => file.path.endsWith(".txt"))).true();
+      if (csr) {
+        assert(protected_files.some(file =>
+          file.text.includes("SHARED_ENTRY_MARKER"))).true();
+        assert(public_files.some(file =>
+          file.text.includes("SHARED_ENTRY_MARKER"))).true();
+      }
+      assert(public_files.some(file =>
+        file.text.includes("PROTECTED_LAZY_JS_MARKER")
+        || file.text.includes("PROTECTED_FILE_ASSET_MARKER"))).false();
+      assert(files.some(file =>
+        file.text.includes("SERVER_ONLY_ROUTE_MARKER"))).false();
+    }
+  });
+
+  test.case("direct entries select their client bundle", async assert => {
+    await using tab = await browser.open();
+    const public_html = await tab.text("/bundle-public");
+    const protected_html = await tab.text("/bundle-protected");
+
+    assert(public_html.includes("/bundle-protected/app/")).false();
+    assert(protected_html.includes("/bundle-protected/app/app-")).true();
+    if (dirname.includes("/react/") && csr) {
+      assert(public_html.includes('src="/shared-')).true();
+      assert(protected_html.includes(
+        'src="/bundle-protected/app/shared-',
+      )).true();
+    }
+
+    await tab.goto("/bundle-protected");
+    csr && await tab.waitfor(() => tab.get("#bundle-marker").exists(), 5000);
+    assert(tab.get("#bundle-marker").text()).equals("PROTECTED_ONLY_JS_MARKER");
+    const color = tab.window.getComputedStyle(tab.get("#bundle-page").get()).color;
+    assert(["#040506", "rgb(4, 5, 6)"].includes(color)).true();
+    if (dirname.includes("/react/")) {
+      const files = await browser.clientFiles();
+      const asset = files.find(file => file.path.endsWith(".txt"))!;
+      assert(asset.path.startsWith("/bundle-protected/app/")).true();
+      assert(await tab.text(asset.path)).equals("PROTECTED_FILE_ASSET_MARKER\n");
+    }
+  });
+
+  test.case("client bundle boundaries switch apps in place", async assert => {
+    if (!csr) return;
+    await using tab = await browser.open();
+    await tab.goto("/bundle-public");
+    const public_document = tab.window.document;
+
+    await tab.click("#bundle-within");
+    await tab.waitfor(() =>
+      tab.get("#bundle-marker").text() === "PUBLIC_WITHIN_GROUP");
+    assert(tab.window.document === public_document).true();
+
+    await tab.click("#bundle-back");
+    await tab.waitfor(() =>
+      tab.get("#bundle-marker").text() === "PUBLIC_ONLY_JS_MARKER");
+    await tab.click("#bundle-cross");
+    await tab.waitfor(() =>
+      tab.get("#bundle-marker").text() === "PROTECTED_ONLY_JS_MARKER",
+    5000);
+    assert(tab.window.document === public_document).true();
+    const color = tab.window.getComputedStyle(tab.get("#bundle-page").get()).color;
+    assert(["#040506", "rgb(4, 5, 6)"].includes(color)).true();
+
+    await tab.click("#bundle-cross");
+    await tab.waitfor(() =>
+      tab.get("#bundle-marker").text() === "PUBLIC_ONLY_JS_MARKER");
+    assert(tab.window.document === public_document).true();
+    const public_color = tab.window
+      .getComputedStyle(tab.get("#bundle-page").get()).color;
+    assert(["#010203", "rgb(1, 2, 3)"].includes(public_color)).true();
+
+    for (let repeat = 0; repeat < 2; repeat++) {
+      await tab.click("#bundle-cross");
+      await tab.waitfor(() =>
+        tab.get("#bundle-marker").text() === "PROTECTED_ONLY_JS_MARKER");
+      await tab.click("#bundle-cross");
+      await tab.waitfor(() =>
+        tab.get("#bundle-marker").text() === "PUBLIC_ONLY_JS_MARKER");
+    }
+    assert(tab.window.document === public_document).true();
+  });
+
+  test.case("group app and styles avoid fetch preflights", async assert => {
+    if (!csr) return;
+    await using tab = await browser.open();
+    await tab.goto("/bundle-public");
+    const fetch = tab.window.fetch.bind(tab.window);
+    let preflights = 0;
+    tab.window.fetch = ((...args: Parameters<typeof fetch>) => {
+      const url = new URL(String(args[0]), tab.window.location.href);
+      const file = url.pathname.split("/").at(-1) ?? "";
+      if (url.pathname.includes("/bundle-protected/app/")
+        && (file.startsWith("app-") || file.endsWith(".css"))) {
+        preflights++;
+      }
+      return fetch(...args);
+    }) as typeof fetch;
+    await tab.click("#bundle-cross");
+    await tab.waitfor(() =>
+      tab.get("#bundle-marker").text() === "PROTECTED_ONLY_JS_MARKER");
+    assert(preflights).equals(0);
+  });
+
+  test.case("client bundle history switches groups", async assert => {
+    if (!csr) return;
+    await using tab = await browser.open();
+    await tab.goto("/bundle-public");
+    await tab.click("#bundle-cross");
+    await tab.waitfor(() =>
+      tab.get("#bundle-marker").text() === "PROTECTED_ONLY_JS_MARKER");
+
+    await tab.back();
+    await tab.waitfor(() =>
+      tab.get("#bundle-marker").text() === "PUBLIC_ONLY_JS_MARKER");
+    const color = tab.window.getComputedStyle(tab.get("#bundle-page").get()).color;
+    assert(["#010203", "rgb(1, 2, 3)"].includes(color)).true();
+    await tab.forward();
+    await tab.waitfor(() =>
+      tab.get("#bundle-marker").text() === "PROTECTED_ONLY_JS_MARKER");
+  });
+
+  test.case("form redirects switch client bundle groups", async assert => {
+    if (!csr) return;
+    await using tab = await browser.open();
+    await tab.goto("/bundle-public");
+    const document = tab.window.document;
+    const form = document.createElement("form");
+    form.action = "/bundle-public/switch";
+    form.method = "post";
+    document.body.append(form);
+    form.dispatchEvent(new tab.window.Event("submit", {
+      bubbles: true,
+      cancelable: true,
+    }));
+    await tab.waitfor(() =>
+      tab.get("#bundle-marker").text() === "PROTECTED_ONLY_JS_MARKER");
+    assert(tab.window.document === document).true();
+    assert(tab.pathname()).equals("/bundle-protected");
+  });
+
+  test.case("failed group assets preserve the active app", async assert => {
+    if (!csr) return;
+    await using tab = await browser.open();
+    await tab.goto("/bundle-public");
+    const document = tab.window.document;
+    let protected_requests = 0;
+    intercept_stylesheets(tab, link => {
+      if (link.href.includes("/bundle-protected/app/")) {
+        protected_requests++;
+        fail_stylesheet(tab, link);
+        return true;
+      }
+      return false;
+    });
+
+    assert(protected_requests).equals(0);
+    await tab.click("#bundle-cross");
+    assert(protected_requests > 0).true();
+    assert(tab.window.document === document).true();
+    assert(tab.pathname()).equals("/bundle-public");
+    assert(tab.get("#bundle-marker").text()).equals("PUBLIC_ONLY_JS_MARKER");
+    const color = tab.window.getComputedStyle(tab.get("#bundle-page").get()).color;
+    assert(["#010203", "rgb(1, 2, 3)"].includes(color)).true();
+  });
+
+  test.case("failed group assets roll history back", async assert => {
+    if (!csr) return;
+
+    await using back = await browser.open();
+    await back.goto("/bundle-public");
+    await back.click("#bundle-cross");
+    await back.waitfor(() => back.pathname() === "/bundle-protected");
+    let deny_public = true;
+    intercept_stylesheets(back, link => {
+      if (deny_public && !link.href.includes("/bundle-protected/app/")) {
+        fail_stylesheet(back, link);
+        return true;
+      }
+      return false;
+    });
+    await back.back();
+    await back.waitfor(() => back.pathname() === "/bundle-protected");
+    assert(back.get("#bundle-marker").text()).equals(
+      "PROTECTED_ONLY_JS_MARKER",
+    );
+    deny_public = false;
+    await back.back();
+    await back.waitfor(() => back.pathname() === "/bundle-public");
+
+    await using forward = await browser.open();
+    await forward.goto("/bundle-public");
+    await forward.click("#bundle-cross");
+    await forward.waitfor(() => forward.pathname() === "/bundle-protected");
+    await forward.back();
+    await forward.waitfor(() => forward.pathname() === "/bundle-public");
+    let deny_protected = true;
+    intercept_stylesheets(forward, link => {
+      if (deny_protected
+        && link.href.includes("/bundle-protected/app/")) {
+        fail_stylesheet(forward, link);
+        return true;
+      }
+      return false;
+    });
+    await forward.forward();
+    await forward.waitfor(() => forward.pathname() === "/bundle-public");
+    assert(forward.get("#bundle-marker").text()).equals(
+      "PUBLIC_ONLY_JS_MARKER",
+    );
+    deny_protected = false;
+    await forward.forward();
+    await forward.waitfor(() => forward.pathname() === "/bundle-protected");
+  });
+
+  test.case("denied pages roll history back", async assert => {
+    if (!csr) return;
+    const denied = (tab: Awaited<ReturnType<typeof browser.open>>) => {
+      const fetch = tab.window.fetch.bind(tab.window);
+      let pathname = "";
+      tab.window.fetch = ((...args: Parameters<typeof fetch>) => {
+        if (new URL(String(args[0]), tab.window.location.href).pathname === pathname) {
+          return Promise.resolve(new tab.window.Response(null, {
+            headers: { "Content-Type": "application/json" },
+            status: 401,
+          }));
+        }
+        return fetch(...args);
+      }) as typeof fetch;
+      return (value: string) => {
+        pathname = value;
+      };
+    };
+
+    await using back = await browser.open();
+    await back.goto("/bundle-public");
+    await back.click("#bundle-cross");
+    await back.waitfor(() => back.pathname() === "/bundle-protected");
+    const deny_back = denied(back);
+    deny_back("/bundle-public");
+    await back.back();
+    await back.waitfor(() => back.pathname() === "/bundle-protected");
+    assert(back.get("#bundle-marker").text()).equals(
+      "PROTECTED_ONLY_JS_MARKER",
+    );
+    deny_back("");
+    await back.back();
+    await back.waitfor(() => back.pathname() === "/bundle-public");
+
+    await using forward = await browser.open();
+    await forward.goto("/bundle-public");
+    await forward.click("#bundle-cross");
+    await forward.waitfor(() => forward.pathname() === "/bundle-protected");
+    await forward.back();
+    await forward.waitfor(() => forward.pathname() === "/bundle-public");
+    const deny_forward = denied(forward);
+    deny_forward("/bundle-protected");
+    await forward.forward();
+    await forward.waitfor(() => forward.pathname() === "/bundle-public");
+    assert(forward.get("#bundle-marker").text()).equals(
+      "PUBLIC_ONLY_JS_MARKER",
+    );
+    deny_forward("");
+    await forward.forward();
+    await forward.waitfor(() => forward.pathname() === "/bundle-protected");
+  });
+
+  test.case("superseded history failures do not roll back", async assert => {
+    if (!csr) return;
+    const eventually = async (condition: () => boolean) => {
+      const start = Date.now();
+      while (Date.now() - start < 5000) {
+        if (condition()) return;
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      throw new Error("Timed out waiting for interleaved navigation");
+    };
+
+    await using back = await browser.open();
+    await back.goto("/bundle-public");
+    await back.click("#bundle-cross");
+    await back.waitfor(() => back.pathname() === "/bundle-protected");
+    let back_requested = false;
+    let release_back!: () => void;
+    intercept_stylesheets(back, link => {
+      if (!back_requested
+        && !link.href.includes("/bundle-protected/app/")) {
+        back_requested = true;
+        release_back = () => fail_stylesheet(back, link);
+        return true;
+      }
+      return false;
+    });
+    const stale_back = back.back();
+    await eventually(() => back_requested);
+    back.get("#bundle-cross").get().setAttribute(
+      "href",
+      "/bundle-public/next",
+    );
+    back.get("#bundle-cross").get().dispatchEvent(new back.window.Event(
+      "click",
+      { bubbles: true, cancelable: true },
+    ));
+    await eventually(() =>
+      back.get("#bundle-marker").text() === "PUBLIC_WITHIN_GROUP");
+    release_back();
+    await stale_back;
+    assert(back.pathname()).equals("/bundle-public/next");
+    await back.back();
+    await back.waitfor(() => back.pathname() === "/bundle-public");
+    assert(back.get("#bundle-marker").text()).equals("PUBLIC_ONLY_JS_MARKER");
+
+    await using forward = await browser.open();
+    await forward.goto("/bundle-public");
+    await forward.click("#bundle-cross");
+    await forward.waitfor(() => forward.pathname() === "/bundle-protected");
+    await forward.back();
+    await forward.waitfor(() => forward.pathname() === "/bundle-public");
+    let forward_requested = false;
+    let release_forward!: () => void;
+    intercept_stylesheets(forward, link => {
+      if (!forward_requested
+        && link.href.includes("/bundle-protected/app/")) {
+        forward_requested = true;
+        release_forward = () => fail_stylesheet(forward, link);
+        return true;
+      }
+      return false;
+    });
+    const stale_forward = forward.forward();
+    await eventually(() => forward_requested);
+    forward.get("#bundle-cross").get().setAttribute(
+      "href",
+      "/bundle-public/next",
+    );
+    forward.get("#bundle-cross").get().dispatchEvent(new forward.window.Event(
+      "click",
+      { bubbles: true, cancelable: true },
+    ));
+    await eventually(() =>
+      forward.get("#bundle-marker").text() === "PUBLIC_WITHIN_GROUP");
+    release_forward();
+    await stale_forward;
+    assert(forward.pathname()).equals("/bundle-public/next");
+    await forward.back();
+    await forward.waitfor(() => forward.pathname() === "/bundle-protected");
+    assert(forward.get("#bundle-marker").text()).equals(
+      "PROTECTED_ONLY_JS_MARKER",
+    );
+  });
+
+  test.case("non-app form redirects preserve history", async assert => {
+    if (!csr) return;
+    await using tab = await browser.open();
+    await tab.goto("/bundle-public");
+    const document = tab.window.document;
+    const length = tab.window.history.length;
+    const fetch = tab.window.fetch.bind(tab.window);
+    let submitted = false;
+    tab.window.fetch = ((...args: Parameters<typeof fetch>) => {
+      if (String(args[0]).includes("/bundle-public/denied-switch")) {
+        return fetch(...args).then(response => {
+          submitted = true;
+          return response;
+        });
+      }
+      return fetch(...args);
+    }) as typeof fetch;
+    const form = document.createElement("form");
+    form.action = "/bundle-public/denied-switch";
+    form.method = "post";
+    document.body.append(form);
+    form.dispatchEvent(new tab.window.Event("submit", {
+      bubbles: true,
+      cancelable: true,
+    }));
+    await tab.waitfor(() => submitted);
+    assert(tab.pathname()).equals("/bundle-public");
+    assert(tab.window.history.length).equals(length);
+    assert(tab.get("#bundle-marker").text()).equals("PUBLIC_ONLY_JS_MARKER");
   });
 
   test.case("submitted flips to true after 204", async assert => {

@@ -1,8 +1,10 @@
 import type BuildApp from "#build/App";
 import entrypoint_name from "#asset/entrypoint-name";
 import plugin_alias from "#build/client/plugin/alias";
+import plugin_config from "#build/client/plugin/config";
 import plugin_entrypoint from "#build/client/plugin/entrypoint";
 import plugin_frontend from "#build/client/plugin/frontend";
+import plugin_group from "#build/client/plugin/group";
 import plugin_route_module from "#build/client/plugin/route-module";
 import plugin_route_view from "#build/client/plugin/route-view";
 import plugin_routes from "#build/client/plugin/routes";
@@ -12,6 +14,7 @@ import plugin_app_request from "#build/shared/plugin/app-request";
 import E from "#errors";
 import location from "#location";
 import { CodeError } from "@rcompat/error";
+import fs from "@rcompat/fs";
 import * as esbuild from "esbuild";
 
 const write_bootstrap = async (app: BuildApp) => {
@@ -83,7 +86,9 @@ function user_entrypoints(app: BuildApp) {
 
 export default async function build_client(app: BuildApp) {
   app.plugin("client", plugin_frontend(app));
+  app.plugin("client", plugin_group);
   app.plugin("client", plugin_alias(app));
+  app.plugin("client", plugin_config(app));
   app.plugin("client", plugin_view(app));
   app.plugin("client", plugin_app_request(app));
   app.plugin("client", plugin_route_view(app));
@@ -97,12 +102,6 @@ export default async function build_client(app: BuildApp) {
   const tsconfig = app.root.join("tsconfig.json");
   const conditions = app.conditions.values();
   const build_options: esbuild.BuildOptions = {
-    plugins: app.plugins("client"),
-    outdir: app.runpath(location.client).path,
-    entryPoints: {
-      app: "app:client",
-      ...user_entrypoints(app),
-    },
     conditions: ["style", "browser", "default", "module", ...conditions],
     resolveExtensions: [".ts", ".js", ...app.extensions("frontend", { client: true })],
     ...await tsconfig.exists() ? { tsconfig: tsconfig.path } : {},
@@ -143,26 +142,52 @@ export default async function build_client(app: BuildApp) {
       splitting: true,
     };
 
-  const options: esbuild.BuildOptions = { ...build_options, ...mode_options };
-
   try {
-    let result: esbuild.BuildResult;
-    if (app.mode === "development") {
-      const context = await esbuild.context(options);
-      await context.watch();
-      result = await context.rebuild();
-      await context.serve(app.livereload);
-    } else {
-      result = await esbuild.build(options);
-    }
+    const entrypoints: Record<string, string> = {};
+    const client_dir = app.runpath(location.client);
+    const default_group = app.client_groups.resolve("/");
+    for (const group of app.client_groups.values) {
+      const relative = group.prefix.slice(1, -1);
+      const outdir = relative === ""
+        ? client_dir
+        : client_dir.join(relative);
+      const options: esbuild.BuildOptions = {
+        ...build_options,
+        ...mode_options,
+        plugins: app.plugins("client", group),
+        outdir: outdir.path,
+        publicPath: group.prefix,
+        entryPoints: {
+          app: "app:client",
+          ...user_entrypoints(app),
+        },
+      };
+      let result: esbuild.BuildResult;
+      if (app.mode === "development") {
+        const context = await esbuild.context(options);
+        await context.watch();
+        result = await context.rebuild();
+        if (group.name === default_group.name) {
+          await context.serve({
+            ...app.livereload,
+            servedir: client_dir.path,
+          });
+        }
+      } else {
+        result = await esbuild.build(options);
+      }
 
-    app.client_entrypoints = Object.fromEntries(Object.entries(
-      result.metafile!.outputs,
-    ).flatMap(([output, metadata]) => metadata.entryPoint === undefined
-      ? []
-      : [[`/${output.replaceAll("\\", "/").split("/").at(-1)}`,
-        entrypoint_name(output)]],
-    ));
+      for (const [output, metadata] of Object.entries(result.metafile!.outputs)) {
+        if (metadata.entryPoint === undefined) continue;
+        const relative_output = fs.ref(output).debase(client_dir).path
+          .replaceAll("\\", "/");
+        const pathname = relative_output.startsWith("/")
+          ? relative_output
+          : `/${relative_output}`;
+        entrypoints[pathname] = entrypoint_name(output);
+      }
+    }
+    app.client_entrypoints = entrypoints;
   } catch (cause: any) {
     const original = cause?.errors?.[0]?.detail;
     if (CodeError.is(original)) throw original;

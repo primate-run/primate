@@ -1,6 +1,8 @@
 import App from "#App";
 import { s_config } from "#app/Facade";
 import type Asset from "#asset/Asset";
+import client_app_asset from "#client-app-asset";
+import type { ClientAsset } from "#client/Data";
 import type Font from "#asset/Font";
 import type Script from "#asset/Script";
 import type Style from "#asset/Style";
@@ -42,6 +44,7 @@ import ParseError from "pema/ParseError";
 
 interface FullViewOptions extends ViewOptions {
   body: string;
+  group?: string;
 }
 
 type Entry<T> = [keyof T, Required<T>[keyof T]];
@@ -165,7 +168,7 @@ export default class ServeApp extends App {
   #templates: Dict<string>;
   #frontends: Map<string, ViewResponse> = new Map();
   #router: FileRouter;
-  #entrypoints: Dict<string> = {};
+  #entrypoints: Dict<Dict<string>> = {};
 
   constructor(rootfile: string, init: ServeInit) {
     const dir = fs.ref(rootfile).directory;
@@ -276,11 +279,18 @@ export default class ServeApp extends App {
   };
 
   render(content: Omit<FullViewOptions, keyof ResponseInit>) {
-    const { body, head, template, partial, placeholders = {} } = content;
+    const {
+      body,
+      group = this.client_groups.resolve("/").name,
+      head,
+      template,
+      partial,
+      placeholders = {},
+    } = content;
     ["body", "head"].forEach(key => assert.undefined(placeholders[key]));
 
     const all_placeholders = {
-      ...this.#entrypoints,
+      ...this.#entrypoints[group],
       ...placeholders,
     };
     const entrypoint_names = Object.keys(this.config("entrypoints") ?? {});
@@ -295,8 +305,9 @@ export default class ServeApp extends App {
       .replace("%body%", body)
       .replace("%head%", render_head(
         this.#assets.filter(asset =>
-          asset.entrypoint === undefined
-          || !entrypoint_names.includes(asset.entrypoint),
+          asset.group === group
+          && (asset.entrypoint === undefined
+            || !entrypoint_names.includes(asset.entrypoint)),
         ),
         head,
       ));
@@ -322,6 +333,32 @@ export default class ServeApp extends App {
       }, status,
     });
   };
+
+  client_assets(
+    group: string,
+    template_name?: string,
+    overridden: string[] = [],
+  ): ClientAsset[] {
+    const template = this.template(template_name);
+    const entrypoints = new Set(Object.keys(this.config("entrypoints") ?? {})
+      .filter(name => !overridden.includes(name)
+        && template.includes(`%${name}%`)));
+    return this.#assets
+      .filter(asset => asset.group === group
+        && is.defined(asset.src)
+        && ((asset.type === "style"
+          && (is.undefined(asset.entrypoint)
+            || asset.entrypoint === "app"
+            || entrypoints.has(asset.entrypoint)))
+          || client_app_asset(asset, group)
+          || (is.defined(asset.entrypoint)
+            && entrypoints.has(asset.entrypoint))))
+      .map(({ entrypoint, src, type }) => ({
+        ...is.defined(entrypoint) ? { entrypoint } : {},
+        src: src!,
+        type: type as "js" | "style",
+      }));
+  }
 
   view(options: FullViewOptions) {
     // split render and respond options
@@ -426,6 +463,7 @@ export default class ServeApp extends App {
             return {
               code,
               entrypoint: this.#serve_assets.entrypoints[src],
+              group: this.client_groups.resolve_asset(src).name,
               inline: false,
               integrity: await hash(code),
               src,
@@ -445,22 +483,29 @@ export default class ServeApp extends App {
         files.map(async (file) => {
           const type = file.extension === ".css" ? "style" : "js";
           const code = await file.text();
+          const relative = file.debase(client_dir).path.replaceAll("\\", "/");
+          const src = relative.startsWith("/") ? relative : `/${relative}`;
 
-            return {
-              code,
-              entrypoint: this.#serve_assets.entrypoints[`/${file.name}`],
-              inline: false,
+          return {
+            code,
+            entrypoint: this.#serve_assets.entrypoints[src],
+            group: this.client_groups.resolve_asset(src).name,
+            inline: false,
             integrity: await hash(code),
-            src: `/${file.name}`,
+            src,
             type,
           };
         }));
     }
 
-    this.#entrypoints = render_entrypoints(
-      this.#assets,
-      Object.keys(this.config("entrypoints") ?? {}),
-    );
+    const entrypoints = Object.keys(this.config("entrypoints") ?? {});
+    this.#entrypoints = Object.fromEntries(this.client_groups.values.map(group => [
+      group.name,
+      render_entrypoints(
+        this.#assets.filter(asset => asset.group === group.name),
+        entrypoints,
+      ),
+    ]));
 
     this.create_csp();
 

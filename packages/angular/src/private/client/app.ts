@@ -63,6 +63,7 @@ export default class AngularApp {
               request.update(value => ({ ...value, query, url }));
               this.#app.tick();
             },
+            () => this.#app.destroy(),
           );
 
         if (document.readyState === "loading") {

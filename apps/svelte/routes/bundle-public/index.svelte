@@ -1,0 +1,11 @@
+<script lang="ts">
+  import { marker } from "../../client/public-marker.ts";
+</script>
+
+<main id="bundle-page" class="public-bundle-marker">
+  <span id="bundle-marker">{marker}</span>
+  <a id="bundle-within" href="/bundle-public/next">within</a>
+  <a id="bundle-cross" href="/bundle-protected">protected</a>
+</main>
+
+<style>.public-bundle-marker { color: rgb(1, 2, 3); }</style>

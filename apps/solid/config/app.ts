@@ -8,6 +8,13 @@ const ssr = env.try("SSR") !== "0";
 const csr = env.try("CSR") !== "0";
 
 export default config({
+  client: {
+    groups: {
+      public: "/",
+      protected: "/bundle-protected/app/",
+    },
+    routes: { "/": "public", "/bundle-protected": "protected" },
+  },
   conditions: ["@primate/runtime", "@primate/source"],
   modules: [
     solid({ ssr, csr }),

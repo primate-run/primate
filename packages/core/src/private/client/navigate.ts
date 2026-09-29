@@ -1,3 +1,5 @@
+import assets from "#client/assets";
+import type Data from "#client/Data";
 import root from "#client/root";
 import storage from "#client/storage";
 import transport from "#client/transport";
@@ -46,47 +48,64 @@ export type NavigateOptions = {
   shallow?: boolean;
 };
 
+type NavigationResult = "completed" | "failed" | "superseded" | "unloading";
+
 let current = 0;
 const supersede = () => ++current;
+
+async function update(data: Data, valid: () => boolean = () => true) {
+  if (root.same(data)) {
+    root.update(data);
+    return true;
+  }
+
+  const prepared = await assets.prepare(data);
+  if (!valid()) {
+    assets.discard(prepared);
+    return false;
+  }
+  await root.dispose();
+  assets.activate(prepared);
+  storage.group(data.group);
+  await root.mount(data);
+  return true;
+}
 
 async function goto(
   target: Location,
   state = false,
   after?: () => void,
   operation = supersede(),
-) {
+): Promise<NavigationResult> {
   try {
     const { scrollTop } = globalThis.document.scrollingElement!;
     const { location } = globalThis;
     const path = target.pathname + target.search;
     const { requested, response } = await transport.refetch(path, { headers });
-    if (operation !== current) return false;
+    if (operation !== current) return "superseded";
 
     if (transport.is_json(response)) {
-      if (response.ok) {
-        const data = await response.json();
-        if (operation !== current) return false;
-        if (!root.same(data)) {
-          location.assign(requested.toString() + target.hash);
-          return false;
-        }
-        root.update(data);
-      }
+      if (!response.ok) return "failed";
+      const data = await response.json();
+      if (operation !== current) return "superseded";
+      if (!await update(data, () => operation === current)) return "superseded";
       if (state) {
         storage.new({ hash: location.hash, pathname: location.pathname, scrollTop });
         storage.push({}, `${path}${target.hash}`);
       }
       after?.();
-      return true;
+      return "completed";
     }
+    if (!response.ok) return "failed";
     const dest = response.type !== "opaqueredirect"
       ? requested.toString() + target.hash
       : new URL(target.pathname + target.hash, location.href).toString();
     location.assign(dest);
-    return false;
+    return "unloading";
   } catch (error) {
+    if (operation !== current) return "superseded";
     console.warn(error);
-    return false;
+    return "failed";
   }
 }
 
@@ -134,7 +153,7 @@ async function go(
       scroll_hash(hash);
       globalThis.dispatchEvent(new Event("updated"));
     }, operation);
-    if (!completed) return;
+    if (completed !== "completed") return;
   }
 
   if (location.hash !== hash) {
@@ -158,6 +177,7 @@ const navigate = {
   goto,
   shallow,
   scroll_hash,
+  update,
 };
 
 export default navigate;

@@ -1,15 +1,18 @@
 import App from "#App";
 import build from "#build/hook";
 import type { Loader } from "#build/Loader";
+import type { ClientGroup } from "#client/Groups";
 import E from "#errors";
 import resolve_paths from "#paths";
 import type ServeApp from "#serve/App";
 import s_layout_depth from "#symbol/layout-depth";
 import type { FileRef } from "@rcompat/fs";
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 import type { Plugin } from "esbuild";
 
 type PluginType = "server" | "client";
+type ClientPlugin = (group: ClientGroup) => Plugin;
 type ExtensionQuery = "backend" | "frontend" | "bundler";
 
 type Frontend = Loader<"frontend">;
@@ -42,7 +45,7 @@ export default class BuildApp extends App {
   #id = crypto.randomUUID().slice(0, 8);
   #session_active = false;
   #paths!: Dict<string[]>;
-  #plugins: { type: PluginType; plugin: Plugin }[] = [];
+  #plugins: { type: PluginType; plugin: Plugin | ClientPlugin }[] = [];
   #entrypoint_imports: string[] = [];
   #client_entrypoints: Dict<string> = {};
 
@@ -109,14 +112,20 @@ export default class BuildApp extends App {
     return this.#roots;
   }
 
-  plugin(type: PluginType, plugin: Plugin) {
+  plugin(type: "server", plugin: Plugin): void;
+  plugin(type: "client", plugin: Plugin | ClientPlugin): void;
+  plugin(type: PluginType, plugin: Plugin | ClientPlugin) {
     this.#plugins.push({ type, plugin });
   }
 
-  plugins(type: PluginType) {
+  plugins(type: "server"): Plugin[];
+  plugins(type: "client", group: ClientGroup): Plugin[];
+  plugins(type: PluginType, group?: ClientGroup) {
     return this.#plugins
       .filter(plugin => plugin.type === type)
-      .map(plugin => plugin.plugin);
+      .map(({ plugin }) => is.function(plugin)
+        ? plugin(group!)
+        : plugin);
   }
 
   entrypoint(code: string) {

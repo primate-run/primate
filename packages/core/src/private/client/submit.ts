@@ -1,4 +1,4 @@
-import root from "#client/root";
+import navigate from "#client/navigate";
 import storage from "#client/storage";
 import transport from "#client/transport";
 import http from "@rcompat/http";
@@ -17,10 +17,11 @@ async function submit(
   });
 
   if (response.redirected) {
+    if (!response.ok || !transport.is_json(response)) return response;
     const { location, document } = globalThis;
     const scrollTop = document.scrollingElement?.scrollTop ?? 0;
 
-    if (transport.is_json(response)) root.update(await response.json());
+    if (!await navigate.update(await response.json())) return response;
 
     storage.new({
       hash: location.hash,
@@ -35,7 +36,7 @@ async function submit(
 
   if (transport.is_json(response)) {
     if (response.ok) {
-      root.update(await response.json());
+      await navigate.update(await response.json());
       storage.replace({}, requested.pathname + requested.search);
     }
     return response;

@@ -5,6 +5,7 @@ import root from "#client/root";
 import request from "#request/store";
 import client from "@primate/core/client";
 import RootView from "svelte:root";
+import { unmount } from "svelte";
 
 type MountedRoot = {
   p: RootProps;
@@ -29,6 +30,9 @@ export default class SvelteApp {
             Root.p = { ...root.toProps(_data), update };
           },
           (url, query) => request.update(value => ({ ...value, query, url })),
+          () => {
+            void unmount(Root);
+          },
         );
 
       if (document.readyState === "loading") {

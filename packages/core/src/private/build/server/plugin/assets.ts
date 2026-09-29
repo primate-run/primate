@@ -30,7 +30,9 @@ export default function plugin_server_assets(app: BuildApp): Plugin {
 
           const client_assets: Dict<{ mime: string; data: string }> = {};
           for (const file of client_files) {
-            const pathname = `/${file.name}`;
+            const relative = file.debase(app.runpath(location.client)).path
+              .replaceAll("\\", "/");
+            const pathname = relative.startsWith("/") ? relative : `/${relative}`;
             const bytes = await file.bytes();
             const base64 = bytes2base64(bytes);
             client_assets[pathname] = {

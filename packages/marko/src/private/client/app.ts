@@ -2,6 +2,7 @@ import type Data from "#client/Data";
 import type Payload from "#client/Payload";
 import root from "#client/root";
 import request from "#request/store";
+import runtime_id from "#runtime-id";
 import type I18NModule from "#I18NModule";
 import client from "@primate/core/client";
 import type { Dict } from "@rcompat/type";
@@ -26,7 +27,10 @@ export default class MarkoApp {
 
     const render = (next: Data, remount: boolean = false) => {
       current = next;
-      const props = root.toProps(next);
+      const props = {
+        ...root.toProps(next),
+        $global: { runtimeId: runtime_id(next.group) },
+      };
 
       if (!remount && instance !== undefined) {
         instance.update?.(props);
@@ -62,7 +66,8 @@ export default class MarkoApp {
             }
 
             initial = false;
-            render(next, instance === undefined);
+            const remount = key(next) !== key(current);
+            render(next, remount || instance === undefined);
             update?.();
           },
           (url, query) => {
@@ -72,6 +77,11 @@ export default class MarkoApp {
               query,
               url,
             });
+          },
+          () => {
+            instance?.destroy?.();
+            instance = undefined;
+            for (const mod of mods) mod.invalidate(() => undefined);
           },
         );
 
