@@ -2,8 +2,7 @@ import build from "#build/index";
 import fs from "@rcompat/fs";
 import test from "@rcompat/test";
 import { spawn } from "node:child_process";
-import { mkdir, symlink, writeFile } from "node:fs/promises";
-import { type AddressInfo, createServer } from "node:net";
+import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 
 const fixture = fs.ref(import.meta.dirname)
   .join("../../../../test/fixtures/migrate");
@@ -53,8 +52,6 @@ test.ended(async () => {
   for (const name of [
     "ahead.db",
     "artifact.db",
-    "autoapply.db",
-    "autoapply-success.db",
     "build-config.db",
     "failure.db",
   ]) {
@@ -80,34 +77,26 @@ function prepare() {
   prepared ??= (async () => {
     await link_packages();
     process.env.PRIMATE_MIGRATION_TEST_DB = "./build-config.db";
-    process.env.PRIMATE_MIGRATION_TEST_AUTOAPPLY = "0";
     try {
       await build(fixture, { mode: "production" });
     } finally {
       delete process.env.PRIMATE_MIGRATION_TEST_DB;
-      delete process.env.PRIMATE_MIGRATION_TEST_AUTOAPPLY;
     }
   })();
   return prepared;
 }
 
-function available_port() {
-  return new Promise<number>((resolve, reject) => {
-    const probe = createServer();
-    probe.once("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const { port } = probe.address() as AddressInfo;
-      probe.close(error => error === undefined ? resolve(port) : reject(error));
-    });
-  });
-}
-
-test.case("production migration artifact applies before serve", async assert => {
+test.case("production requires migration before serve", async assert => {
   await remove("artifact.db");
   await prepare();
 
   assert(await build_path.join("migrate.js").exists()).true();
   assert(await build_path.join("server.js").exists()).true();
+  const serve_source = await readFile(
+    build_path.join("serve.js").path,
+    "utf8",
+  );
+  assert(serve_source.includes("autoapply")).false();
 
   const env = {
     PRIMATE_MIGRATION_TEST_DB: "./artifact.db",
@@ -133,73 +122,6 @@ test.case("production migration artifact applies before serve", async assert => 
 
   await remove("artifact.db");
   await remove("build-config.db");
-});
-
-test.case("runtime autoapply uses migrations omitted by build setting", async assert => {
-  await remove("autoapply.db");
-  await prepare();
-  const env = {
-    PRIMATE_MIGRATION_TEST_AUTOAPPLY: "1",
-    PRIMATE_MIGRATION_TEST_DB: "./autoapply.db",
-    PRIMATE_MIGRATION_TEST_FAIL: "1",
-  };
-  const failed = await run("server.js", [], env);
-
-  assert(failed.code).equals(1);
-  assert(failed.stderr.includes("fixture migration failed")).true();
-  assert(failed.stdout.match(/autoapply is deprecated/gu)?.length).equals(1);
-
-  const status = await run("migrate.js", ["status", "--json"], env);
-  assert(status.code).equals(2);
-  const json = JSON.parse(status.stdout);
-  assert(json.current).equals(1);
-  assert(json.target).equals(2);
-
-  await remove("autoapply.db");
-});
-
-test.case("runtime autoapply applies then starts HTTP", async assert => {
-  await remove("autoapply-success.db");
-  await prepare();
-  const port = await available_port();
-  const env = {
-    PRIMATE_MIGRATION_TEST_AUTOAPPLY: "1",
-    PRIMATE_MIGRATION_TEST_DB: "./autoapply-success.db",
-    PRIMATE_MIGRATION_TEST_PORT: String(port),
-  };
-  const server = spawn(process.execPath, [build_path.join("server.js").path], {
-    cwd: fixture.path,
-    env: { ...process.env, ...env },
-  });
-  let stdout = "";
-  server.stdout.on("data", chunk => stdout += chunk);
-  const closed = new Promise(resolve => server.once("close", resolve));
-
-  let response: Response | undefined;
-  try {
-    for (let i = 0; i < 100; i++) {
-      try {
-        response = await fetch(`http://127.0.0.1:${port}`);
-        break;
-      } catch {
-        await new Promise(resolve => setTimeout(resolve, 20));
-      }
-    }
-
-    assert(response?.status).equals(200);
-    assert(await response?.text()).equals("ok");
-  } finally {
-    if (server.exitCode === null) server.kill("SIGTERM");
-    await closed;
-  }
-
-  assert(stdout.match(/autoapply is deprecated/gu)?.length).equals(1);
-
-  const status = await run("migrate.js", ["status", "--json"], env);
-  assert(status.code).equals(0);
-  assert(JSON.parse(status.stdout).status).equals("clean");
-
-  await remove("autoapply-success.db");
 });
 
 test.case("production artifact reports an ahead database", async assert => {

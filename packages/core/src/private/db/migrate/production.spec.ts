@@ -13,7 +13,7 @@ function fixture(migrations: MigrationEntry[]) {
   const facade = {
     config(path: string) {
       if (path === "db.migrations") {
-        return { autoapply: false, db, table: "migration" };
+        return { db, table: "migration" };
       }
     },
   } as AppFacade;

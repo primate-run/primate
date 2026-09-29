@@ -8,7 +8,6 @@ export default config({
   conditions: ["@primate/source"],
   db: {
     migrations: {
-      autoapply: process.env.PRIMATE_MIGRATION_TEST_AUTOAPPLY === "1",
       db: new TestDB(database),
       table: "migration",
     },

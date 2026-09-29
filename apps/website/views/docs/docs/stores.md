@@ -416,10 +416,23 @@ pending or the database is ahead, and 1 on an invalid command or operational
 error. `apply` exits with code 0 on success and 1 on failure.
 
 Explicitly applying migrations before startup is the recommended workflow.
-`db.migrations.autoapply` is deprecated in 0.41 and will be removed in 0.42. It
-remains functional for compatibility and emits a warning when enabled. Replace
-it with `primate migrate:apply` during development and `build/migrate.js apply`
-before production startup.
+Primate does not apply migrations automatically when the server starts.
+
+### Upgrading from 0.41
+
+Version 0.42 removes `db.migrations.autoapply`. Remove that property from
+`config/app.ts`; leaving it configured produces an error with explicit migration
+instructions. Run `primate migrate:apply` during development. In production,
+replace automatic startup application with a deployment step that applies the
+exact migrations bundled with the build before starting its server:
+
+```bash
+node build/migrate.js apply --json
+node build/server.js
+```
+
+Do not start the new server if migration application fails. Running `apply`
+again is safe when the database is already current.
 
 Primate is strict about unapplied migrations. If migration files exist that
 have not yet been applied, `migrate:create` refuses to generate another one on

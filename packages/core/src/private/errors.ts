@@ -100,6 +100,17 @@ function config_missing(property: string) {
 function config_failed_to_parse_tsconfig(path: FileRef, cause: Error) {
   return t`failed to parse tsconfig at ${path}: ${cause}`;
 }
+function config_migrations_autoapply_removed() {
+  const option = "db.migrations.autoapply";
+  const development = "primate migrate:apply";
+  const production = "build/migrate.js apply";
+  const message = [
+    `${option} was removed in 0.42; apply migrations explicitly`,
+    `with ${development} during development or ${production}`,
+    "before production startup",
+  ].join(" ");
+  return t`${message}`;
+}
 function config_client_group_default_missing() {
   return t`client route groups require a default ${"/"} route mapping`;
 }
@@ -129,6 +140,7 @@ const CONFIG = error.coded({
   config_file_empty,
   config_file_error,
   config_failed_to_parse_tsconfig,
+  config_migrations_autoapply_removed,
   config_client_group_default_missing,
   config_client_group_unknown,
   config_client_group_route_invalid,

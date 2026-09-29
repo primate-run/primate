@@ -2,7 +2,9 @@ import type EnvSchema from "#app/EnvSchema";
 import AppFacade from "#app/Facade";
 import schema from "#config/schema";
 import type DB from "#db/DB";
+import E from "#errors";
 import type I18NConfig from "#i18n/Config";
+import is from "@rcompat/is";
 import type { ObjectType } from "pema";
 
 type ConfigInput<
@@ -18,12 +20,6 @@ type ConfigInput<
     migrations?: {
       table: string;
       db: DB;
-      /**
-       * @deprecated Apply migrations explicitly with `primate migrate:apply`
-       * during development or `build/migrate.js apply` in production.
-       * This option will be removed in 0.42.
-       */
-      autoapply?: boolean;
     };
   };
   env?: { schema?: ObjectType<P> };
@@ -37,5 +33,11 @@ export default function config<
 >(
   input: ConfigInput<P, I, G> = {} as ConfigInput<P, I, G>,
 ): AppFacade<P, I> {
+  const migrations = (input as {
+    db?: { migrations?: unknown };
+  }).db?.migrations;
+  if (is.dict(migrations) && "autoapply" in migrations) {
+    throw E.config_migrations_autoapply_removed();
+  }
   return new AppFacade<P, I>(schema.parse(input as typeof schema.input));
 }

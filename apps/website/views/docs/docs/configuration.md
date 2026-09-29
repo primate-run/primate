@@ -60,9 +60,9 @@ export default config({
 ```
 
 Apply migrations explicitly with `primate migrate:apply` during development or
-`build/migrate.js apply` before starting a production server. The legacy
-`autoapply` option is deprecated in 0.41 and will be removed in 0.42. See the
-[Stores] page for the complete migration workflow.
+`build/migrate.js apply` before starting a production server. Automatic startup
+application is not supported. See the [Stores] page for the complete migration
+workflow and 0.41 upgrade guidance.
 
 ### `client.groups`
 

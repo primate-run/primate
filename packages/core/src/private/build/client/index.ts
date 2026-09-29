@@ -26,7 +26,6 @@ const write_bootstrap = async (app: BuildApp) => {
     import templates from "app:templates";
     import assets from "app:assets";
     import migrations from "app:migrations";
-    import autoapply from "app:migrations/autoapply";
     import s_config from "primate/symbol/config";
     ${app.session_active ? `
     import session from "app:config:session";
@@ -35,10 +34,6 @@ const write_bootstrap = async (app: BuildApp) => {
     const session_config = undefined;
     `}
     import facade from "$:app";
-
-    if (facade.config("db.migrations")?.autoapply === true) {
-      await autoapply(facade, migrations);
-    }
 
     const app = await serve(import.meta.url, {
       assets,
