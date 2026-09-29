@@ -10,7 +10,7 @@ import type Schema from "#Schema";
 import TupleType from "#TupleType";
 import UndefinedType from "#UndefinedType";
 import is from "@rcompat/is";
-import type { Dict } from "@rcompat/type";
+import type { AbstractNewable, Dict } from "@rcompat/type";
 
 export default function normalize<const T extends Schema>(x: T): NormalizeSchema<T> {
   if (is_parsed(x)) return x as never;
@@ -20,13 +20,15 @@ export default function normalize<const T extends Schema>(x: T): NormalizeSchema
   if (is.string(x) || is.number(x) || is.boolean(x))
     return new LiteralType(x) as never;
 
-  if (is.newable(x)) return new ConstructorType(x) as never;
+  if (is.newable(x)) {
+    return new ConstructorType(x as AbstractNewable) as never;
+  }
 
   if (Array.isArray(x)) {
-    return x.length === 1
-      ? new ArrayType(normalize(x[0])) as never
-      : new TupleType(x.map(normalize)) as never
-      ;
+    const schemas = x as Schema[];
+    return schemas.length === 1
+      ? (new ArrayType(normalize(schemas[0])) as never)
+      : (new TupleType(schemas.map(normalize)) as never);
   }
 
   if (is.dict(x)) {
@@ -36,5 +38,5 @@ export default function normalize<const T extends Schema>(x: T): NormalizeSchema
 
   }
 
-  throw new TypeError("Unsupported type-like value passed to asType");
+  throw new TypeError("Unsupported type-like value passed to normalize");
 }

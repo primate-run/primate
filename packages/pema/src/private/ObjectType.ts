@@ -93,7 +93,7 @@ export default class ObjectType<
 
     if (is.defined(x) && !is.dict(x)) throw E.invalid_type(x, "object", $options);
 
-    const input = x ?? {};
+    const input: Dict = x ?? {};
     const out: Dict = {};
     for (const k in this.#properties) {
       const parsed = this.#properties[k].parse(input[k], next(k, $options));

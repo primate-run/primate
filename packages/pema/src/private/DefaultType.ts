@@ -4,6 +4,7 @@ import type ParseOptions from "#ParseOptions";
 import resolve from "#resolve";
 import VirtualType from "#VirtualType";
 import is from "@rcompat/is";
+import type { UnknownFunction } from "@rcompat/type";
 
 export default class DefaultType<
   S extends Parsed<unknown>,
@@ -34,7 +35,7 @@ export default class DefaultType<
     let x = resolve(u);
     // default fallback
     if (is.undefined(x)) {
-      x = is.function(this.#default) ? this.#default() : this.#default;
+      x = is.function(this.#default) ? (this.#default as UnknownFunction)() : this.#default;
     }
 
     return this.#schema.parse(x, options);

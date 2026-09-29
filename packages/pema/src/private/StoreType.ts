@@ -25,7 +25,7 @@ export default class StoreType<S extends StoreSchema> extends ObjectType<S> {
     const x = resolve(u);
     const $options = { ...options };
     if (is.defined(x) && !is.dict(x)) throw E.invalid_type(x, "object", $options);
-    const input = x ?? {};
+    const input: Dict = x ?? {};
     const out: Dict = {};
     for (const k in this.properties) {
       if (k === this.#pk && !(k in input)) continue;
