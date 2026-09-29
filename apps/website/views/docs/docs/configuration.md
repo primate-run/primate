@@ -67,8 +67,9 @@ Apply migrations explicitly with `primate migrate:apply` during development or
 ### `client.groups`
 
 Client groups partition browser code and assets by URL route prefix. Each group
-is built as an independent graph, so shared dependencies are duplicated rather
-than emitted as chunks shared across an access boundary.
+is an independent build branch, compiled into its own output file tree. Shared
+dependencies are duplicated rather than emitted as chunks shared across an
+access boundary.
 
 ```ts
 import config from "primate/config";
@@ -88,8 +89,8 @@ export default config({
 ```
 
 `client.groups` maps group names to asset URL prefixes. `client.routes` maps URL
-path prefixes to those names; TypeScript rejects route values that are not keys
-in `client.groups`. The longest matching route prefix wins, and prefixes match
+path prefixes to those names; values that are not keys in `client.groups` are
+rejected. The longest matching route prefix wins, and prefixes match
 whole path segments: `/admin` includes `/admin/users` but not `/administrator`.
 A `/` assignment is required as the default and is checked during startup.
 Mappings to unknown groups, duplicate normalized mappings, and duplicate asset
@@ -103,19 +104,19 @@ put group-private pages and layouts beside their handlers in `routes`.
 Imported fonts, images, and other file-loader assets are likewise emitted under
 each group's prefix, even when their contents are identical. Distinct URLs are
 part of the isolation guarantee. Assets that are deliberately public and shared
-across every authorization boundary can instead live in `static` and be
-referenced by an absolute URL.
+across every authorization boundary can instead live in `static`.
 
 Navigation within a group keeps normal client routing. Navigation across groups
-stays in the same document: Primate first loads the destination bootstrap and
-styles, then disposes the active frontend instance, removes its group styles,
-and mounts the destination. Links, form redirects, and browser history all use
-this transition. If a destination asset cannot be loaded or is rejected by the
-proxy, the active app, URL, and styles remain in place. Static module code may
-remain in the browser's module cache after disposal.
+stays in the same document: Primate first loads the destination assets and
+inactive styles and waits for its frontend to become ready. It then disposes the
+active frontend instance, replaces its group styles, and mounts the destination.
+Links, form redirects, and browser history all use this transition. If a
+destination asset cannot be loaded or is rejected by the proxy, the active app,
+URL, and styles remain in place. Static module code may remain in the browser's
+module cache after disposal.
 
 This allows a reverse proxy to apply the same authentication rule to both the
-HTML route and its complete client graph. For example, protect `/admin` and
+HTML route and its complete client file tree. For example, protect `/admin` and
 `/admin/app/`, with the more specific asset rule evaluated before a catch-all
 public rule. Production filenames are content-hashed and can be cached as
 immutable assets; HTML should not be cached with the same policy.

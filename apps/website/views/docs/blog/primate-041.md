@@ -37,33 +37,35 @@ export default config({
 });
 ```
 
-Route matching uses the longest URL prefix. The `/` mapping is required and
-acts as the fallback. TypeScript constrains every route value to one of the
-declared group names, and Primate validates prefixes when the app starts.
+Routes are matched by longest URL prefix. The `/` mapping is required and acts
+as the fallback. Every route value must name a declared group, and Primate
+validates prefixes when the app starts.
 
-### Independent build graphs
+### Independent build branches
 
-Every group is compiled as an independent esbuild graph. A public visitor does
-not need to download the client pages, styles or dynamic imports used by an
-admin area, and an admin deployment can use a different asset prefix and cache
-policy.
+Each route group is an independent build branch, compiled into its own output
+file tree. A public visitor does not need to download the client pages, styles
+or dynamic imports used, for example, by an admin area. An admin deployment can
+use a different asset prefix and a specific cache policy.
 
 Dependencies used by more than one group are deliberately emitted into each
-graph. This makes the boundary complete: groups do not share generated chunks
-or imported file assets. Put assets that are intentionally public and shared in
-`static` and reference them with absolute URLs.
+output tree. This makes the boundary complete: groups do not share generated
+chunks or imported file assets. Put assets that are intentionally public and
+shared in the `static` directory.
 
 !!!
 Client bundle separation is not an authorization system. Routes, data and
 assets that require authentication must still be protected by the server or
-reverse proxy.
+a reverse proxy.
 !!!
 
 ### Same-document transitions
 
-Cross-group navigation stays in the current document. Primate loads the
-destination graph and inactive styles, waits for its frontend to become ready,
-then disposes the outgoing frontend and activates the destination.
+Cross-route-group navigation stays in the current document. Primate loads the
+destination assets and inactive styles, then waits for the destination frontend
+to become ready while the outgoing frontend and styles remain active. Once the
+destination is ready, Primate disposes the outgoing frontend, replaces its
+styles with the prepared destination styles, and mounts the destination.
 
 Links, enhanced forms, redirects, Back and Forward all use the same transition
 path. React, Svelte, Solid, Vue, Angular and Marko can be used on either side of
@@ -166,8 +168,8 @@ build/
 ```
 
 It contains the exact database configuration, adapter and migration files from
-that build. A production image can apply migrations without the source tree,
-the Primate CLI or a package manager.
+that build. Migrations can be applied as a standalone deployment step without
+the source tree, the Primate CLI or a package manager.
 
 ```sh
 node build/migrate.js status --json
@@ -180,9 +182,9 @@ pending or the database is ahead, and `1` for invalid commands or operational
 errors. This makes it suitable for release jobs, init containers and deployment
 health checks.
 
-Migration IDs are now checked as an append-only sequence. Source commands and
-the production artifact reject duplicate IDs and reject an unapplied migration
-whose ID is below the highest already applied ID.
+Migration IDs are now checked as an append-only sequence. `primate migrate`
+commands and the production artifact reject duplicate IDs and any unapplied
+migration whose ID is below the highest already applied ID.
 
 ### Autoapply is deprecated
 
@@ -222,7 +224,7 @@ Username.parse("  Primate41  "); // "primate41"
 ```
 
 Available string transforms are `trim()`, `lowercase()` and `uppercase()`.
-Because the parsed value carries the normalized result, the same schema can be
+As the parsed value carries the normalized result, the same schema can be
 used directly in route bodies, query parameters and stores.
 
 Use `check` for a predicate that is clearer as code than as a built-in
@@ -272,7 +274,7 @@ const draft: NewPost = {
 await Post.insert(draft);
 ```
 
-Defaulted and generated fields remain optional in the insertion type. See
+Default and generated fields remain optional in the insertion type. See
 [Stores][stores] for query and schema details.
 
 ## Persistent session cookies

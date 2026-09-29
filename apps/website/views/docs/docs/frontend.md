@@ -136,7 +136,7 @@ export default config({
 Hydrated links can navigate between reactive frontend modules without replacing
 the document. Primate disposes the outgoing adapter before mounting the
 destination adapter. For independently built route groups, the destination
-graph is loaded before this handoff; see
+assets and inactive styles are loaded before this handoff; see
 [Client groups](/docs/configuration#client-groups).
 
 ## Forms with multiple submit buttons
