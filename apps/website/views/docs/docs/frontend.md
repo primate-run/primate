@@ -42,7 +42,8 @@ mix them in the same app.
 [Handlebars]: /docs/frontend/handlebars
 [Markdown]: /docs/frontend/markdown
 
-For programmatic browser navigation, see [Client navigation](/docs/frontend/navigation).
+For programmatic browser navigation and current-route refresh, see
+[Client navigation](/docs/frontend/navigation).
 
 ## Features
 

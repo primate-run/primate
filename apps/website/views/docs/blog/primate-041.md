@@ -99,6 +99,21 @@ Primate also supports navigating between pages rendered by different frontend
 modules. The outgoing adapter is disposed and the destination adapter mounts in
 the same document.
 
+### Refreshing the current route
+
+When server data changes without a new destination, refresh the current route
+in place:
+
+```ts
+const refreshed = await client.refresh();
+```
+
+Primate fetches and applies fresh route data without changing the URL, query,
+hash, history or scroll position. The promise resolves to `true` after the
+update, or `false` if the request fails, is superseded, redirects or does not
+return a successful Primate route response. A failed refresh leaves the current
+view and location intact.
+
 ### Shallow query updates
 
 Use shallow navigation when a query string represents local UI state and the
@@ -119,7 +134,8 @@ await client.navigate("/search?q=framework", {
 });
 ```
 
-See [Client navigation][client-navigation] for destination and event handling.
+See [Client navigation][client-navigation] for refresh, destination and event
+handling.
 
 ### Typed query parameters and cancellation
 
