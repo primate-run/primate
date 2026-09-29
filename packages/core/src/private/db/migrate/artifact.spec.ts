@@ -147,6 +147,7 @@ test.case("runtime autoapply uses migrations omitted by build setting", async as
 
   assert(failed.code).equals(1);
   assert(failed.stderr.includes("fixture migration failed")).true();
+  assert(failed.stdout.match(/autoapply is deprecated/gu)?.length).equals(1);
 
   const status = await run("migrate.js", ["status", "--json"], env);
   assert(status.code).equals(2);
@@ -170,6 +171,8 @@ test.case("runtime autoapply applies then starts HTTP", async assert => {
     cwd: fixture.path,
     env: { ...process.env, ...env },
   });
+  let stdout = "";
+  server.stdout.on("data", chunk => stdout += chunk);
   const closed = new Promise(resolve => server.once("close", resolve));
 
   let response: Response | undefined;
@@ -189,6 +192,8 @@ test.case("runtime autoapply applies then starts HTTP", async assert => {
     if (server.exitCode === null) server.kill("SIGTERM");
     await closed;
   }
+
+  assert(stdout.match(/autoapply is deprecated/gu)?.length).equals(1);
 
   const status = await run("migrate.js", ["status", "--json"], env);
   assert(status.code).equals(0);

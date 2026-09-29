@@ -346,7 +346,6 @@ export default config({
     migrations: {
       table: "migration",
       db,
-      autoapply: false, // default
     },
   },
 });
@@ -383,8 +382,10 @@ pending or the database is ahead, and 1 on an invalid command or operational
 error. `apply` exits with code 0 on success and 1 on failure.
 
 Explicitly applying migrations before startup is the recommended workflow.
-`db.migrations.autoapply` remains available for compatibility and applies
-bundled migrations before the server starts.
+`db.migrations.autoapply` is deprecated in 0.41 and will be removed in 0.42. It
+remains functional for compatibility and emits a warning when enabled. Replace
+it with `primate migrate:apply` during development and `build/migrate.js apply`
+before production startup.
 
 Primate is strict about unapplied migrations. If migration files exist that
 have not yet been applied, `migrate:create` refuses to generate another one on

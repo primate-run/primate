@@ -9,6 +9,13 @@ export default async function autoapply(
   facade: AppFacade,
   migrations: MigrationEntry[],
 ) {
+  cli.print(
+    cli.fg.yellow("[WARN]"),
+    " db.migrations.autoapply is deprecated and will be removed in 0.42. ",
+    "Apply migrations explicitly with primate migrate:apply ",
+    "during development ",
+    "or build/migrate.js apply in production.\n",
+  );
   const { applied } = await apply_migrations(facade, migrations);
   if (applied.length === 0) {
     cli.print("No pending migrations.\n");

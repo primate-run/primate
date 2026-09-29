@@ -309,6 +309,10 @@ old `pages` directory is no longer part of the app structure.
 
 ### Autoapplying migrations
 
+> **Deprecated in 0.41:** `db.migrations.autoapply` remains compatible through
+> 0.41 but will be removed in 0.42. Use `primate migrate:apply` during
+> development or `build/migrate.js apply` before production startup.
+
 Primate can now autoapply migrations in production. To activate this, add
 `autoapply: true` to your configuration:
 

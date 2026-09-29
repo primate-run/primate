@@ -52,13 +52,15 @@ export default config({
     migrations: {
       table: "migration",
       db,
-      autoapply: false, // default
     },
   },
 });
 ```
 
-See the [Stores] page for the migration workflow.
+Apply migrations explicitly with `primate migrate:apply` during development or
+`build/migrate.js apply` before starting a production server. The legacy
+`autoapply` option is deprecated in 0.41 and will be removed in 0.42. See the
+[Stores] page for the complete migration workflow.
 
 ### `entrypoints`
 
