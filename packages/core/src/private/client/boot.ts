@@ -6,6 +6,19 @@ import submit from "#client/submit";
 import http from "@rcompat/http";
 import type { Dict } from "@rcompat/type";
 
+export const intercept_link = (
+  event: MouseEvent,
+  target: HTMLAnchorElement,
+) => !event.defaultPrevented
+  && event.button === 0
+  && !event.metaKey
+  && !event.ctrlKey
+  && !event.shiftKey
+  && !event.altKey
+  && (target.target === "" || target.target.toLowerCase() === "_self")
+  && !target.hasAttribute("download")
+  && target.href !== "";
+
 export default <T extends Dict>(
   frontend: string,
   u: Updater<T>,
@@ -93,7 +106,7 @@ export default <T extends Dict>(
 
   globalThis.addEventListener("click", event => {
     const target = (event.target as HTMLElement).closest("a");
-    if (target?.tagName === "A" && target.href !== "") {
+    if (target?.tagName === "A" && intercept_link(event, target)) {
       navigate.go(target.href, event);
     }
   });

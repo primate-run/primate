@@ -403,7 +403,7 @@ function frontend(dirname: string) {
       "href",
       "/bundle-public/next",
     );
-    back.get("#bundle-cross").get().dispatchEvent(new back.window.Event(
+    back.get("#bundle-cross").get().dispatchEvent(new back.window.MouseEvent(
       "click",
       { bubbles: true, cancelable: true },
     ));
@@ -439,10 +439,12 @@ function frontend(dirname: string) {
       "href",
       "/bundle-public/next",
     );
-    forward.get("#bundle-cross").get().dispatchEvent(new forward.window.Event(
-      "click",
-      { bubbles: true, cancelable: true },
-    ));
+    forward.get("#bundle-cross").get().dispatchEvent(
+      new forward.window.MouseEvent(
+        "click",
+        { bubbles: true, cancelable: true },
+      ),
+    );
     await eventually(() =>
       forward.get("#bundle-marker").text() === "PUBLIC_WITHIN_GROUP");
     release_forward();
@@ -538,6 +540,61 @@ function frontend(dirname: string) {
     await tab.goto("/");
     await tab.click("#pathname");
     assert(tab.get("#pathname").text()).equals("/pathname");
+  });
+
+  test.case("client leaves special links to the browser", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathname");
+    const { document } = tab.window;
+    const link = document.createElement("a");
+    link.href = "/pathnamed";
+    document.body.append(link);
+    let requests = 0;
+    const fetch = tab.window.fetch.bind(tab.window);
+    tab.window.fetch = ((...args: Parameters<typeof fetch>) => {
+      requests++;
+      return fetch(...args);
+    }) as typeof fetch;
+
+    type ClickInit = Partial<Pick<MouseEvent,
+      "altKey" | "button" | "ctrlKey" | "metaKey" | "shiftKey">>;
+    const click = (init: ClickInit = {}, cancelled = false) => {
+      let prevented = false;
+      tab.window.addEventListener("click", event => {
+        prevented = event.defaultPrevented;
+        event.preventDefault();
+      }, { once: true });
+      const event = new tab.window.MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      if (cancelled) event.preventDefault();
+      link.dispatchEvent(event);
+      return prevented;
+    };
+
+    assert(click({}, true)).true();
+    assert(click({ button: 1 })).false();
+    assert(click({ metaKey: true })).false();
+    assert(click({ ctrlKey: true })).false();
+    assert(click({ shiftKey: true })).false();
+    assert(click({ altKey: true })).false();
+    link.target = "_blank";
+    assert(click()).false();
+    link.target = "preview";
+    assert(click()).false();
+    link.target = "";
+    link.setAttribute("download", "");
+    assert(click()).false();
+    assert(requests).equals(0);
+
+    link.removeAttribute("download");
+    assert(click()).true();
+    await tab.waitfor(() => tab.pathname() === "/pathnamed");
+    assert(requests).equals(1);
   });
 
   test.case("app:request is reactive", async assert => {
