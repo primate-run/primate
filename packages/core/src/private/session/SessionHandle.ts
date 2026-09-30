@@ -2,7 +2,7 @@ import E from "#errors";
 import kSerialize from "#session/k-serialize";
 import assert from "@rcompat/assert";
 import is from "@rcompat/is";
-import type { Schema } from "@rcompat/type";
+import type { Schema, UnknownFunction } from "@rcompat/type";
 
 export default class SessionHandle<Data> {
   #id?: string;
@@ -56,7 +56,7 @@ export default class SessionHandle<Data> {
     if (!this.exists) throw new Error("cannot set() on non-existent session");
 
     const previous = this.#data as Readonly<Data>;
-    const candidate = is.function(next) ? next(previous) : next;
+    const candidate = is.function(next) ? (next as UnknownFunction)(previous) : next;
     this.#data = this.#schema.parse(candidate);
     this.#dirty = true;
   }

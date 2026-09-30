@@ -7,7 +7,7 @@ import resolve_paths from "#paths";
 import type ServeApp from "#serve/App";
 import s_layout_depth from "#symbol/layout-depth";
 import type { FileRef } from "@rcompat/fs";
-import type { Dict } from "@rcompat/type";
+import type { Dict, UnknownFunction } from "@rcompat/type";
 import is from "@rcompat/is";
 import type { Plugin } from "esbuild";
 
@@ -124,7 +124,7 @@ export default class BuildApp extends App {
     return this.#plugins
       .filter(plugin => plugin.type === type)
       .map(({ plugin }) => is.function(plugin)
-        ? plugin(group!)
+        ? (plugin as UnknownFunction)(group!)
         : plugin);
   }
 

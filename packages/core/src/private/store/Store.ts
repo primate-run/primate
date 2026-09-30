@@ -405,7 +405,7 @@ export default class Store<
       const relation = this.#relations[name] as Relation | undefined;
       if (is.undefined(relation)) throw E.relation_unknown(name);
 
-      const is_query = is.dict(input) && "store" in input;
+      const is_query = is.dict(input) && "store" in (input as Dict);
       const passed_store = is_query
         ? (input as WithQuery<string>).store
         : Store.is(input) ? input : undefined;
@@ -810,7 +810,7 @@ export default class Store<
 
   async delete(pkv_or_options: PKV<T> | { where: Where<T> }) {
     if (is.dict(pkv_or_options)) {
-      const where = pkv_or_options.where as Where<T>;
+      const where = (pkv_or_options as Dict).where as Where<T>;
       if (!is.dict(where) || is.empty(where)) throw E.where_required();
       this.#parse_where(where, this.#types);
       return this.#delete_n(where);
