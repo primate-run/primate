@@ -99,7 +99,7 @@ async function goto(
       after?.();
       return "completed";
     }
-    if (!response.ok) return "failed";
+    // Let the browser render redirects and non-JSON error pages.
     if (preserve_location) return "failed";
     const dest = response.type !== "opaqueredirect"
       ? requested.toString() + target.hash

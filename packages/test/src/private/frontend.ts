@@ -617,6 +617,50 @@ function frontend(dirname: string) {
     assert(tab.window.location.search).equals("?from=navigate");
   });
 
+  test.case("client link follows route redirect", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathname");
+    const link = tab.window.document.createElement("a");
+    link.id = "navigation-redirect";
+    link.href = "/navigation-redirect";
+    tab.window.document.body.append(link);
+    const fetch = tab.window.fetch.bind(tab.window);
+    tab.window.fetch = ((...args: Parameters<typeof fetch>) => {
+      const url = new URL(String(args[0]), tab.window.location.href);
+      if (url.pathname === "/navigation-redirect") {
+        const response = new tab.window.Response(null);
+        Object.defineProperties(response, {
+          ok: { value: false },
+          status: { value: 0 },
+          type: { value: "opaqueredirect" },
+        });
+        return Promise.resolve(response);
+      }
+      return fetch(...args);
+    }) as typeof fetch;
+
+    await tab.click("#navigation-redirect");
+    await tab.waitfor(() => tab.pathname() === "/redirected");
+    assert(tab.get("h1").text()).equals("Redirected");
+  });
+
+  test.case("client link loads non-OK HTML response", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathname");
+    const link = tab.window.document.createElement("a");
+    link.id = "navigation-missing";
+    link.href = "/navigation-missing";
+    tab.window.document.body.append(link);
+
+    await tab.click("#navigation-missing");
+    await tab.waitfor(() => tab.pathname() === "/navigation-missing");
+    assert(tab.pathname()).equals("/navigation-missing");
+  });
+
   test.case("public client refreshes the current route", async assert => {
     if (!csr) return;
 
@@ -666,6 +710,40 @@ function frontend(dirname: string) {
     await tab.click("#public-refresh");
     await tab.waitfor(() =>
       document.documentElement.dataset.refresh === "false",
+    );
+
+    assert(tab.get("#revision").text()).equals(revision);
+    assert(location.href).equals(href);
+    assert(history.length).equals(length);
+    assert(history.state).equals(state);
+  });
+
+  test.case("non-JSON public refresh preserves current route", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathname?filter=a#current");
+    const { document, history, location } = tab.window;
+    const href = location.href;
+    const length = history.length;
+    const state = history.state;
+    const revision = tab.get("#revision").text();
+    const fetch = tab.window.fetch.bind(tab.window);
+    delete document.documentElement.dataset.refresh;
+    tab.window.fetch = ((...args: Parameters<typeof fetch>) => {
+      const url = new URL(String(args[0]), location.href);
+      if (url.pathname === "/pathname") {
+        return Promise.resolve(new tab.window.Response("failed", {
+          headers: { "content-type": "text/html" },
+          status: 500,
+        }));
+      }
+      return fetch(...args);
+    }) as typeof fetch;
+
+    await tab.click("#public-refresh");
+    await tab.waitfor(() =>
+      document.documentElement.dataset.refresh === "false"
     );
 
     assert(tab.get("#revision").text()).equals(revision);
