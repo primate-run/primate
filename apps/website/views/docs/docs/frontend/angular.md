@@ -260,8 +260,10 @@ and posts updates on state changes.
 
 ## Forms
 
-Use `client.form` from `@primate/angular` to wire forms to backend routes with
-automatic field-level validation and error display.
+Use `client.form` from `@primate/angular/client` to wire forms to backend routes
+with automatic field-level validation and error display. See
+[Client forms](/docs/frontend/forms) for route actions, dynamic paths, and
+guidance on choosing between forms and `fetch`.
 
 ```ts
 // views/LoginForm.component.ts

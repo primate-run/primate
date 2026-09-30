@@ -1,6 +1,10 @@
 import boot from "#client/boot";
 import type {
   ClientMethod,
+  FormAction,
+  FormActionArguments,
+  FormActionResult,
+  FormActionValues,
   FormInit,
   FormView,
   MethodMeta,
@@ -33,6 +37,10 @@ export default client;
 
 export type {
   ClientMethod, Data,
+  FormAction,
+  FormActionArguments,
+  FormActionResult,
+  FormActionValues,
   FormInit,
   FormView, MethodMeta, Publish,
   Render,

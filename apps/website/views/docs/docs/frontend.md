@@ -44,6 +44,8 @@ mix them in the same app.
 
 For programmatic browser navigation and current-route refresh, see
 [Client navigation](/docs/frontend/navigation).
+For mutation patterns, dynamic paths, validation errors, and troubleshooting,
+see [Client forms](/docs/frontend/forms).
 
 ## Features
 
@@ -140,19 +142,19 @@ destination adapter. For independently built route groups, the destination
 assets and inactive styles are loaded before this handoff; see
 [Client groups](/docs/configuration#client-groups).
 
-## Forms with multiple submit buttons
+## Forms with multiple actions
 
-Primate's enhanced forms include the button that initiated submission. Give
-buttons a shared `name` and distinct values when one form has multiple actions:
+Prefer a separate form for each mutation. If controls must share a form, store
+the selected operation in an explicit hidden field:
 
 ```html
 <form method="post">
   <input name="title" />
-  <button name="intent" value="draft">Save draft</button>
-  <button name="intent" value="publish">Publish</button>
+  <input type="hidden" name="intent" value="draft" />
+  <button>Save draft</button>
 </form>
 ```
 
-The clicked button appears in `request.body.form()` as `intent`. This works for
-automatically enhanced forms and for `client.form` submit handlers in Angular,
-Marko, React, Solid, Svelte, and Vue.
+Update and validate the intent deliberately rather than relying only on the
+browser's selected submitter. See [Client forms](/docs/frontend/forms) for the
+full decision guide.

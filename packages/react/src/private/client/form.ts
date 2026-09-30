@@ -1,4 +1,11 @@
-import type { ClientMethod, FormInit, MethodMeta } from "@primate/core/client";
+import type {
+  FormAction,
+  FormActionArguments,
+  FormActionResult,
+  FormActionValues,
+  FormInit,
+  MethodMeta,
+} from "@primate/core/client";
 import core from "@primate/core/client";
 import type { Dict } from "@rcompat/type";
 import * as React from "react";
@@ -20,14 +27,23 @@ type FormView<Values extends Dict, Result = unknown> = {
 
 type Initial<Values extends Dict> = FormInit & { initial?: Values };
 
-function form<Values extends Dict, Path extends Dict, Result = unknown>(
-  action: ClientMethod<Values, Path> & { _result?: Result },
-  init?: Initial<Values> & { path?: Path },
-): FormView<Values, Result>;
+/**
+ * Creates a reactive form bound to a route action.
+ *
+ * Dynamic route actions require a second argument containing their typed
+ * `path`. Static route actions may omit it.
+ *
+ * @example `client.form(route.post)`
+ * @example `client.form(route.post, { path: { project } })`
+ */
+function form<Action extends FormAction>(
+  action: Action,
+  ...[init]: FormActionArguments<Action>
+): FormView<FormActionValues<Action>, FormActionResult<Action>>;
 function form<Values extends Dict>(init: Initial<Values>): FormView<Values>;
 function form(init?: FormInit): FormView<Dict>;
 function form<Values extends Dict = Dict>(
-  action_or_init?: ClientMethod | Initial<Values>,
+  action_or_init?: FormAction | Initial<Values>,
   maybe_init?: Initial<Values>,
 ): FormView<Values> {
   const is_action = typeof action_or_init === "function";

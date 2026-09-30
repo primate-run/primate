@@ -263,13 +263,18 @@ and posts updates on state changes.
 
 Use `client.form` from `@primate/vue/client` to wire forms to backend routes
 with automatic field-level validation and error display.
+See [Client forms](/docs/frontend/forms) for route actions, dynamic paths, and
+guidance on choosing between forms and `fetch`.
 
 ```vue
 <!-- views/LoginForm.vue -->
 <script lang="ts" setup>
+import route from "@/routes/login";
 import client from "@primate/vue/client";
 
-const form = client.form({ initial: { email: "", password: "" } });
+const form = client.form(route.post, {
+  initial: { email: "", password: "" },
+});
 </script>
 
 <template>

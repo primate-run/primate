@@ -238,13 +238,18 @@ and posts updates on state changes.
 
 Use `client.form` from `@primate/svelte/client` to wire forms to backend
 routes with automatic field-level validation and error display.
+See [Client forms](/docs/frontend/forms) for route actions, dynamic paths, and
+guidance on choosing between forms and `fetch`.
 
 ```svelte
 <!-- views/LoginForm.svelte -->
 <script lang="ts">
+  import route from "@/routes/login";
   import client from "@primate/svelte/client";
 
-  const form = client.form({ initial: { email: "", password: "" } });
+  const form = client.form(route.post, {
+    initial: { email: "", password: "" },
+  });
 </script>
 
 <form

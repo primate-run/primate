@@ -1,5 +1,8 @@
 import type {
-  ClientMethod,
+  FormAction,
+  FormActionArguments,
+  FormActionResult,
+  FormActionValues,
   FormInit,
   FormView,
   MethodMeta,
@@ -26,16 +29,28 @@ type SvelteFormView<Values extends Dict, Result = unknown> = {
 
 type Initial<Values extends Dict> = FormInit & { initial?: Values };
 
-function form<Values extends Dict, Path extends Dict, Result = unknown>(
-  action: ClientMethod<Values, Path> & { _result?: Result },
-  init?: Initial<Values> & { path?: Path },
-): Readable<SvelteFormView<Values, Result>>;
+/**
+ * Creates a reactive form bound to a route action.
+ *
+ * Dynamic route actions require a second argument containing their typed
+ * `path`. Static route actions may omit it.
+ *
+ * @example `client.form(route.post)`
+ * @example `client.form(route.post, { path: { project } })`
+ */
+function form<Action extends FormAction>(
+  action: Action,
+  ...[init]: FormActionArguments<Action>
+): Readable<SvelteFormView<
+  FormActionValues<Action>,
+  FormActionResult<Action>
+>>;
 function form<Values extends Dict>(
   init: Initial<Values>,
 ): Readable<SvelteFormView<Values>>;
 function form(init?: FormInit): Readable<SvelteFormView<Dict>>;
 function form<Values extends Dict = Dict>(
-  action_or_init?: ClientMethod | Initial<Values>,
+  action_or_init?: FormAction | Initial<Values>,
   maybe_init?: Initial<Values>,
 ) {
   const is_action = typeof action_or_init === "function";

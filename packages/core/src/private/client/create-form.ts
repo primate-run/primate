@@ -47,6 +47,38 @@ export type ClientMethod<
     headers?: HeadersInit;
   }) => Promise<Response>);
 
+export type FormAction = MethodMeta &
+  ((args: never) => Promise<Response>) & {
+    _result?: unknown;
+  };
+
+type FormActionArgument<Action extends FormAction> =
+  Action extends (args: infer Argument) => Promise<Response>
+  ? NonNullable<Argument>
+  : never;
+
+export type FormActionValues<Action extends FormAction> =
+  FormActionArgument<Action> extends { body: infer Values extends Dict }
+  ? Values
+  : Dict;
+
+type FormActionPath<Action extends FormAction> =
+  FormActionArgument<Action> extends { path: infer Path extends Dict }
+  ? Path
+  : never;
+
+export type FormActionResult<Action extends FormAction> =
+  Action extends { _result?: infer Result } ? Result : unknown;
+
+type FormActionInit<Action extends FormAction> = FormInit & {
+  initial?: FormActionValues<Action>;
+};
+
+export type FormActionArguments<Action extends FormAction> =
+  [FormActionPath<Action>] extends [never]
+  ? [init?: FormActionInit<Action> & { path?: never }]
+  : [init: FormActionInit<Action> & { path: FormActionPath<Action> }];
+
 export type FormInit = {
   id?: string;
   method?: "POST" | "PUT" | "PATCH" | "DELETE";
