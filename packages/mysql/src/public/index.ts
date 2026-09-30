@@ -1,3 +1,7 @@
 import MySQL from "#MySQL";
+import type { MySQLConfig } from "#MySQL";
 
-export default (config: typeof MySQL.config) => new MySQL(config);
+export type { ForkOptions, PoolOptions } from "@primate/core/db";
+export type { MySQLConfig } from "#MySQL";
+
+export default (config: MySQLConfig) => new MySQL(config);

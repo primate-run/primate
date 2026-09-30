@@ -96,6 +96,43 @@ export default store({
 
 See the [stores](/docs/stores) page for the full store API.
 
+## Connection pools
+
+PostgreSQL, MySQL, and MongoDB accept the same optional pool controls:
+
+```ts
+const db = postgresql({
+  database: "myapp",
+  pool: {
+    max: 10,
+    connectTimeout: 5_000,
+    idleTimeout: 60_000,
+  },
+});
+```
+
+Timeouts are in milliseconds. `connectTimeout` limits establishing a new
+network connection; it does not limit how long a query can wait for pool
+capacity. Omitted values preserve each driver's defaults. See the driver page
+for exact defaults and `idleTimeout: 0` behavior.
+
+Use `fork()` when work needs capacity and lifecycle independent from the Store
+pool, such as a long transaction:
+
+```ts
+const dedicated = db.fork({ pool: { max: 2 } });
+
+try {
+  // dedicated.client, dedicated.sql(), and Store operations use another pool
+} finally {
+  await dedicated.close();
+}
+```
+
+The fork privately inherits the endpoint, credentials, and omitted pool
+controls. Closing it does not close the parent, and closing the parent does not
+close the fork. Call `close()` on every fork you create.
+
 ## Typed bespoke SQL
 
 For queries that don't fit the store API — complex joins, aggregates,

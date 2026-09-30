@@ -1,6 +1,8 @@
 import MySQL from "#MySQL";
 import baseTest from "@primate/core/db/test";
+import testFork from "@primate/core/db/testFork";
 import testSQL from "@primate/core/db/testSQL";
+import suite from "@rcompat/test";
 
 const config = {
   database: "primate",
@@ -8,7 +10,133 @@ const config = {
   password: "primate",
 };
 
-baseTest(new MySQL(config));
+type PoolInternals = {
+  pool: {
+    config: {
+      connectionLimit: number;
+      maxIdle: number;
+      idleTimeout: number;
+      connectionConfig: { connectTimeout: number };
+    };
+  };
+};
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+function pool_config(db: MySQL) {
+  return (db.client as unknown as PoolInternals).pool.config;
+}
+
+suite.case("maps, inherits, and overrides pool controls", async assert => {
+  const parent = new MySQL({
+    ...config,
+    pool: { max: 2, connectTimeout: 2_000, idleTimeout: 3_000 },
+  });
+  const child = parent.fork({ pool: { max: 1 } });
+
+  try {
+    const parent_pool = pool_config(parent);
+    const child_pool = pool_config(child);
+    assert([
+      parent_pool.connectionLimit,
+      parent_pool.maxIdle,
+      parent_pool.connectionConfig.connectTimeout,
+      parent_pool.idleTimeout,
+    ]).equals([2, 2, 2_000, 3_000]);
+    assert([
+      child_pool.connectionLimit,
+      child_pool.maxIdle,
+      child_pool.connectionConfig.connectTimeout,
+      child_pool.idleTimeout,
+    ]).equals([1, 1, 2_000, 3_000]);
+  } finally {
+    await Promise.all([parent.close(), child.close()]);
+  }
+});
+
+suite.case("rejects invalid constructor and fork controls", async assert => {
+  const invalid = [
+    { max: 0 },
+    { max: 65_536 },
+    { connectTimeout: 0 },
+    { connectTimeout: 2_147_483_648 },
+    { idleTimeout: -1 },
+    { idleTimeout: 2_147_483_648 },
+  ];
+
+  for (const pool of invalid) {
+    assert(() => new MySQL({ ...config, pool })).throws(Error);
+  }
+
+  const parent = new MySQL(config);
+  try {
+    for (const pool of invalid) {
+      assert(() => parent.fork({ pool })).throws(Error);
+    }
+  } finally {
+    await parent.close();
+  }
+});
+
+suite.case("fork pool remains available while parent is full", async assert => {
+  const parent = new MySQL({ ...config, pool: { max: 1 } });
+  const child = parent.fork();
+  const holder = await parent.client.getConnection();
+  let released = false;
+
+  try {
+    const [parent_rows] = await holder.query("SELECT CONNECTION_ID() AS id");
+    const [parent_row] = parent_rows as { id: number }[];
+    let parent_completed = false;
+    const queued = parent.client.query("SELECT 1").then(() => {
+      parent_completed = true;
+    });
+    await sleep(50);
+    assert(parent_completed).false();
+
+    const [child_rows] = await child.client.query(
+      "SELECT CONNECTION_ID() AS id",
+    );
+    const [child_row] = child_rows as { id: number }[];
+    assert(child_row.id === parent_row.id).false();
+
+    holder.release();
+    released = true;
+    await queued;
+    assert(parent_completed).true();
+  } finally {
+    if (!released) holder.release();
+    await Promise.all([parent.close(), child.close()]);
+  }
+});
+
+suite.case("parent and child close independently", async assert => {
+  const first_parent = new MySQL(config);
+  const first_child = first_parent.fork();
+  await Promise.all([
+    first_parent.client.query("SELECT 1"),
+    first_child.client.query("SELECT 1"),
+  ]);
+  await first_parent.close();
+  const [first_rows] = await first_child.client.query("SELECT 1");
+  assert((first_rows as unknown[]).length).equals(1);
+  await first_child.close();
+
+  const second_parent = new MySQL(config);
+  const second_child = second_parent.fork();
+  await Promise.all([
+    second_parent.client.query("SELECT 1"),
+    second_child.client.query("SELECT 1"),
+  ]);
+  await second_child.close();
+  const [second_rows] = await second_parent.client.query("SELECT 1");
+  assert((second_rows as unknown[]).length).equals(1);
+  await second_parent.close();
+});
+
+const base_db = new MySQL(config);
+baseTest(base_db);
+testFork(base_db);
 
 const db = new MySQL(config);
 

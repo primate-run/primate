@@ -28,6 +28,7 @@ export default mongodb({
   // port: 27017,
   // username: "mongo",
   // password: "secret",
+  // pool: { max: 100, connectTimeout: 30_000, idleTimeout: 0 },
 });
 ```
 
@@ -40,3 +41,15 @@ export default mongodb({
 | port     | `number` | `27017`       | MongoDB port  |
 | username | `string` | —             | Username      |
 | password | `string` | —             | Password      |
+| pool     | `object` | driver defaults | Connection pool controls |
+
+Pool controls use the shared `max`, `connectTimeout`, and `idleTimeout`
+options documented in [Connection pools](/docs/database#connection-pools).
+Timeouts are milliseconds. `max` is an integer from 1 to 65,535. The timeout
+maximum is 2,147,483,647; `connectTimeout` starts at 1 and `idleTimeout` starts
+at 0 (`0` disables MongoDB idle expiry). Omitted values preserve MongoDB driver
+defaults.
+
+Use `db.fork({ pool: { max: 2 } })` to create another `MongoClient` and pool
+that privately inherit the connection configuration. Close the fork when
+finished; its `close()` does not affect the parent pool.

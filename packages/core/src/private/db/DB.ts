@@ -25,6 +25,27 @@ export type Schema = {
   alter(name: string, diff: SchemaDiff): MaybePromise<void>;
 };
 
+/** Common controls supported by database drivers that own a connection pool. */
+export type PoolOptions = {
+  /** Maximum connections in the pool. Integer from 1 to 65,535. */
+  max?: number;
+  /**
+   * Connection-establishment timeout in milliseconds. Integer from 1 to
+   * 2,147,483,647.
+   */
+  connectTimeout?: number;
+  /**
+   * Idle timeout in milliseconds. Integer from 0 to 2,147,483,647; see the
+   * driver for `0` behavior.
+   */
+  idleTimeout?: number;
+};
+
+/** Overrides for a separately owned database instance. */
+export type ForkOptions = {
+  pool?: PoolOptions;
+};
+
 export default interface DB<Client = unknown> {
   schema: Schema;
 
@@ -55,4 +76,12 @@ export default interface DB<Client = unknown> {
   }): MaybePromise<number>;
 
   delete(as: As, args: { where: Dict }): MaybePromise<number>;
+}
+
+/** Database that can create another instance with an independent lifecycle. */
+export interface ForkableDB<
+  Client = unknown,
+  Fork extends DB<Client> = DB<Client>,
+> extends DB<Client> {
+  fork(options?: ForkOptions): Fork;
 }

@@ -194,12 +194,13 @@ export default <D extends DB>(db: D) => {
       lastname: undefined,
     };
     assert(insert).type<typeof User.Insert>();
-    User.insert({
+    const record: Parameters<typeof User.insert>[0] = {
       age: undefined,
       id: undefined,
       name: undefined,
       lastname: undefined,
-    });
+    };
+    void record;
   });
 
   test.case("insert type survives omit", assert => {

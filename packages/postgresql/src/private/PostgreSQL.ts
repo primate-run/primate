@@ -4,7 +4,7 @@ import type {
   CheckPlaceholders,
   DataDict,
   ExtractPlaceholders,
-  PK, ReadArgs, ReadRelationsArgs,
+  ForkableDB, ForkOptions, PK, PoolOptions, ReadArgs, ReadRelationsArgs,
   Schema,
   Sort,
   SQLDB,
@@ -20,6 +20,16 @@ import type { DataKey, ObjectType, Parsed, Storable } from "pema";
 import p from "pema";
 import type { Sql } from "postgres";
 import postgres from "postgres";
+
+/** PostgreSQL endpoint, credentials, and optional pool controls. */
+export type PostgreSQLConfig = {
+  host?: string;
+  port?: number;
+  database: string;
+  username?: string;
+  password?: string;
+  pool?: PoolOptions;
+};
 
 interface ExplainRow {
   "QUERY PLAN": string;
@@ -151,34 +161,59 @@ function columns_to_types(row: IntrospectRow): DataKey[] {
   return [];
 }
 
+const pool_schema = p({
+  max: p.uint.min(1).max(65_535).optional(),
+  connectTimeout: p.uint.min(1).max(2_147_483_647).optional(),
+  idleTimeout: p.uint.max(2_147_483_647).optional(),
+});
+
 const schema = p({
   host: p.string.default("localhost"),
   port: p.uint.port().default(5432),
   database: p.string,
   username: p.string.optional(),
   password: p.string.optional(),
+  pool: pool_schema.optional(),
 });
 
-export default class PostgreSQL implements SQLDB<Sql> {
-  static config: typeof schema.input;
+const fork_schema = p({ pool: pool_schema.optional() });
+
+type ParsedConfig = ReturnType<typeof schema.parse>;
+
+function create_client(config: ParsedConfig) {
+  const { pool } = config;
+  return postgres({
+    db: config.database,
+    host: config.host,
+    port: config.port,
+    user: config.username,
+    pass: config.password,
+    ...is.defined(pool?.max) ? { max: pool.max } : {},
+    ...is.defined(pool?.connectTimeout)
+      ? { connect_timeout: pool.connectTimeout / 1_000 }
+      : {},
+    ...is.defined(pool?.idleTimeout)
+      ? { idle_timeout: pool.idleTimeout / 1_000 }
+      : {},
+    onnotice: () => { },
+  });
+}
+
+export default class PostgreSQL
+  implements SQLDB<Sql>, ForkableDB<Sql, PostgreSQL> {
+  static config: PostgreSQLConfig;
 
   #factory: () => Sql;
   #client?: Sql;
+  #config: ParsedConfig;
   #debug = false;
   #explain: Dict<{ query: string; plans: string[] }> = {};
 
-  constructor(config?: typeof schema.input, options?: { debug?: boolean }) {
+  constructor(config: PostgreSQLConfig, options?: { debug?: boolean }) {
     const parsed = schema.parse(config);
 
-    this.#factory = () =>
-      postgres({
-        db: parsed.database,
-        host: parsed.host,
-        port: parsed.port,
-        user: parsed.username,
-        pass: parsed.password,
-        onnotice: () => { },
-      });
+    this.#config = parsed;
+    this.#factory = () => create_client(parsed);
     this.#debug = options?.debug ?? false;
   }
 
@@ -186,8 +221,31 @@ export default class PostgreSQL implements SQLDB<Sql> {
     return (this.#client ??= this.#factory());
   }
 
+  /**
+   * The raw postgres.js client backed by this instance's pool.
+   *
+   * Transactions started with `client.begin()` reject if their connection is
+   * lost. This reports lock loss but does not cancel work already running in a
+   * transaction callback; callers must provide their own cancellation or
+   * fencing when that distinction matters.
+   */
   get client(): Sql {
     return this.#db;
+  }
+
+  /**
+   * Creates a separately owned pool with the same endpoint and credentials.
+   *
+   * Pool overrides are merged with this instance's configured controls. The
+   * returned database has independent Store, raw SQL, transaction, and close
+   * behavior. Closing either instance does not close the other.
+   */
+  fork(options: ForkOptions = {}) {
+    const parsed = fork_schema.parse(options);
+    return new PostgreSQL({
+      ...this.#config,
+      pool: { ...this.#config.pool, ...parsed.pool },
+    }, { debug: this.#debug });
   }
 
   async #sql<Out = unknown>(q: string, params?: unknown[]) {
@@ -211,6 +269,7 @@ export default class PostgreSQL implements SQLDB<Sql> {
     this.#explain[name] = { query, plans };
   }
 
+  /** Closes only this instance's pool after its pending queries finish. */
   async close() {
     await this.#db.end();
   }

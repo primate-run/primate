@@ -1,6 +1,6 @@
 import typemap from "#typemap";
 import type {
-    As, DataDict, DB, PK,
+    As, DataDict, ForkableDB, ForkOptions, PK, PoolOptions,
     Schema, Sort, With,
 } from "@primate/core/db";
 import base from "@primate/core/db";
@@ -14,13 +14,58 @@ import p from "pema";
 
 type FieldRow = { name: string; type: string };
 
+const pool_schema = p({
+  max: p.uint.min(1).max(65_535).optional(),
+  connectTimeout: p.uint.min(1).max(2_147_483_647).optional(),
+  idleTimeout: p.uint.max(2_147_483_647).optional(),
+});
+
 const schema = p({
   host: p.string.default("localhost"),
   port: p.uint.port().default(27017),
   database: p.string,
   username: p.string.optional(),
   password: p.string.optional(),
+  pool: pool_schema.optional(),
 });
+
+const fork_schema = p({
+  pool: pool_schema.optional(),
+});
+
+export type MongoDBConfig = {
+  host?: string;
+  port?: number;
+  database: string;
+  username?: string;
+  password?: string;
+  pool?: PoolOptions;
+};
+
+type ParsedConfig = ReturnType<typeof schema.parse>;
+
+function create_client(config: ParsedConfig) {
+  const uri = new URL(
+    `mongodb://${config.host}:${config.port}/${config.database}`,
+  );
+  uri.searchParams.set("directConnection", "true");
+
+  if (is.defined(config.username)) {
+    uri.username = config.username;
+    uri.password = config.password ?? "";
+    uri.searchParams.set("authSource", config.database);
+  }
+
+  return new MongoClient(uri.toString(), {
+    ...is.defined(config.pool?.max) ? { maxPoolSize: config.pool.max } : {},
+    ...is.defined(config.pool?.connectTimeout)
+      ? { connectTimeoutMS: config.pool.connectTimeout }
+      : {},
+    ...is.defined(config.pool?.idleTimeout)
+      ? { maxIdleTimeMS: config.pool.idleTimeout }
+      : {},
+  });
+}
 
 function get_limit(limit?: number) {
   return limit ?? 0;  // 0 = no limit
@@ -171,34 +216,20 @@ function columns_to_types(row: FieldRow): DataKey[] {
   }
 }
 
-export default class MongoDB implements DB<MongoClient> {
+export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
   static config: typeof schema.input;
 
   #factory: () => Promise<MongoClient>;
   #database: string;
   #client?: MongoClient;
+  #config: ParsedConfig;
 
-  constructor(config?: typeof schema.input) {
-    const {
-      host,
-      port,
-      database,
-      username,
-      password,
-    } = schema.parse(config);
+  constructor(config: MongoDBConfig) {
+    const parsed = schema.parse(config);
+    const client = create_client(parsed);
 
-    const uri = new URL(`mongodb://${host}:${port}/${database}`);
-    uri.searchParams.set("directConnection", "true");
-
-    if (username !== undefined) {
-      uri.username = username;
-      uri.password = password ?? "";
-      uri.searchParams.set("authSource", database);
-    }
-
-    const client = new MongoClient(uri.toString());
-
-    this.#database = database;
+    this.#config = parsed;
+    this.#database = parsed.database;
     this.#factory = async () => {
       await client.connect();
       return client;
@@ -212,6 +243,15 @@ export default class MongoDB implements DB<MongoClient> {
 
   get client() {
     return this.#client!;
+  }
+
+  /** Creates a separate pool using the same endpoint and credentials. */
+  fork(options: ForkOptions = {}) {
+    const parsed = fork_schema.parse(options);
+    return new MongoDB({
+      ...this.#config,
+      pool: { ...this.#config.pool, ...parsed.pool },
+    });
   }
 
   async close() {

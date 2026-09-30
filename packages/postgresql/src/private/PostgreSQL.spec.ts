@@ -1,9 +1,11 @@
 import PostgreSQL from "#PostgreSQL";
 import typemap from "#typemap";
 import baseTest from "@primate/core/db/test";
+import testFork from "@primate/core/db/testFork";
 import testSQL from "@primate/core/db/testSQL";
 import test from "@rcompat/test";
 import type { JSONValue } from "@rcompat/type";
+import postgres from "postgres";
 
 const config = {
   database: "primate",
@@ -11,6 +13,189 @@ const config = {
   username: "primate",
   password: "primate",
 };
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+function gate() {
+  let open!: () => void;
+  const opened = new Promise<void>(resolve => { open = resolve; });
+  return { open, opened };
+}
+
+test.case("preserves postgres.js pool defaults", async assert => {
+  const adapter = new PostgreSQL(config);
+  const direct = postgres({
+    db: config.database,
+    port: config.port,
+    user: config.username,
+    pass: config.password,
+  });
+
+  assert([
+    adapter.client.options.max,
+    adapter.client.options.connect_timeout,
+    adapter.client.options.idle_timeout,
+  ]).equals([
+    direct.options.max,
+    direct.options.connect_timeout,
+    direct.options.idle_timeout,
+  ]);
+
+  await Promise.all([adapter.close(), direct.end()]);
+});
+
+test.case("validates constructor and fork pool controls", async assert => {
+  const invalid = [
+    { max: 0 },
+    { max: 1.5 },
+    { max: 65_536 },
+    { connectTimeout: 0 },
+    { connectTimeout: 2_147_483_648 },
+    { idleTimeout: -1 },
+    { idleTimeout: 2_147_483_648 },
+  ];
+
+  for (const pool of invalid) {
+    assert(() => new PostgreSQL({ ...config, pool })).throws(Error);
+  }
+
+  const parent = new PostgreSQL(config);
+  try {
+    for (const pool of invalid) {
+      assert(() => parent.fork({ pool })).throws(Error);
+    }
+  } finally {
+    await parent.close();
+  }
+});
+
+test.case("fork inherits connection and pool settings", async assert => {
+  const parent = new PostgreSQL({
+    ...config,
+    pool: { max: 2, connectTimeout: 3_000, idleTimeout: 1_000 },
+  });
+  const child = parent.fork({ pool: { max: 1 } });
+
+  assert([
+    child.client.options.database,
+    child.client.options.host,
+    child.client.options.port,
+    child.client.options.user,
+    child.client.options.max,
+    child.client.options.connect_timeout,
+    child.client.options.idle_timeout,
+  ]).equals([
+    parent.client.options.database,
+    parent.client.options.host,
+    parent.client.options.port,
+    parent.client.options.user,
+    1,
+    3,
+    1,
+  ]);
+
+  await Promise.all([parent.close(), child.close()]);
+});
+
+test.case("fork owns an independent pool and close", async assert => {
+  const parent = new PostgreSQL({ ...config, pool: { max: 1 } });
+  const child = parent.fork();
+
+  try {
+    await parent.client.begin(async parent_sql => {
+      const [parent_row] = await parent_sql.unsafe<{ pid: number }[]>(
+        "SELECT pg_backend_pid()::int AS pid",
+      );
+      const [child_row] = await child.client.unsafe<{ pid: number }[]>(
+        "SELECT pg_backend_pid()::int AS pid",
+      );
+      assert(child_row.pid === parent_row.pid).false();
+    });
+
+    await child.close();
+    const [row] = await parent.client.unsafe<{ value: number }[]>(
+      "SELECT 1::int AS value",
+    );
+    assert(row.value).equals(1);
+  } finally {
+    await parent.close();
+  }
+});
+
+test.case("pool max bounds queued work under contention", async assert => {
+  const bounded = new PostgreSQL({ ...config, pool: { max: 1 } });
+  const started = gate();
+  const release = gate();
+
+  try {
+    const holder = bounded.client.begin(async sql => {
+      await sql.unsafe("SELECT 1");
+      started.open();
+      await release.opened;
+    });
+    await started.opened;
+
+    let completed = false;
+    const queued = bounded.client.unsafe("SELECT 1").then(() => {
+      completed = true;
+    });
+    await sleep(50);
+    assert(completed).false();
+
+    release.open();
+    await Promise.all([holder, queued]);
+    assert(completed).true();
+  } finally {
+    release.open();
+    await bounded.close();
+  }
+});
+
+test.case("independent pools contend on advisory locks", async assert => {
+  const first = new PostgreSQL({ ...config, pool: { max: 1 } });
+  const second = first.fork();
+  const locked = gate();
+  const release = gate();
+  const key = 100_100;
+
+  try {
+    const holder = first.client.begin(async sql => {
+      await sql.unsafe("SELECT pg_advisory_xact_lock($1, $2)", [100, key]);
+      locked.open();
+      await release.opened;
+    });
+    await locked.opened;
+
+    const unavailable = await second.client.begin(async sql => {
+      const [row] = await sql.unsafe<{ acquired: boolean }[]>(
+        "SELECT pg_try_advisory_xact_lock($1, $2) AS acquired",
+        [100, key],
+      );
+      return row.acquired;
+    });
+    assert(unavailable).false();
+
+    release.open();
+    await holder;
+    await first.close();
+
+    const available = await second.client.begin(async sql => {
+      const [row] = await sql.unsafe<{ acquired: boolean }[]>(
+        "SELECT pg_try_advisory_xact_lock($1, $2) AS acquired",
+        [100, key],
+      );
+      return row.acquired;
+    });
+    assert(available).true();
+    assert((await second.client.unsafe("SELECT 1")).length).equals(1);
+  } finally {
+    release.open();
+    await Promise.all([
+      first.close().catch(() => undefined),
+      second.close().catch(() => undefined),
+    ]);
+  }
+});
 
 test.case("JSONB unbinds serialized and parsed values", assert => {
   const value = { jobs: [{ id: 14, status: "running" }] };
@@ -20,7 +205,9 @@ test.case("JSONB unbinds serialized and parsed values", assert => {
   assert(json.unbind(value)).equals(value);
 });
 
-baseTest(new PostgreSQL(config));
+const base_db = new PostgreSQL(config);
+baseTest(base_db);
+testFork(base_db);
 
 const db = new PostgreSQL(config, { debug: true });
 
@@ -390,4 +577,50 @@ testSQL(db, setup => {
 
     await db.schema.delete("datetime_test");
   });
+});
+
+// Keep this last: connection loss cannot cancel the suspended callback.
+test.case("transaction loss rejects after an advisory lock", async assert => {
+  const controller = new PostgreSQL(config);
+  const holder = controller.fork({ pool: { max: 1 } });
+  const locked = gate();
+  let pid = 0;
+
+  try {
+    const transaction = holder.client.begin(async sql => {
+      const [row] = await sql.unsafe<{ pid: number }[]>(
+        "SELECT pg_backend_pid()::int AS pid, "
+          + "pg_advisory_xact_lock($1, $2)",
+        [100, 100_101],
+      );
+      pid = row.pid;
+      locked.open();
+      await new Promise<void>(() => { });
+    });
+    await locked.opened;
+
+    const [terminated] = await controller.client
+      .unsafe<{ terminated: boolean }[]>(
+        "SELECT pg_terminate_backend($1) AS terminated",
+        [pid],
+      );
+    assert(terminated.terminated).true();
+
+    const outcome = await Promise.race([
+      transaction.then(
+        () => ({ rejected: false }),
+        error => ({ error, rejected: true }),
+      ),
+      sleep(2_000).then(() => ({ rejected: false })),
+    ]);
+    assert(outcome.rejected).true();
+    assert("error" in outcome && outcome.error instanceof Error).true();
+
+    assert((await controller.client.unsafe("SELECT 1")).length).equals(1);
+  } finally {
+    await Promise.all([
+      controller.close().catch(() => undefined),
+      holder.close().catch(() => undefined),
+    ]);
+  }
 });

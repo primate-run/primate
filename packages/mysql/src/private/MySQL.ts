@@ -2,6 +2,7 @@ import typemap from "#typemap";
 import type {
   As, DataDict,
   ExtractPlaceholders,
+  ForkableDB, ForkOptions, PoolOptions,
   ReadArgs, ReadRelationsArgs,
   Schema,
   Sort,
@@ -82,6 +83,12 @@ function columns_to_types(data_t: string, column_t: string): DataKey[] {
   return [];
 }
 
+const pool_schema = p({
+  max: p.uint.min(1).max(65_535).optional(),
+  connectTimeout: p.uint.min(1).max(2_147_483_647).optional(),
+  idleTimeout: p.uint.max(2_147_483_647).optional(),
+});
+
 const schema = p({
   host: p.string.default("localhost"),
   port: p.uint.port().default(3306),
@@ -89,29 +96,62 @@ const schema = p({
   password: p.string.optional(),
   username: p.string.optional(),
   jsonStrings: p.boolean.default(true),
+  pool: pool_schema.optional(),
 });
 
-export default class MySQL implements SQLDB<Pool> {
+const fork_schema = p({
+  pool: pool_schema.optional(),
+});
+
+export type MySQLConfig = {
+  host?: string;
+  port?: number;
+  database: string;
+  password?: string;
+  username?: string;
+  jsonStrings?: boolean;
+  pool?: PoolOptions;
+};
+
+type ParsedConfig = ReturnType<typeof schema.parse>;
+
+function create_client(parsed: ParsedConfig) {
+  return mysql.createPool({
+    host: parsed.host,
+    port: parsed.port,
+    database: parsed.database,
+    user: parsed.username,
+    password: parsed.password,
+    namedPlaceholders: true,
+    bigNumberStrings: true,
+    supportBigNumbers: true,
+    jsonStrings: parsed.jsonStrings,
+    ...is.defined(parsed.pool?.max)
+      ? { connectionLimit: parsed.pool.max, maxIdle: parsed.pool.max }
+      : {},
+    ...is.defined(parsed.pool?.connectTimeout)
+      ? { connectTimeout: parsed.pool.connectTimeout }
+      : {},
+    ...is.defined(parsed.pool?.idleTimeout)
+      ? { idleTimeout: parsed.pool.idleTimeout }
+      : {},
+  });
+}
+
+export default class MySQL
+  implements SQLDB<Pool>, ForkableDB<Pool, MySQL> {
   static config: typeof schema.input;
 
   #factory: () => Pool;
   #client?: Pool;
+  #config: ParsedConfig;
   #debug = false;
   #explain: Dict<{ query: string; plans: string[] }> = {};
 
-  constructor(config?: typeof schema.input, options?: { debug?: boolean }) {
+  constructor(config: MySQLConfig, options?: { debug?: boolean }) {
     const parsed = schema.parse(config);
-    this.#factory = () => mysql.createPool({
-      host: parsed.host,
-      port: parsed.port,
-      database: parsed.database,
-      user: parsed.username,
-      password: parsed.password,
-      namedPlaceholders: true,
-      bigNumberStrings: true,
-      supportBigNumbers: true,
-      jsonStrings: parsed.jsonStrings,
-    });
+    this.#config = parsed;
+    this.#factory = () => create_client(parsed);
     this.#debug = options?.debug ?? false;
   }
 
@@ -121,6 +161,15 @@ export default class MySQL implements SQLDB<Pool> {
 
   get client() {
     return this.#db;
+  }
+
+  /** Creates a separate pool using the same endpoint and credentials. */
+  fork(options: ForkOptions = {}) {
+    const parsed = fork_schema.parse(options);
+    return new MySQL({
+      ...this.#config,
+      pool: { ...this.#config.pool, ...parsed.pool },
+    }, { debug: this.#debug });
   }
 
   async #sql<T = RowDataPacket[]>(query: string, params?: Dict) {

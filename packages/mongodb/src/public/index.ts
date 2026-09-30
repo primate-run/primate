@@ -1,3 +1,7 @@
 import MongoDB from "#MongoDB";
+import type { MongoDBConfig } from "#MongoDB";
 
-export default (config: typeof MongoDB.config) => new MongoDB(config);
+export type { ForkOptions, PoolOptions } from "@primate/core/db";
+export type { MongoDBConfig } from "#MongoDB";
+
+export default (config: MongoDBConfig) => new MongoDB(config);
