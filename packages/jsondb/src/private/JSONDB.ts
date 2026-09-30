@@ -45,7 +45,7 @@ function match(record: Dict, where: Dict) {
     if (is.dict(v)) {
       if (value === null || value === undefined) return false;
 
-      for (const [op, op_val] of Object.entries(v)) {
+      for (const [op, op_val] of Object.entries(v as Dict)) {
         switch (op) {
           case "$like": {
             if (!is.string(value)) return false;
@@ -112,8 +112,8 @@ function match(record: Dict, where: Dict) {
       return true;
     }
 
-    if (is.date(value) && is.date(v)) return value.getTime() === v.getTime();
-    if (is.url(value) && is.url(v)) return value.href === v.href;
+    if (is.date(value) && is.date(v)) return value.getTime() === (v as Date).getTime();
+    if (is.url(value) && is.url(v)) return value.href === (v as URL).href;
 
     return value === v;
   });
