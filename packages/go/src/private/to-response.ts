@@ -21,7 +21,7 @@ function to_response(args: Dict | string): ResponseLike {
   }
 
   if (is.dict(args)) {
-    const handler = args.handler;
+    const handler = (args as Dict).handler;
 
     if (is_handler(handler)) {
       if (handler === "view") {
