@@ -30,6 +30,7 @@ value at runtime — including `app.config()`, `app.env()`, `app.view()`, and
 |[http.headers](#http-headers)|`{}`|default HTTP response headers|
 |[http.host](#http-host)|`"localhost"`|server host|
 |[http.port](#http-port)|`6161`|server port|
+|[http.timeout](#http-timeout)|`undefined`|in-flight HTTP idle timeout|
 |[http.ssl.cert](#http-ssl-cert)|`undefined`|path to SSL certificate|
 |[http.ssl.key](#http-ssl-key)|`undefined`|path to SSL private key|
 |[http.static.root](#http-static-root)|`"/"`|web path of static assets|
@@ -194,6 +195,24 @@ The HTTP host to use. This value is directly passed to the runtime.
 
 ### `http.port`
 The HTTP port to use. This value is directly passed to the runtime.
+
+### `http.timeout`
+
+The maximum time, in whole milliseconds, that an in-flight request or response
+may remain inactive in production. Accepted values range from `0` through
+`255000`; `0` disables the timeout. If omitted, the HTTP runtime's default is
+preserved. This is an inactivity timeout, not an overall request deadline or a
+completed connection's keep-alive timeout.
+
+Development always disables this timeout so debugging and live reload are not
+interrupted, regardless of the configured value. Bun rounds positive values up
+to whole seconds. Deno does not expose an HTTP idle-timeout setting, so the
+option is validated but Deno's native default is preserved.
+
+For server-sent events and other long-lived responses, either disable the
+timeout or send heartbeats more frequently than it. Reverse proxies and load
+balancers have independent idle timeouts; configure heartbeat cadence below
+the shortest timeout in the complete request path.
 
 ### `http.ssl.cert`
 Path to SSL certificate. If this property and `http.ssl.key` are set and

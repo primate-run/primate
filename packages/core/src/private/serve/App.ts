@@ -15,6 +15,7 @@ import E from "#errors";
 import hash from "#hash";
 import i18n_module from "#i18n/module";
 import location from "#location";
+import type Mode from "#Mode";
 import create from "#module/create";
 import handle from "#request/handle";
 import parse from "#request/parse";
@@ -151,6 +152,10 @@ const content_type_method = {
 } as const;
 
 const asset_extensions = [".js", ".css", ".woff2"];
+
+export function server_timeout(mode: Mode, timeout: number | undefined) {
+  return mode === "development" ? 0 : timeout;
+}
 
 export default class ServeApp extends App {
   #init: ServeInit;
@@ -524,7 +529,7 @@ export default class ServeApp extends App {
       }
     }, {
       ...this.get<Conf>(s_http),
-      timeout: this.mode === "development" ? 0 : undefined,
+      timeout: server_timeout(this.mode, this.config("http.timeout")),
     });
 
     function bright(x: unknown) {

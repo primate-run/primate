@@ -12,7 +12,7 @@
     "@primate/html": "workspace:^",
     "@primate/markdown": "workspace:^",
     "@primate/marko": "workspace:^",
-    "@rcompat/http": "^0.31.0",
+    "@rcompat/http": "^0.32.0",
     "@rcompat/runtime": "^0.17.0",
     "@rcompat/string": "^0.22.0",
     "marko": "^6.3.48",

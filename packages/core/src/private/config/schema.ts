@@ -17,6 +17,8 @@ export default p({
     headers: p.dict().optional(),
     host: p.string.default(() => env.try("HOST") ?? "localhost"),
     port: p.uint.port().default(() => +(env.try("PORT") ?? 6161)),
+    /** In-flight idle timeout in whole milliseconds; 0 disables it. */
+    timeout: p.uint.max(255_000).optional(),
     ssl: {
       cert: p.string.optional(),
       key: p.string.optional(),

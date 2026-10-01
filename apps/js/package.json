@@ -15,7 +15,7 @@
   "dependencies": {
     "@primate/sqlite": "workspace:^",
     "@primate/svelte": "workspace:^",
-    "@rcompat/http": "^0.31.0",
+    "@rcompat/http": "^0.32.0",
     "pema": "workspace:^",
     "primate": "workspace:^",
     "svelte": "^5.57.0"
