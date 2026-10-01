@@ -18,6 +18,51 @@ import plugin_wasm from "#build/server/plugin/wasm";
 import plugin_app_request from "#build/shared/plugin/app-request";
 import * as esbuild from "esbuild";
 
+type SourceMap = {
+  sources: string[];
+  sourcesContent?: string[];
+};
+
+function relative(file: string, root: string) {
+  const normalized_file = file.replaceAll("\\", "/");
+  const normalized_root = root.replaceAll("\\", "/").replace(/\/$/, "");
+  const prefix = `${normalized_root}/`;
+  return normalized_file.startsWith(prefix)
+    ? normalized_file.slice(prefix.length)
+    : undefined;
+}
+
+async function app_source(app: BuildApp, source: string, map_file: string) {
+  if (source.startsWith("primate-route:")) {
+    const route = source.slice("primate-route:".length);
+    for (const extension of app.extensions("bundler")) {
+      const file = app.path.routes.join(route + extension);
+      if (await file.exists()) return `primate-app:routes/${route}${extension}`;
+    }
+    return source;
+  }
+
+  let path = source;
+  if (!path.startsWith("/")) {
+    try {
+      path = decodeURIComponent(new URL(path, `file://${map_file}`).pathname);
+    } catch {
+      // Preserve non-URL esbuild namespaces for the runtime filter.
+    }
+  }
+  const project_path = relative(path, app.root.path);
+  return project_path === undefined ? source : `primate-app:${project_path}`;
+}
+
+async function normalize_sources(app: BuildApp, output: string) {
+  const file = app.path.build.join(`${output}.js.map`);
+  const map = JSON.parse(await file.text()) as SourceMap;
+  map.sources = await Promise.all(map.sources.map(source =>
+    app_source(app, source, file.path)));
+  delete map.sourcesContent;
+  await file.writeJSON(map);
+}
+
 export default async function build_server(app: BuildApp) {
   app.plugin("server", plugin_node_imports(app));
   app.plugin("server", plugin_frontend(app));
@@ -50,6 +95,8 @@ export default async function build_server(app: BuildApp) {
       : { outdir: app.path.build.path },
     bundle: true,
     minify: app.mode === "production",
+    sourcemap: app.mode === "production" ? "linked" : false,
+    sourcesContent: false,
     platform: "node",
     format: "esm",
     packages: app.mode === "development" ? "external" : undefined,
@@ -81,5 +128,9 @@ export default async function build_server(app: BuildApp) {
     await context.watch();
   } else {
     await esbuild.build(options);
+    if (app.mode === "production") {
+      await Promise.all(["server", "migrate"].map(output =>
+        normalize_sources(app, output)));
+    }
   }
 }

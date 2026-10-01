@@ -9,6 +9,7 @@ import type Mode from "#Mode";
 import type { Created, Hooks } from "#module/create";
 import create from "#module/create";
 import type { RequestError } from "#module/RequestError";
+import { error_stack, load_map, map_stack } from "#request/frames";
 import type ServeApp from "#serve/App";
 import TargetManager from "#target/Manager";
 import dict from "@rcompat/dict";
@@ -36,6 +37,7 @@ export default class App {
   #module_names = new Set<string>();
   #kv = new Map<symbol, unknown>();
   #mode: Mode;
+  #source_map?: ReturnType<typeof load_map>;
   #target: TargetManager;
   #target_name: string;
   #client_groups: ClientGroups;
@@ -109,16 +111,39 @@ export default class App {
     return [...this.#hooks.route];
   }
 
-  /** Runs request-error observers without allowing them to affect the response. */
-  async observe_error(error: RequestError) {
+  /** Runs error observers without allowing them to affect the response. */
+  async observe_error(error: Omit<RequestError, "frames">) {
+    if (this.#hooks.error.length === 0) return;
+    let frames: RequestError["frames"] = [];
+    try {
+      const stack = error_stack(error.cause);
+      if (stack !== undefined) {
+        const generated = this.#path.build.join("server.js").path;
+        const map_file = `${generated}.map`;
+        const map = this.#mode === "production"
+          ? await (this.#source_map ??= load_map(map_file))
+          : undefined;
+        frames = map_stack(stack, {
+          generated,
+          map,
+          map_file,
+          root: this.#root.path,
+        });
+      }
+    } catch {
+      // Mapping is observational and must never affect the error response.
+    }
+    const observed = { ...error, frames };
     for (const hook of this.#hooks.error) {
       try {
-        await hook(error);
+        await hook(observed);
       } catch (failure) {
-        // Logging hooks are application code too and must not escape this guard.
+        // Logging hooks are application code and must not escape this guard.
         try {
           this.log.error(failure);
-        } catch { }
+        } catch {
+          // An observer and its failure logger are both isolated.
+        }
       }
     }
   }

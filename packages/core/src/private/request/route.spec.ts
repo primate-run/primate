@@ -218,3 +218,37 @@ test.case("observer failures do not stop later observers", async assert => {
   assert(seen.length).equals(1);
   assert(seen[0].phase).equals("handler");
 });
+
+test.case("hostile stacks cannot replace error responses", async assert => {
+  const cause = Object.defineProperty({}, "stack", {
+    get() {
+      throw new Error("stack getter escaped");
+    },
+  });
+  const seen: RequestError[] = [];
+  const module = create({
+    name: "hostile-error-observer",
+    setup({ onError }) {
+      onError(error => { seen.push(error); });
+    },
+  });
+  const app = new App(
+    fs.ref("/test/project"),
+    config({ modules: [] })[s_config],
+    { mode: "testing", target: "node", outdir: "build", log: "warn" },
+  );
+  app.module(module);
+  const serving = fake(async () => matched({
+    handler: () => { throw cause; },
+  }), []);
+  serving.observe_error = app.observe_error.bind(app);
+
+  const response = await route(serving as any, request());
+
+  assert(response.status).equals(500);
+  assert(await response.text()).equals("");
+  assert(seen.length).equals(1);
+  assert(seen[0].cause === cause).true();
+  assert(seen[0].frames).equals([]);
+  assert(seen[0].phase).equals("handler");
+});

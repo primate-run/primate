@@ -172,8 +172,8 @@ request-processing phase.
 
 ```ts
 setup({ onError }) {
-  onError(async ({ cause, phase, request, route }) => {
-    const incident = await report({ cause, phase, route });
+  onError(async ({ frames, phase, request, route }) => {
+    const incident = await report({ frames, phase, route });
     request.set("incident", incident.id);
   });
 }
@@ -182,6 +182,7 @@ setup({ onError }) {
 | Property | Type | Description |
 | -------- | ---- | ----------- |
 | `cause` | `unknown` | original thrown value |
+| `frames` | `readonly RequestErrorFrame[]` | application source frames with `file`, `line`, `column`, and an optional `function` |
 | `request` | `RequestFacade` | request associated with the failure |
 | `route` | `string \| undefined` | matched route template, never a concrete pathname |
 | `phase` | `"match" \| "handler" \| "layout" \| "render" \| "error-handler" \| "handle"` | processing phase that failed |
@@ -194,6 +195,13 @@ Each error observer runs in registration order. If one observer fails, Primate
 logs that failure and continues with the remaining observers. Observer return
 values cannot change the response, and observer failures are not reported back
 through `onError`.
+
+Production builds emit a linked private `build/server.js.map` without embedded
+source content. Primate uses it to map minified stack positions before invoking
+`onError`. Frame paths are relative to the application root, so they remain
+stable between deployments and do not expose build-machine paths. Server maps
+are runtime artifacts and are not included in public client assets or served by
+Primate.
 
 !!!
 Treat `cause` and the request as sensitive. Do not send exception messages,

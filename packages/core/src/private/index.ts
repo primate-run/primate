@@ -12,6 +12,7 @@ export type {
 } from "#module/Setup";
 export type {
   RequestError,
+  RequestErrorFrame,
   RequestErrorPhase,
 } from "#module/RequestError";
 export type { default as RequestContentType } from "#request/ContentType";

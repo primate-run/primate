@@ -25,6 +25,7 @@
     "test": "npx proby"
   },
   "dependencies": {
+    "@jridgewell/trace-mapping": "^0.3.31",
     "@rcompat/assert": "^0.14.0",
     "@rcompat/cli": "^0.25.0",
     "@rcompat/crypto": "^0.22.0",
