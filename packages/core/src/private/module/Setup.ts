@@ -3,6 +3,7 @@ import type BuildApp from "#build/App";
 import type { LogEntry } from "#logger";
 import type NextHandle from "#module/NextHandle";
 import type NextRoute from "#module/NextRoute";
+import type { ErrorHook } from "#module/RequestError";
 import type RequestFacade from "#request/RequestFacade";
 import type ResponseLike from "#response/ResponseLike";
 import type ServeApp from "#serve/App";
@@ -12,6 +13,7 @@ export type InitHook = (app: App) => MaybePromise<void>;
 export type BuildHook = (app: BuildApp) => MaybePromise<void>;
 export type ServeHook = (app: ServeApp) => MaybePromise<void>;
 export type LogHook = (entry: LogEntry) => void;
+export type { ErrorHook };
 
 export type HandleHook = (
   request: RequestFacade,
@@ -30,4 +32,6 @@ export default interface Setup {
   onHandle(hook: HandleHook): void;
   onRoute(hook: RouteHook): void;
   onLog(hook: LogHook): void;
+  /** Observe unexpected request failures without replacing their response. */
+  onError(hook: ErrorHook): void;
 }

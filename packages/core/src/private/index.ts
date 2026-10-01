@@ -4,11 +4,16 @@ export type { default as Mode } from "#Mode";
 export type { default as Module } from "#Module";
 export type {
   BuildHook,
+  ErrorHook,
   HandleHook,
   InitHook,
   RouteHook,
   ServeHook, default as Setup,
 } from "#module/Setup";
+export type {
+  RequestError,
+  RequestErrorPhase,
+} from "#module/RequestError";
 export type { default as RequestContentType } from "#request/ContentType";
 export type { default as RequestBag } from "#request/RequestBag";
 export type { default as RequestBody } from "#request/RequestBody";
@@ -34,4 +39,3 @@ const core = {
 };
 
 export default core;
-

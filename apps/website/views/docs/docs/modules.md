@@ -62,8 +62,8 @@ export default config({
 
 ## Lifecycle hooks
 
-The `setup` function receives a `Setup` object that exposes five hooks. Each
-hook registers a callback that Primate calls at the corresponding point in
+The `setup` function receives a `Setup` object that exposes lifecycle hooks.
+Each hook registers a callback that Primate calls at the corresponding point in
 the application lifecycle.
 
 | Hook | When it runs | Typical use |
@@ -72,6 +72,7 @@ the application lifecycle.
 | [`onBuild`](#onbuild) | During the build step | register esbuild plugins, precompute assets |
 | [`onServe`](#onserve) | When the HTTP server starts | capture server properties like `secure` |
 | [`onLog`](#onlog) | On every log call | capture or forward log entries — send to an external service, write to a file |
+| [`onError`](#onerror) | On an unexpected request failure | record incidents and attach correlation IDs |
 | [`onHandle`](#onhandle) | On every incoming request | middleware — auth, headers, request context |
 | [`onRoute`](#onroute) | After routing, before the handler | per-route pre/post processing |
 
@@ -160,6 +161,44 @@ The callback is synchronous and receives a `LogEntry` object.
 `onLog` fires for **every** log entry, even those below the application's
 configured log level. If you are writing to a noisy sink, filter by `level`
 inside the callback.
+!!!
+
+### `onError`
+
+Called when an unexpected failure would produce a 500 response. The hook is
+awaited before Primate invokes the error route and receives the original thrown
+value, the request facade, the matched route template when known, and the
+request-processing phase.
+
+```ts
+setup({ onError }) {
+  onError(async ({ cause, phase, request, route }) => {
+    const incident = await report({ cause, phase, route });
+    request.set("incident", incident.id);
+  });
+}
+```
+
+| Property | Type | Description |
+| -------- | ---- | ----------- |
+| `cause` | `unknown` | original thrown value |
+| `request` | `RequestFacade` | request associated with the failure |
+| `route` | `string \| undefined` | matched route template, never a concrete pathname |
+| `phase` | `"match" \| "handler" \| "layout" \| "render" \| "error-handler" \| "handle"` | processing phase that failed |
+
+The hook remains inside request context. Values attached with `request.set()`
+are therefore available to the application's `+error` route, which can show an
+opaque incident ID without exposing the cause.
+
+Each error observer runs in registration order. If one observer fails, Primate
+logs that failure and continues with the remaining observers. Observer return
+values cannot change the response, and observer failures are not reported back
+through `onError`.
+
+!!!
+Treat `cause` and the request as sensitive. Do not send exception messages,
+headers, bodies, cookies, query values, or path values to an incident service
+unless your application has explicitly classified them as safe.
 !!!
 
 ### `onHandle`

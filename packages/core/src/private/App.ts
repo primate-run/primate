@@ -8,6 +8,7 @@ import logger from "#logger";
 import type Mode from "#Mode";
 import type { Created, Hooks } from "#module/create";
 import create from "#module/create";
+import type { RequestError } from "#module/RequestError";
 import type ServeApp from "#serve/App";
 import TargetManager from "#target/Manager";
 import dict from "@rcompat/dict";
@@ -30,6 +31,7 @@ export default class App {
     handle: [],
     route: [],
     log: [],
+    error: [],
   };
   #module_names = new Set<string>();
   #kv = new Map<symbol, unknown>();
@@ -84,6 +86,7 @@ export default class App {
     this.#hooks.handle.push(...created.hooks.handle);
     this.#hooks.route.push(...created.hooks.route);
     this.#hooks.log.push(...created.hooks.log);
+    this.#hooks.error.push(...created.hooks.error);
   }
 
   async build_hooks(app: BuildApp) {
@@ -104,6 +107,20 @@ export default class App {
 
   get route_hooks() {
     return [...this.#hooks.route];
+  }
+
+  /** Runs request-error observers without allowing them to affect the response. */
+  async observe_error(error: RequestError) {
+    for (const hook of this.#hooks.error) {
+      try {
+        await hook(error);
+      } catch (failure) {
+        // Logging hooks are application code too and must not escape this guard.
+        try {
+          this.log.error(failure);
+        } catch { }
+      }
+    }
   }
 
   get location() {

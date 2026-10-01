@@ -1,10 +1,19 @@
+import type { RequestErrorPhase } from "#module/RequestError";
 import type RequestFacade from "#request/RequestFacade";
+import { original_cause } from "#request/observed";
 import request_storage from "#request/storage";
 import respond from "#response/respond";
+import type RouteHandler from "#route/Handler";
 import type ServeApp from "#serve/App";
 import http from "@rcompat/http";
 
-const fallback = () => new Response(null, {
+type Options = {
+  phase: RequestErrorPhase;
+  route?: string;
+  error_route?: { handler: RouteHandler; path: string };
+};
+
+export const fallback = () => new Response(null, {
   headers: {
     "Content-Length": String(0),
     "Cache-Control": "no-cache",
@@ -16,20 +25,35 @@ export default async function error(
   app: ServeApp,
   request: RequestFacade,
   cause: unknown,
+  options: Options,
 ) {
-  app.log.error(cause);
-  const error_route = app.error_route(request);
-  if (error_route === undefined) return fallback();
+  return await request_storage().run(request, async () => {
+    await app.observe_error({
+      cause: original_cause(cause),
+      phase: options.phase,
+      request,
+      route: options.route,
+    });
+    app.log.error(cause);
 
-  try {
-    return await request_storage().run(request, async () =>
-      respond(await error_route.handler(request))(
+    try {
+      const error_route = options.error_route ?? app.error_route(request);
+      if (error_route === undefined) return fallback();
+
+      return await respond(await error_route.handler(request))(
         app,
         { route: error_route.path },
         request,
-      ) as Response);
-  } catch (failure) {
-    app.log.error(failure);
-    return fallback();
-  }
+      ) as Response;
+    } catch (failure) {
+      await app.observe_error({
+        cause: original_cause(failure),
+        phase: "error-handler",
+        request,
+        route: options.route,
+      });
+      app.log.error(failure);
+      return fallback();
+    }
+  });
 }

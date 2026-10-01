@@ -28,6 +28,6 @@ export default async function handle(app: ServeApp, request: RequestFacade) {
   try {
     return await run(app.handle_hooks, request);
   } catch (cause) {
-    return error(app, request, cause);
+    return error(app, request, cause, { phase: "handle" });
   }
 }

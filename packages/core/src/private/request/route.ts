@@ -1,6 +1,9 @@
 import E, { Code } from "#errors";
+import type { RequestErrorPhase } from "#module/RequestError";
 import type RequestHook from "#module/RequestHook";
+import handle_error from "#request/error";
 import type RequestFacade from "#request/RequestFacade";
+import RouteFailure from "#request/RouteFailure";
 import response_error from "#response/error";
 import response_json from "#response/json";
 import respond from "#response/respond";
@@ -59,9 +62,21 @@ async function run(hooks: InternalHook[], request: RequestFacade): Promise<Route
 
 export default async function(app: ServeApp, partial_request: RequestFacade) {
   let errorRoute: { handler: RouteHandler; path: string } | undefined;
+  let phase: RequestErrorPhase = "match";
+  let route_path: string | undefined;
+  let request = partial_request;
 
   try {
-    const route = await app.route(partial_request);
+    let route;
+    try {
+      route = await app.route(partial_request);
+    } catch (cause) {
+      if (cause instanceof RouteFailure) {
+        route_path = cause.route;
+        throw cause.cause;
+      }
+      throw cause;
+    }
 
     if (route === undefined) {
       app.log.trace`no route for pathname ${partial_request.url.pathname}`;
@@ -71,51 +86,51 @@ export default async function(app: ServeApp, partial_request: RequestFacade) {
     const { errors, hooks = [], layouts, handler, is_head, path } = route;
 
     errorRoute = errors[0];
+    route_path = path;
 
     const internal_hooks = app.route_hooks.map(wrap_hook);
     const route_hooks = hooks.map(wrap_hook);
     const last: InternalHook = async (req, _next) =>
       result(req, await handler(req));
 
-    const { request, response } = await run(
+    phase = "handler";
+    const route_result = await run(
       [...internal_hooks, ...route_hooks, last],
       route.request);
+    request = route_result.request;
 
-    const full = await respond(response)(app, {
+    phase = "layout";
+    const rendered_layouts = await Promise.all(layouts.map(({ handler, path }) =>
+      Promise.resolve(handler(request)).then(response =>
+        typeof response === "function"
+          ? (app, transfer, request) => response(app, { ...transfer, route: path }, request)
+          : response,
+      )));
+
+    phase = "render";
+    const full = await respond(route_result.response)(app, {
       route: path,
-      layouts: await Promise.all(layouts.map(({ handler, path }) =>
-        Promise.resolve(handler(request)).then(response =>
-          typeof response === "function"
-            ? (app, transfer, request) => response(app, { ...transfer, route: path }, request)
-            : response,
-        ))),
+      layouts: rendered_layouts,
     }, request) as Response;
 
     return is_head
       ? new Response(null, { headers: full.headers, status: full.status })
       : full;
-  } catch (error) {
-    const request = partial_request;
-    if (ParseError.is(error)) {
-      return response_json(error.toJSON(),
+  } catch (failure) {
+    if (ParseError.is(failure)) {
+      return response_json(failure.toJSON(),
         { status: http.Status.BAD_REQUEST })(app, {}, request) as Response;
     }
-    if (CodeError.matches(error, Code.request_content_type_mismatch)) {
+    if (CodeError.matches(failure, Code.request_content_type_mismatch)) {
       return response_json(
-        { error: error.message },
+        { error: failure.message },
         { status: http.Status.UNSUPPORTED_MEDIA_TYPE },
       )(app, {}, request) as Response;
     }
-    app.log.error(error);
-    // the +error.js page itself could fail
-    try {
-      return respond(await errorRoute!.handler(request))(
-        app,
-        { route: errorRoute!.path },
-        request,
-      ) as Response;
-    } catch {
-      return response_error()(app, {}, request) as Response;
-    }
+    return handle_error(app, request, failure, {
+      error_route: errorRoute,
+      phase,
+      route: route_path,
+    });
   }
 };

@@ -22,6 +22,7 @@ import parse from "#request/parse";
 import RequestBag from "#request/RequestBag";
 import { BodyPatch } from "#request/RequestBody";
 import type RequestFacade from "#request/RequestFacade";
+import RouteFailure from "#request/RouteFailure";
 import route from "#request/route";
 import request_storage from "#request/storage";
 import type RouteHandler from "#route/Handler";
@@ -555,73 +556,82 @@ export default class ServeApp extends App {
       return undefined;
     }
 
-    const method = request.method.toLowerCase() as Method;
-    const specials = matched.specials;
-    const errors = (specials.error ?? [])
-      .map(v => ({ handler: router.get(v)[method]?.handler, path: v }))
-      .filter(({ handler }) => Boolean(handler))
-      .toReversed() as { handler: RouteHandler; path: string }[];
-    const layouts = (specials.layout ?? [])
-      .map(v => ({ handler: router.get(v)[method]?.handler, path: v }))
-      .filter(({ handler }) => Boolean(handler))
-      .toReversed() as { handler: RouteHandler; path: string }[];
-    const hooks = (specials.hook ?? [])
-      .toReversed()
-      .flatMap(v => router.getHooks(v));
-    const methods = router.get(matched.path)!;
-    const is_head = method === "head";
-    const actual_method = is_head && is.undefined(methods.head) ? "get" : method;
+    try {
+      const method = request.method.toLowerCase() as Method;
+      const specials = matched.specials;
+      const errors = (specials.error ?? [])
+        .map(v => ({ handler: router.get(v)[method]?.handler, path: v }))
+        .filter(({ handler }) => Boolean(handler))
+        .toReversed() as { handler: RouteHandler; path: string }[];
+      const layouts = (specials.layout ?? [])
+        .map(v => ({ handler: router.get(v)[method]?.handler, path: v }))
+        .filter(({ handler }) => Boolean(handler))
+        .toReversed() as { handler: RouteHandler; path: string }[];
+      const hooks = (specials.hook ?? [])
+        .toReversed()
+        .flatMap(v => router.getHooks(v));
+      const methods = router.get(matched.path)!;
+      const is_head = method === "head";
+      const actual_method = is_head && is.undefined(methods.head)
+        ? "get"
+        : method;
 
-    const route_path = methods[actual_method];
+      const route_path = methods[actual_method];
 
-    if (is.undefined(route_path)) {
-      this.log.trace`${matched.path} has no method ${method}`;
-      return undefined;
-    }
-    const handler = route_path.handler;
-
-    const { contentType, body, path, query } = route_path.options;
-
-    if (contentType !== undefined) {
-      const raw = request.headers.try("content-type") ?? "";
-      const actual = raw.split(";")[0].trim().toLowerCase();
-      if (actual !== contentType) {
-        throw E.request_content_type_mismatch(contentType, actual);
+      if (is.undefined(route_path)) {
+        this.log.trace`${matched.path} has no method ${method}`;
+        return undefined;
       }
-    }
+      const handler = route_path.handler;
 
-    const params = is.defined(path)
-      ? await path.parse(matched.params) as PartialDict<string>
-      : matched.params as PartialDict<string>;
-    const query_params = is.defined(query)
-      ? await query.parse(query_input(
-        request.url,
-        Object.keys(query.properties),
-      )) as PartialDict<string>
-      : undefined;
+      const { contentType, body, path, query } = route_path.options;
 
-    const refined = Object.assign(Object.create(request), {
-      path: new RequestBag(params,
-        "path",
-        {
-          normalize: k => k.toLowerCase(),
-          raw: request.url.pathname,
-        },
-      ),
-      ...(is.defined(query_params)
-        ? {
-          query: new RequestBag(query_params, "query", {
-            normalize: k => k.toLowerCase(),
-            raw: request.url.search,
-          }),
+      if (contentType !== undefined) {
+        const raw = request.headers.try("content-type") ?? "";
+        const actual = raw.split(";")[0].trim().toLowerCase();
+        if (actual !== contentType) {
+          throw E.request_content_type_mismatch(contentType, actual);
         }
-        : {}),
-      ...(body !== undefined && contentType !== undefined
-        ? { body: request.body[BodyPatch]({ contentType, schema: body }) }
-        : {}),
-    });
+      }
 
-    return { errors, hooks, layouts, handler, request: refined, is_head, path: matched.path };
+      const params = is.defined(path)
+        ? await path.parse(matched.params) as PartialDict<string>
+        : matched.params as PartialDict<string>;
+      const query_params = is.defined(query)
+        ? await query.parse(query_input(
+          request.url,
+          Object.keys(query.properties),
+        )) as PartialDict<string>
+        : undefined;
+
+      const refined = Object.assign(Object.create(request), {
+        path: new RequestBag(params,
+          "path",
+          {
+            normalize: k => k.toLowerCase(),
+            raw: request.url.pathname,
+          },
+        ),
+        ...(is.defined(query_params)
+          ? {
+            query: new RequestBag(query_params, "query", {
+              normalize: k => k.toLowerCase(),
+              raw: request.url.search,
+            }),
+          }
+          : {}),
+        ...(body !== undefined && contentType !== undefined
+          ? { body: request.body[BodyPatch]({ contentType, schema: body }) }
+          : {}),
+      });
+
+      return {
+        errors, hooks, layouts, handler, request: refined, is_head,
+        path: matched.path,
+      };
+    } catch (cause) {
+      throw new RouteFailure(cause, matched.path);
+    }
   }
 
   error_route(request: RequestFacade) {

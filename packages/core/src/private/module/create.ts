@@ -1,6 +1,7 @@
 import type Module from "#Module";
 import type {
   BuildHook,
+  ErrorHook,
   HandleHook,
   InitHook,
   LogHook,
@@ -15,6 +16,7 @@ type Hooks = {
   handle: HandleHook[];
   route: RouteHook[];
   log: LogHook[];
+  error: ErrorHook[];
 };
 
 type Created = {
@@ -32,6 +34,7 @@ export default function create({ name, setup }: Module): Created {
     handle: [],
     route: [],
     log: [],
+    error: [],
   };
 
   setup({
@@ -57,6 +60,10 @@ export default function create({ name, setup }: Module): Created {
 
     onLog(hook) {
       hooks.log.push(hook);
+    },
+
+    onError(hook) {
+      hooks.error.push(hook);
     },
   });
 

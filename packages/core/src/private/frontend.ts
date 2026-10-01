@@ -14,6 +14,7 @@ import location from "#location";
 import type Mode from "#Mode";
 import type Module from "#Module";
 import type RequestFacade from "#request/RequestFacade";
+import { observed } from "#request/observed";
 import type ResponseFunction from "#response/ResponseFunction";
 import type ServeApp from "#serve/App";
 import hash from "@rcompat/crypto/hash";
@@ -252,7 +253,10 @@ export default function frontend_module<
 
           return app.view({ body, head, headers, partial, ...options, group });
         } catch (error) {
-          throw E.view_error(`${location.views}/${view}`, error as Error);
+          throw observed(
+            E.view_error(`${location.views}/${view}`, error as Error),
+            error,
+          );
         }
       };
     };
