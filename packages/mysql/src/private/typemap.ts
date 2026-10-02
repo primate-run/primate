@@ -25,12 +25,26 @@ function number<C extends keyof ColumnTypes>(column: C): {
   };
 }
 
+function bytes_to_hex(bytes: Uint8Array): string {
+  let hex = "";
+  for (const byte of bytes) hex += byte.toString(16).padStart(2, "0");
+  return hex;
+}
+
+function hex_to_bytes(hex: string): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let index = 0; index < bytes.length; index++) {
+    bytes[index] = Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16);
+  }
+  return bytes;
+}
+
 function uuid_to_bin(uuid: string): Uint8Array<ArrayBuffer> {
-  return (Uint8Array as any).fromHex(uuid.replace(/-/g, ""));
+  return hex_to_bytes(uuid.replaceAll("-", ""));
 }
 
 function bin_to_uuid(buf: Uint8Array): string {
-  const hex = (buf as any).toHex();
+  const hex = bytes_to_hex(buf);
   const a = hex.slice(0, 8);
   const b = hex.slice(8, 12);
   const c = hex.slice(12, 16);

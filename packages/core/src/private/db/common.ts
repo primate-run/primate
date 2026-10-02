@@ -11,6 +11,12 @@ const BIGINT_STRING_TYPES = [...UNSIGNED_BIGINT_TYPES, ...SIGNED_BIGINT_TYPES];
 const INT_TYPES = ["u8", "u16", "u32", "i8", "i16", "i32"];
 const UUID_TYPES = ["uuid", "uuid_v4", "uuid_v7"] as DataKey[];
 
+function bytes_to_hex(bytes: Uint8Array) {
+  let hex = "";
+  for (const byte of bytes) hex += byte.toString(16).padStart(2, "0");
+  return hex;
+}
+
 function uuid_v7() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
 
@@ -25,7 +31,7 @@ function uuid_v7() {
   bytes[6] = (bytes[6] & 0x0f) | 0x70; // version 7
   bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant
 
-  const hex = (bytes as any).toHex();
+  const hex = bytes_to_hex(bytes);
 
   return (
     hex.slice(0, 8) + "-" +
@@ -66,7 +72,8 @@ const BASE = {
   },
 
   expand(as: As, fields: string[] | undefined, relations: With) {
-    const fks = Object.values(relations).flatMap(r => r.reverse ? [r.fk] : []);
+    const fks = Object.values(relations)
+      .flatMap(r => r.reverse === true ? [r.fk] : []);
     return BASE.fields(fields, as.pk, ...fks);
   },
 
