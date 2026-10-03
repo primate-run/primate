@@ -5,6 +5,7 @@ import { get as get_request, set as set_request } from "#request/store";
 import client from "@primate/core/client";
 import ReactHead from "@primate/react/Head";
 import { createElement } from "react";
+import { flushSync } from "react-dom";
 import RootView from "react:root";
 
 const { body } = globalThis.window.document;
@@ -26,7 +27,9 @@ export default class ReactApp {
         client.boot<Payload>(
           "react",
           (_data, update) => {
-            Root.render(createElement(RootView, root.toProps(_data)));
+            flushSync(() => {
+              Root.render(createElement(RootView, root.toProps(_data)));
+            });
             update?.();
           },
           (url, query) => set_request({ ...get_request(), query, url }),

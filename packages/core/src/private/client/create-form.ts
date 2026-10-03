@@ -1,5 +1,6 @@
 import extract_issues from "#client/extract-issues";
-import root from "#client/root";
+import navigate from "#client/navigate";
+import navigation_end from "#client/navigation-event";
 import storage from "#client/storage";
 import submit from "#client/submit";
 import transport from "#client/transport";
@@ -216,7 +217,7 @@ function form_data_body(form_data: FormData): FormData | URLSearchParams {
   return new URLSearchParams(form_data as unknown as Record<string, string>);
 }
 
-async function redirect(response: Response) {
+async function redirect(response: Response, operation: number) {
   if (!response.redirected) return false;
 
   if (!transport.is_json(response)) {
@@ -227,7 +228,10 @@ async function redirect(response: Response) {
   const { location, document } = globalThis;
   const scrollTop = document.scrollingElement?.scrollTop ?? 0;
 
-  root.update(await response.json());
+  if (!await navigate.update(
+    await response.json(),
+    () => navigate.active(operation),
+  )) return true;
 
   storage.new({
     hash: location.hash,
@@ -237,6 +241,7 @@ async function redirect(response: Response) {
 
   const url = new URL(response.url);
   storage.push({}, url.pathname + url.search);
+  navigation_end("form");
 
   return true;
 }
@@ -325,6 +330,7 @@ function createForm<Result = unknown, Values = unknown>(
       : new FormData(form_element, submitter);
 
     setSubmitting(true);
+    const operation = is.defined(init.action) ? navigate.begin() : undefined;
 
     try {
       const response = await (is.defined(init.action)
@@ -339,7 +345,9 @@ function createForm<Result = unknown, Values = unknown>(
         : submit(url, form_data_body(form_data), method)
       );
 
-      if (await redirect(response)) return;
+      if (is.defined(operation) && !navigate.active(operation)) return;
+      if (!is.defined(operation) && response.redirected) return;
+      if (is.defined(operation) && await redirect(response, operation)) return;
 
       if (response.ok) {
         // on success: clear errors, let the app decide what to do next

@@ -1,0 +1,178 @@
+import assets from "#client/assets";
+import type Data from "#client/Data";
+import navigate from "#client/navigate";
+import { onNavigation } from "#client/navigation-event";
+import root from "#client/root";
+import submit from "#client/submit";
+import transport from "#client/transport";
+import test from "@rcompat/test";
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>(done => resolve = done);
+  return { promise, resolve };
+}
+
+const data = {
+  assets: [],
+  csr: true,
+  frontend: "test",
+  mode: "production",
+  partition: "next",
+  request: {
+    context: {},
+    cookies: {},
+    headers: {},
+    path: {},
+    query: {},
+    url: new URL("https://primate.run/next"),
+  },
+  ssr: false,
+  view: "Next",
+} as Data;
+
+test.case("superseded form stops after deferred disposal", async assert => {
+  const dispose_entered = deferred();
+  const dispose_release = deferred();
+  const target = new EventTarget();
+  const events: unknown[] = [];
+  let activated = 0;
+  let discarded = 0;
+  let mounted = 0;
+  const originals = {
+    activate: assets.activate,
+    addEventListener: Object.getOwnPropertyDescriptor(
+      globalThis, "addEventListener"),
+    discard: assets.discard,
+    dispatchEvent: Object.getOwnPropertyDescriptor(globalThis, "dispatchEvent"),
+    dispose: root.dispose,
+    location: Object.getOwnPropertyDescriptor(globalThis, "location"),
+    mount: root.mount,
+    prepare: assets.prepare,
+    refetch: transport.refetch,
+    removeEventListener: Object.getOwnPropertyDescriptor(
+      globalThis, "removeEventListener"),
+    same: root.same,
+  };
+
+  Object.assign(assets, {
+    activate: () => activated++,
+    discard: () => discarded++,
+    prepare: async () => ({} as never),
+  });
+  Object.assign(root, {
+    async dispose() {
+      dispose_entered.resolve();
+      await dispose_release.promise;
+    },
+    mount: async () => { mounted++; },
+    same: () => false,
+  });
+  transport.refetch = async () => ({
+    redirected: false,
+    requested: new URL("https://primate.run/next"),
+    response: Response.json(data, {
+      headers: { "Primate-Response": "view" },
+    }),
+  });
+  Object.defineProperties(globalThis, {
+    addEventListener: {
+      configurable: true,
+      value: target.addEventListener.bind(target),
+    },
+    dispatchEvent: {
+      configurable: true,
+      value: target.dispatchEvent.bind(target),
+    },
+    location: {
+      configurable: true,
+      value: new URL("https://primate.run/current"),
+    },
+    removeEventListener: {
+      configurable: true,
+      value: target.removeEventListener.bind(target),
+    },
+  });
+
+  const unsubscribe = onNavigation(event => events.push(event));
+  try {
+    const response = submit("/next", undefined, "POST");
+    await dispose_entered.promise;
+    navigate.begin();
+    dispose_release.resolve();
+    await response;
+
+    assert(activated).equals(0);
+    assert(discarded).equals(1);
+    assert(mounted).equals(0);
+    assert(events).equals([]);
+  } finally {
+    unsubscribe();
+    Object.assign(assets, {
+      activate: originals.activate,
+      discard: originals.discard,
+      prepare: originals.prepare,
+    });
+    Object.assign(root, {
+      dispose: originals.dispose,
+      mount: originals.mount,
+      same: originals.same,
+    });
+    transport.refetch = originals.refetch;
+    for (const name of [
+      "addEventListener",
+      "dispatchEvent",
+      "location",
+      "removeEventListener",
+    ] as const) {
+      const descriptor = originals[name];
+      if (descriptor === undefined) Reflect.deleteProperty(globalThis, name);
+      else Object.defineProperty(globalThis, name, descriptor);
+    }
+  }
+});
+
+test.case("superseded update does not complete after mount", async assert => {
+  const mount_entered = deferred();
+  const mount_release = deferred();
+  const originals = {
+    activate: assets.activate,
+    dispose: root.dispose,
+    mount: root.mount,
+    prepare: assets.prepare,
+    same: root.same,
+  };
+
+  Object.assign(assets, {
+    activate: () => undefined,
+    prepare: async () => ({} as never),
+  });
+  Object.assign(root, {
+    dispose: async () => undefined,
+    async mount() {
+      mount_entered.resolve();
+      await mount_release.promise;
+    },
+    same: () => false,
+  });
+
+  try {
+    const operation = navigate.begin();
+    const updating = navigate.update(data, () => navigate.active(operation));
+    await mount_entered.promise;
+    navigate.begin();
+    mount_release.resolve();
+
+    assert(await updating).false();
+  } finally {
+    Object.assign(assets, {
+      activate: originals.activate,
+      prepare: originals.prepare,
+    });
+    Object.assign(root, {
+      dispose: originals.dispose,
+      mount: originals.mount,
+      same: originals.same,
+    });
+  }
+});

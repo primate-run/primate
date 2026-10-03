@@ -8,6 +8,21 @@ import test from "@rcompat/test";
 const ssr = env.try("SSR") !== "0";
 const csr = env.try("CSR") !== "0";
 
+type NavigationDetail = { source: string; url: string };
+
+function navigation_detail(event: unknown): NavigationDetail {
+  if (typeof event !== "object" || event === null || !("detail" in event)) {
+    throw new Error("Invalid navigation completion event");
+  }
+  const { detail } = event;
+  if (typeof detail !== "object" || detail === null
+    || !("source" in detail) || typeof detail.source !== "string"
+    || !("url" in detail) || typeof detail.url !== "string") {
+    throw new Error("Invalid navigation completion detail");
+  }
+  return { source: detail.source, url: detail.url };
+}
+
 function frontend(dirname: string) {
   const browser = setup(dirname);
   type Tab = Awaited<ReturnType<typeof browser.open>>;
@@ -316,6 +331,15 @@ function frontend(dirname: string) {
     await using tab = await browser.open();
     await tab.goto("/bundle-public");
     const document = tab.window.document;
+    let detail: { dom: string; source: string; url: string } | undefined;
+    tab.window.addEventListener("primate:navigation-end", event => {
+      const dom = tab.get("#bundle-marker").text();
+      if (dom === undefined) throw new Error("Bundle marker missing");
+      detail = {
+        ...navigation_detail(event),
+        dom,
+      };
+    });
     const form = document.createElement("form");
     form.action = "/bundle-public/switch";
     form.method = "post";
@@ -328,6 +352,9 @@ function frontend(dirname: string) {
       tab.get("#bundle-marker").text() === "PROTECTED_ONLY_JS_MARKER");
     assert(tab.window.document === document).true();
     assert(tab.pathname()).equals("/bundle-protected");
+    assert(detail?.source).equals("form");
+    assert(detail?.url).equals(tab.window.location.href);
+    assert(detail?.dom).equals("PROTECTED_ONLY_JS_MARKER");
   });
 
   test.case("failed partition assets preserve the active app", async assert => {
@@ -336,6 +363,8 @@ function frontend(dirname: string) {
     await tab.goto("/bundle-public");
     const document = tab.window.document;
     let protected_requests = 0;
+    let completions = 0;
+    tab.window.addEventListener("primate:navigation-end", () => completions++);
     intercept_stylesheets(tab, link => {
       if (link.href.includes("/bundle-protected/app/")) {
         protected_requests++;
@@ -351,6 +380,7 @@ function frontend(dirname: string) {
     assert(tab.window.document === document).true();
     assert(tab.pathname()).equals("/bundle-public");
     assert(tab.get("#bundle-marker").text()).equals("PUBLIC_ONLY_JS_MARKER");
+    assert(completions).equals(0);
     const color = tab.window.getComputedStyle(tab.get("#bundle-page").get()).color;
     assert(["#010203", "rgb(1, 2, 3)"].includes(color)).true();
   });
@@ -471,6 +501,11 @@ function frontend(dirname: string) {
     await back.goto("/bundle-public");
     await back.click("#bundle-cross");
     await back.waitfor(() => back.pathname() === "/bundle-protected");
+    let completions = 0;
+    back.window.addEventListener(
+      "primate:navigation-end",
+      () => completions++,
+    );
     let back_requested = false;
     let release_back!: () => void;
     intercept_stylesheets(back, link => {
@@ -497,6 +532,7 @@ function frontend(dirname: string) {
     release_back();
     await stale_back;
     assert(back.pathname()).equals("/bundle-public/next");
+    assert(completions).equals(1);
     await back.back();
     await back.waitfor(() => back.pathname() === "/bundle-public");
     assert(back.get("#bundle-marker").text()).equals("PUBLIC_ONLY_JS_MARKER");
@@ -740,6 +776,60 @@ function frontend(dirname: string) {
     });
     form.dispatchEvent(event);
     assert(event.defaultPrevented).false();
+  });
+
+  test.case("navigation completion observes the new URL and DOM", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathname");
+    const events: { dom: string; source: string; url: string }[] = [];
+    tab.window.addEventListener("primate:navigation-end", event => {
+      const { source, url } = navigation_detail(event);
+      const dom = tab.get("#pathname").text();
+      if (dom === undefined) throw new Error("Pathname marker missing");
+      events.push({
+        dom,
+        source,
+        url,
+      });
+    });
+
+    await tab.click("#next");
+    await tab.waitfor(() => events.length === 1);
+    await tab.back();
+    await tab.waitfor(() => events.length === 2);
+    await tab.forward();
+    await tab.waitfor(() => events.length === 3);
+    await tab.back();
+    await tab.waitfor(() => events.length === 4);
+    await tab.click("#public-refresh");
+    await tab.waitfor(() => events.length === 5);
+
+    assert(events.map(event => event.source)).equals([
+      "navigate",
+      "history",
+      "history",
+      "history",
+      "refresh",
+    ]);
+    assert(events.map(event => new URL(event.url).pathname)).equals([
+      "/pathnamed",
+      "/pathname",
+      "/pathnamed",
+      "/pathname",
+      "/pathname",
+    ]);
+    assert(events.map(event => event.dom)).equals([
+      "/pathnamed",
+      "/pathname",
+      "/pathnamed",
+      "/pathname",
+      "/pathname",
+    ]);
+    await tab.click("#shallow-navigate");
+    await tab.waitfor(() => tab.window.location.search === "?filter=a");
+    assert(events.length).equals(5);
   });
 
   test.case("client leaves special links to the browser", async assert => {
@@ -1221,12 +1311,22 @@ function frontend(dirname: string) {
     test.case("route client action form redirect navigates to new page", async assert => {
       await using tab = await browser.open();
       await tab.goto("/route-client/action-redirect");
+      let destination = "";
+      let source = "";
+      tab.window.addEventListener("primate:navigation-end", event => {
+        source = navigation_detail(event).source;
+        const heading = tab.get("h1").text();
+        if (heading === undefined) throw new Error("Heading missing");
+        destination = heading;
+      });
       await tab.click("#send");
       await tab.waitfor(() =>
         tab.pathname() === "/redirected" && tab.get("h1").text() === "Redirected",
       );
       assert(tab.pathname()).equals("/redirected");
       assert(tab.get("h1").text()).equals("Redirected");
+      assert(source).equals("form");
+      assert(destination).equals("Redirected");
     });
   }
 

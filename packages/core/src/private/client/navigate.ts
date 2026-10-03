@@ -1,5 +1,6 @@
 import assets from "#client/assets";
 import type Data from "#client/Data";
+import navigation_end from "#client/navigation-event";
 import root from "#client/root";
 import storage from "#client/storage";
 import transport from "#client/transport";
@@ -68,11 +69,13 @@ type NavigationResult = "completed" | "failed" | "superseded" | "unloading";
 
 let current = 0;
 const supersede = () => ++current;
+const active = (operation: number) => operation === current;
 
 async function update(data: Data, valid: () => boolean = () => true) {
+  if (!valid()) return false;
   if (root.same(data)) {
     root.update(data);
-    return true;
+    return valid();
   }
 
   const prepared = await assets.prepare(data);
@@ -81,10 +84,14 @@ async function update(data: Data, valid: () => boolean = () => true) {
     return false;
   }
   await root.dispose();
+  if (!valid()) {
+    assets.discard(prepared);
+    return false;
+  }
   assets.activate(prepared);
   storage.partition(data.partition);
   await root.mount(data);
-  return true;
+  return valid();
 }
 
 async function goto(
@@ -110,7 +117,8 @@ async function goto(
       if (!response.ok) return "failed";
       const data = await response.json();
       if (operation !== current) return "superseded";
-      if (!await update(data, () => operation === current)) return "superseded";
+      if (!await update(data, () => operation === current)
+        || operation !== current) return "superseded";
       if (state) {
         storage.new({ hash: location.hash, pathname: location.pathname, scrollTop });
         storage.push({}, requested.pathname + requested.search + requested.hash);
@@ -139,7 +147,7 @@ async function refresh() {
   const operation = supersede();
   const { hash, pathname, search } = globalThis.location;
   const result = await goto({ hash, pathname, search }, false, () => {
-    globalThis.dispatchEvent(new Event("updated"));
+    navigation_end("refresh");
   }, operation, true);
   return result === "completed";
 }
@@ -188,7 +196,7 @@ async function go(
     const completed = await goto(url, true, destination => {
       destination_hash = destination.hash;
       scroll_hash(destination.hash);
-      globalThis.dispatchEvent(new Event("updated"));
+      navigation_end("navigate");
     }, operation);
     if (completed !== "completed") return;
   }
@@ -214,6 +222,8 @@ const shallow = (location: Location) => {
 };
 
 const navigate = {
+  active,
+  begin: supersede,
   go,
   goto,
   refresh,

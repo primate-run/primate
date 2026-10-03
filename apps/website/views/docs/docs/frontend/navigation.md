@@ -69,10 +69,10 @@ const refreshed = await client.refresh();
 ```
 
 The promise resolves to `true` after Primate applies the fresh route data and
-dispatches the `updated` event. It resolves to `false` if the request fails, is
-superseded by another navigation, redirects to another URL, or does not return
-a successful Primate route response. In those cases, the current view, URL, and
-history remain unchanged.
+dispatches the navigation completion event. It resolves to `false` if the
+request fails, is superseded by another navigation, redirects to another URL,
+or does not return a successful Primate route response. In those cases, the
+current view, URL, and history remain unchanged.
 
 `refresh` is distinct from navigating to the current URL. A same-URL
 `client.navigate()` call keeps its existing no-op behavior.
@@ -111,6 +111,33 @@ Frontend page responses are rendered even when they use an error status such as
 400 or 422, allowing a route to display validation errors without a full-page
 load. JSON API responses are not treated as frontend pages; use `fetch` when an
 application needs to consume an API payload directly.
+
+## Navigation completion
+
+Use `client.onNavigation` when application-wide browser behavior must run after
+Primate has mounted or updated a destination view. At that point the listener
+observes both the destination URL and its DOM:
+
+```ts
+import client from "primate/client";
+
+const unsubscribe = client.onNavigation(({ source, url }) => {
+  analytics.page(url, { source });
+});
+
+// Stop listening when the owning integration is disposed.
+unsubscribe();
+```
+
+`source` is `"navigate"` for enhanced links and `client.navigate()`, `"form"`
+for enhanced form navigation, `"history"` for Back and Forward, or `"refresh"`
+for `client.refresh()`. A successful navigation invokes listeners exactly once.
+Failed, superseded, and full-document navigation does not invoke them.
+
+Hash-only and shallow navigation do not invoke listeners because they do not
+mount or update a destination view. Back and Forward between shallow states
+likewise do not invoke them. Prefer your frontend's component lifecycle hooks
+for behavior local to one component.
 
 ## Query strings and hashes
 

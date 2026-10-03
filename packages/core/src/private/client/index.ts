@@ -15,6 +15,12 @@ import createForm, { form_field_value } from "#client/create-form";
 import type Data from "#client/Data";
 import navigate from "#client/navigate";
 import type { NavigateOptions } from "#client/navigate";
+import type {
+  NavigationEventDetail,
+  NavigationListener,
+  NavigationSource,
+} from "#client/navigation-event";
+import { onNavigation } from "#client/navigation-event";
 import type Publish from "#client/Publish";
 import type Render from "#client/Render";
 import submit from "#client/submit";
@@ -28,6 +34,7 @@ import type ViewResponse from "#client/ViewResponse";
 const client = {
   boot,
   navigate: navigate.go,
+  onNavigation,
   refresh: navigate.refresh,
   submit,
   createForm,
@@ -52,5 +59,9 @@ export type {
   ValidateInit,
   ValidateUpdater,
   ValidationError,
-  NavigateOptions, ViewResponse,
+  NavigateOptions,
+  NavigationEventDetail,
+  NavigationListener,
+  NavigationSource,
+  ViewResponse,
 };

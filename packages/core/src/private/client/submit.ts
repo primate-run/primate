@@ -1,4 +1,5 @@
 import navigate from "#client/navigate";
+import navigation_end from "#client/navigation-event";
 import storage from "#client/storage";
 import transport from "#client/transport";
 import http from "@rcompat/http";
@@ -13,10 +14,12 @@ async function submit(
   body: BodyInit | undefined,
   method: string,
 ): Promise<Response> {
+  const operation = navigate.begin();
   const { redirected, requested, response } = await transport.refetch(
     target,
     { body, headers, method },
   );
+  if (!navigate.active(operation)) return response;
 
   if (redirected) {
     if (!response.ok || !transport.is_page(response)) {
@@ -29,7 +32,10 @@ async function submit(
     const { location, document } = globalThis;
     const scrollTop = document.scrollingElement?.scrollTop ?? 0;
 
-    if (!await navigate.update(await response.json())) return response;
+    if (!await navigate.update(
+      await response.json(),
+      () => navigate.active(operation),
+    ) || !navigate.active(operation)) return response;
 
     storage.new({
       hash: location.hash,
@@ -39,11 +45,15 @@ async function submit(
 
     storage.push({}, requested.pathname + requested.search + requested.hash);
     navigate.scroll_hash(requested.hash);
+    navigation_end("form");
     return response;
   }
 
   if (transport.is_page(response)) {
-    if (await navigate.update(await response.json())) {
+    if (await navigate.update(
+      await response.json(),
+      () => navigate.active(operation),
+    ) && navigate.active(operation)) {
       const destination = requested.pathname + requested.search;
       if (method.toUpperCase() === "GET") {
         const { location, document } = globalThis;
@@ -56,6 +66,7 @@ async function submit(
       } else {
         storage.replace({}, destination);
       }
+      navigation_end("form");
     }
     return response;
   }

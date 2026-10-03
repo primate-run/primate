@@ -2,6 +2,7 @@ import Icons from "@/components/Icons";
 import Icon from "@/components/Icon";
 import theme from "@/config/theme";
 import { Head } from "@primate/marko/tags";
+import client from "primate/client";
 
 export interface Input {
   title: string;
@@ -16,11 +17,12 @@ static function part(link: string) {
 <let/currentPart="">
 
 <lifecycle<{
-  onUpdated?: () => void;
+  refreshDom?: () => void;
+  unsubscribe?: () => void;
   domController?: AbortController;
 }>
   onMount() {
-    this.onUpdated = () => {
+    this.refreshDom = () => {
       this.domController?.abort();
       this.domController = new AbortController();
 
@@ -96,16 +98,13 @@ static function part(link: string) {
       });
     };
 
-    this.onUpdated();
+    this.refreshDom();
 
-    window.addEventListener("updated", this.onUpdated);
+    this.unsubscribe = client.onNavigation(this.refreshDom);
   }
 
   onDestroy() {
-    if (this.onUpdated) {
-      window.removeEventListener("updated", this.onUpdated);
-    }
-
+    this.unsubscribe?.();
     this.domController?.abort();
   }
 >

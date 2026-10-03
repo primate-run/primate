@@ -146,7 +146,7 @@ test.case("missing hash completes routed navigation", async assert => {
   await tab.goto("/");
   const window = tab.window;
   let updates = 0;
-  window.addEventListener("updated", () => updates++);
+  window.addEventListener("primate:navigation-end", () => updates++);
 
   await tab.click("#route-missing-hash");
   await tab.waitfor(() => updates === 1);
