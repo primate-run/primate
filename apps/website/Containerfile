@@ -12,7 +12,7 @@ RUN mkdir -p node_modules/apekit && wget -qO- $(wget -qO- https://registry.npmjs
     | jq -r '.dist.tarball') | tar -xz -C node_modules/apekit --strip-components=1
 
 RUN bun install
-RUN bun add @rcompat/assert @rcompat/cli @rcompat/crypto @rcompat/dict @rcompat/env @rcompat/error @rcompat/fn @rcompat/fs @rcompat/html @rcompat/http @rcompat/io @rcompat/is @rcompat/kv @rcompat/runtime @rcompat/string @rcompat/symbol @rcompat/type @marko/compiler marko marked shiki esbuild
+RUN bun add @rcompat/assert @rcompat/cli @rcompat/crypto @rcompat/dict @rcompat/env @rcompat/error @rcompat/fn @rcompat/fs @rcompat/html @rcompat/http @rcompat/io @rcompat/is @rcompat/kv @rcompat/runtime @rcompat/source-map @rcompat/string @rcompat/symbol @rcompat/type @marko/compiler marko marked shiki esbuild
 RUN cd packages/pema && rm -rf lib && /usr/local/bin/tsc --noCheck
 RUN cd packages/core && rm -rf lib && /usr/local/bin/tsc --noCheck && cp -a src/private/defaults lib/private
 RUN cd packages/html && rm -rf lib && /usr/local/bin/tsc --noCheck

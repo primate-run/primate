@@ -1,8 +1,8 @@
 import { error_stack, map_stack } from "#request/frames";
 import test from "@rcompat/test";
-import { TraceMap } from "@jridgewell/trace-mapping";
+import SourceMap from "@rcompat/source-map";
 
-const map = new TraceMap({
+const map = new SourceMap({
   version: 3,
   sources: ["../routes/index.ts"],
   names: ["fail"],
@@ -30,6 +30,19 @@ for (const [runtime, frame] of [
     }]);
   });
 }
+
+test.case("uses mapped function names", assert => {
+  const stack = [
+    "Error: private",
+    "    at generated (/project/build/server.js:1:10)",
+  ].join("\n");
+  assert(map_stack(stack, options)).equals([{
+    file: "routes/index.ts",
+    line: 1,
+    column: 17,
+    function: "fail",
+  }]);
+});
 
 test.case("retains only project-relative original frames", assert => {
   const stack = [

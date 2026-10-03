@@ -1,10 +1,6 @@
 import fs from "@rcompat/fs";
 import is from "@rcompat/is";
-import {
-  originalPositionFor,
-  TraceMap,
-  type TraceMap as SourceMap,
-} from "@jridgewell/trace-mapping";
+import SourceMap from "@rcompat/source-map";
 
 export type RequestErrorFrame = {
   readonly file: string;
@@ -81,11 +77,8 @@ export function map_stack(
     }
 
     if (parsed.file === generated && options.map !== undefined) {
-      const mapped = originalPositionFor(options.map, {
-        line: parsed.line,
-        column: parsed.column - 1,
-      });
-      if (mapped.source === null) return [];
+      const mapped = options.map.original(parsed.line, parsed.column);
+      if (mapped === undefined) return [];
       const file = mapped.source.startsWith("primate-app:")
         ? mapped.source.slice("primate-app:".length)
         : relative(
@@ -96,8 +89,8 @@ export function map_stack(
       return [{
         file,
         line: mapped.line,
-        column: mapped.column + 1,
-        ...mapped.name !== null
+        column: mapped.column,
+        ...mapped.name !== undefined
           ? { function: mapped.name }
           : parsed.function === undefined
             ? {}
@@ -111,7 +104,7 @@ export function map_stack(
 }
 
 export async function load_map(path: string) {
-  return new TraceMap(await fs.ref(path).text());
+  return new SourceMap(await fs.ref(path).text());
 }
 
 export function error_stack(cause: unknown) {
