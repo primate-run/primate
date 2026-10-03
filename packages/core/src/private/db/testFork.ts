@@ -1,6 +1,7 @@
 import type DB from "#db/DB";
 import type { ForkOptions } from "#db/DB";
 import test from "@rcompat/test";
+import is from "@rcompat/is";
 
 /** Shared ownership contract for independently closable database instances. */
 export default <D extends DB>(db: D & { fork(options?: ForkOptions): D }) => {
@@ -14,11 +15,11 @@ export default <D extends DB>(db: D & { fork(options?: ForkOptions): D }) => {
       await fork.schema.create(table, { name: "id", generate: false }, {
         id: "string",
       });
-      assert(await db.schema.introspect(table, "id") === null).false();
+      assert(is.null(await db.schema.introspect(table, "id"))).false();
 
       await fork.close();
       closed = true;
-      assert(await db.schema.introspect(table, "id") === null).false();
+      assert(is.null(await db.schema.introspect(table, "id"))).false();
     } finally {
       await db.schema.delete(table);
       if (!closed) await fork.close();

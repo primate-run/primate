@@ -6,6 +6,7 @@ import to_response from "@primate/ruby/to-response";
 import wasi from "@primate/ruby/wasi";
 import type { RbValue, RubyVM } from "@ruby/wasm-wasi/dist/vm";
 import type { WASI } from "wasi";
+import is from "@rcompat/is";
 
 type VMBundle = { vm: RubyVM; wasi: WASI; instance: WebAssembly.Instance };
 type RouteEntry = {
@@ -20,7 +21,7 @@ let _runner: RbValue | null = null;
 const installed = new Set<string>();
 
 async function get_vm(root: string): Promise<VMBundle> {
-  if (vm_bundle === null) {
+  if (is.null(vm_bundle)) {
     vm_bundle = await wasi(ruby, {
       env: {
         BUNDLE_GEMFILE: "/app/Gemfile",
@@ -142,7 +143,7 @@ async function wrapper(
               vm.wrap(verb),
               vm.wrap(route_id),
             );
-            const js_result = (typeof r === "object" && r !== null && "toJS" in r)
+            const js_result = (is.object(r) && "toJS" in r)
               ? r.toJS()
               : r;
             return to_response(js_result);

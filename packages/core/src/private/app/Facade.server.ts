@@ -9,6 +9,7 @@ import dict from "@rcompat/dict";
 import env from "@rcompat/env";
 import type { ObjectType } from "pema";
 import ParseError from "pema/ParseError";
+import is from "@rcompat/is";
 
 const s_attach = Symbol("attach");
 const s_config = Symbol("config");
@@ -34,7 +35,7 @@ export default class AppFacade<
   constructor(config: Config) {
     this.#config = config;
     this.#i18n = (
-      config.i18n === undefined
+      is.undefined(config.i18n)
         ? missing_i18n()
         : create_i18n(config.i18n)
     ) as I18NRuntime<I>;
@@ -44,7 +45,7 @@ export default class AppFacade<
     this.#app = app;
 
     const schema = this.#config.env.schema as ObjectType<T> | undefined;
-    if (schema !== undefined) {
+    if (is.defined(schema)) {
       try {
         this.#env = schema.parse(env.toJSON()) as Env<T>;
       } catch (error) {
@@ -68,7 +69,7 @@ export default class AppFacade<
 
   env<K extends keyof T>(key: K): T[K]["infer"];
   env(key: string): unknown {
-    if (this.#env !== undefined) {
+    if (is.defined(this.#env)) {
       if (!(key in this.#env)) throw E.env_missing_key(key);
       return this.#env[key as keyof T];
     }

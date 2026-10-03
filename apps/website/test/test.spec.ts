@@ -1,5 +1,6 @@
 import test from "@primate/test";
 import env from "@rcompat/env";
+import is from "@rcompat/is";
 
 const browser = test.setup(import.meta.dirname);
 const csr = env.try("CSR") !== "0";
@@ -80,7 +81,7 @@ test.case("website route groups load once on demand", async assert => {
     const entry = files.find(file => file.path.startsWith("/group-")
       && file.path.endsWith(".js")
       && file.text.includes(`routes/(${section})/`));
-    if (entry === undefined) throw new Error(`Missing ${section} group entry`);
+    if (is.undefined(entry)) throw new Error(`Missing ${section} group entry`);
     return [section, entry];
   })) as Record<typeof sections[number], typeof files[number]>;
   const entries = Object.fromEntries(sections.map(section =>
@@ -117,7 +118,7 @@ test.case("website route groups load once on demand", async assert => {
   document.head.append = ((...nodes: Parameters<typeof append>) => {
     loaded.push(...nodes.flatMap(node => {
       const script = node as unknown as { src?: string; tagName?: string };
-      return script.tagName === "SCRIPT" && script.src !== undefined
+      return script.tagName === "SCRIPT" && is.defined(script.src)
         ? [new URL(script.src).pathname]
         : [];
     }));

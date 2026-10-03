@@ -40,10 +40,10 @@ function match(record: Dict, where: Dict) {
   return Object.entries(where).every(([k, v]) => {
     const value = record[k];
 
-    if (v === null) return value === null || value === undefined;
+    if (is.null(v)) return is.nullish(value);
 
     if (is.dict(v)) {
-      if (value === null || value === undefined) return false;
+      if (is.nullish(value)) return false;
 
       for (const [op, op_val] of Object.entries(v as Dict)) {
         switch (op) {
@@ -143,9 +143,9 @@ async function prepare_for_json(rows: Dict[]): Promise<unknown[]> {
   return Promise.all(rows.map(async row => {
     const out: Dict = {};
     for (const [key, value] of Object.entries(row)) {
-      if (typeof value === "bigint") {
+      if (is.bigint(value)) {
         out[key] = { __type: "bigint", value: String(value) };
-      } else if (value instanceof Blob) {
+      } else if (is.blob(value)) {
         out[key] = { __type: "blob", value: (await value.bytes()).toBase64() };
       } else if (is.date(value)) {
         out[key] = { __type: "datetime", value: value.toISOString() };
@@ -214,7 +214,7 @@ export default class JSONDB implements DB<Tables> {
   }
 
   async #load(table: string): Promise<void> {
-    if (this.#tables[table] !== undefined) return;
+    if (is.defined(this.#tables[table])) return;
 
     const ref = this.#ref(table);
     if (await ref.exists()) {
@@ -258,14 +258,14 @@ export default class JSONDB implements DB<Tables> {
         }
       },
       introspect: (table) => {
-        if (this.#tables[table] === undefined) return null;
+        if (is.undefined(this.#tables[table])) return null;
         const types = this.#types[table] ?? {};
         return Object.fromEntries(
           Object.entries(types).map(([field, type]) => [field, [type]]),
         );
       },
       alter: (table, diff) => {
-        if (this.#types[table] === undefined) throw E.table_not_found(table);
+        if (is.undefined(this.#types[table])) throw E.table_not_found(table);
 
         const types = { ...this.#types[table] };
         const { add, drop, rename } = diff;
@@ -308,14 +308,14 @@ export default class JSONDB implements DB<Tables> {
 
     let to_insert = record;
 
-    if (pk !== null && !(pk in record)) {
+    if (!is.null(pk) && !(pk in record)) {
       if (as.generate_pk === false) throw E.pk_required(pk);
       to_insert = { ...record, [pk]: this.#next_id(as) };
     }
 
-    if (pk !== null) {
+    if (!is.null(pk)) {
       const pv = to_insert[pk];
-      if (table.find(s => s[pk] === pv) !== undefined) {
+      if (is.defined(table.find(s => s[pk] === pv))) {
         throw E.pk_duplicate(pk);
       }
     }
@@ -364,7 +364,7 @@ export default class JSONDB implements DB<Tables> {
     const limit = args.limit ?? sorted.length;
     const base_rows = sorted.slice(offset, offset + limit);
 
-    if (args.with === undefined) {
+    if (is.undefined(args.with)) {
       const fields = args.fields ?? [];
       return fields.length === 0
         ? base_rows
@@ -399,13 +399,13 @@ export default class JSONDB implements DB<Tables> {
 
       if (kind === "one" && reverse) {
         const target_pk = target_as.pk;
-        if (target_pk === null) throw E.relation_requires_pk("target");
+        if (is.null(target_pk)) throw E.relation_requires_pk("target");
 
         for (let i = 0; i < out.length; i++) {
           const parent_full = base_full[i];
           const fk_value = parent_full[fk];
 
-          if (fk_value == null) {
+          if (is.nullish(fk_value)) {
             out[i][r_name] = null;
             continue;
           }
@@ -414,13 +414,13 @@ export default class JSONDB implements DB<Tables> {
             t => t[target_pk] === fk_value && match(t, r_where),
           );
 
-          if (r_sort !== undefined && Object.keys(r_sort).length > 0) {
+          if (is.defined(r_sort) && Object.keys(r_sort).length > 0) {
             candidates = candidates.toSorted((a, b) =>
               to_sorted(a, b, r_sort),
             );
           }
 
-          if (r_limit !== undefined) candidates = candidates.slice(0, r_limit);
+          if (is.defined(r_limit)) candidates = candidates.slice(0, r_limit);
 
           const got = candidates[0];
           out[i][r_name] = got ? project_rel(got) : null;
@@ -430,7 +430,7 @@ export default class JSONDB implements DB<Tables> {
       }
 
       const parent_pk = as.pk;
-      if (parent_pk === null) throw E.relation_requires_pk("parent");
+      if (is.null(parent_pk)) throw E.relation_requires_pk("parent");
 
       const parent_keys = new Set(base_full.map(r => r[parent_pk]));
       const grouped = new Map<unknown, Dict[]>();
@@ -441,7 +441,7 @@ export default class JSONDB implements DB<Tables> {
         if (!match(row, r_where)) continue;
 
         const bucket = grouped.get(key);
-        if (bucket !== undefined) bucket.push(row);
+        if (is.defined(bucket)) bucket.push(row);
         else grouped.set(key, [row]);
       }
 
@@ -451,16 +451,16 @@ export default class JSONDB implements DB<Tables> {
 
         let rows = grouped.get(key) ?? [];
 
-        if (r_sort !== undefined && Object.keys(r_sort).length > 0) {
+        if (is.defined(r_sort) && Object.keys(r_sort).length > 0) {
           rows = rows.toSorted((a, b) => to_sorted(a, b, r_sort));
         }
 
         if (kind === "one") {
-          if (r_limit !== undefined) rows = rows.slice(0, r_limit);
+          if (is.defined(r_limit)) rows = rows.slice(0, r_limit);
           const got = rows[0];
           out[i][r_name] = got ? project_rel(got) : null;
         } else {
-          if (r_limit !== undefined) rows = rows.slice(0, r_limit);
+          if (is.defined(r_limit)) rows = rows.slice(0, r_limit);
           out[i][r_name] = rows.map(project_rel);
         }
       }
@@ -483,7 +483,7 @@ export default class JSONDB implements DB<Tables> {
       const changed = Object.fromEntries(
         Object.entries(merged).filter(([, value]) => !is.null(value)),
       );
-      const index = pk !== null
+      const index = !is.null(pk)
         ? table.findIndex(stored => stored[pk] === record[pk])
         : table.findIndex(stored => stored === record);
       table.splice(index, 1, changed);

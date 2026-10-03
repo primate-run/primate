@@ -9,6 +9,7 @@ import {
 } from "#route/group";
 import dict from "@rcompat/dict";
 import fs from "@rcompat/fs";
+import is from "@rcompat/is";
 
 type Config = {
   directory?: string;
@@ -79,7 +80,7 @@ function patterns_overlap(left: RoutePattern, right: RoutePattern) {
   for (let index = 0; index < length; index++) {
     const a = left.prefix.at(index);
     const b = right.prefix.at(index);
-    if (a !== undefined && b !== undefined
+    if (is.defined(a) && is.defined(b)
       && !is_dynamic_segment(a) && !is_dynamic_segment(b) && a !== b) {
       return false;
     }
@@ -124,7 +125,7 @@ export default class FileRouter {
   match(request: Request) {
     const segments = this.#normalize(new URL(request.url).pathname);
     const exact = this.#root.match(segments);
-    if (exact !== undefined) return exact;
+    if (is.defined(exact)) return exact;
     const index = this.#root.match([...segments, "index"], {}, false);
     if (index?.segment === "index") return index;
   }
@@ -140,9 +141,9 @@ export default class FileRouter {
       }
       if (parts.at(-1)?.startsWith("+") === true) continue;
       const pattern = route_pattern(path);
-      if (pattern !== undefined) {
+      if (is.defined(pattern)) {
         routes.push({
-          grouped: route_group(path) !== undefined,
+          grouped: is.defined(route_group(path)),
           path,
           pattern,
         });
@@ -186,7 +187,7 @@ export default class FileRouter {
     const { directory, extensions } = this.#config;
     const escaped = extensions.map(extension => extension.replace(".", "\\."));
     const filter = new RegExp(`^.*(${escaped.join("|")})$`, "u");
-    const files = directory === undefined
+    const files = is.undefined(directory)
       ? []
       : await fs.files(directory, { filter, recursive: true });
     return this.init(files.map(file => `${file}`.replace(directory!, "")

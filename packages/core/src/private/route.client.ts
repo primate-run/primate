@@ -86,14 +86,13 @@ type RouteHandlers = {
 };
 
 function is_with(value: unknown): value is WithResult<RouteOptions> {
-  return typeof value === "object" &&
-    value !== null &&
+  return is.object(value) &&
     "handler" in value &&
     "options" in value;
 }
 
 function serialize_body(contentType: string | undefined, body: unknown) {
-  if (body === undefined) return undefined;
+  if (is.undefined(body)) return undefined;
   if (contentType === "application/json") return JSON.stringify(body);
   if (contentType === "application/x-www-form-urlencoded") {
     return body instanceof URLSearchParams
@@ -104,13 +103,13 @@ function serialize_body(contentType: string | undefined, body: unknown) {
 }
 
 function headers(contentType: string | undefined): HeadersInit {
-  if (contentType === undefined) return {};
+  if (is.undefined(contentType)) return {};
   if (contentType === "multipart/form-data") return {};
   return { "Content-Type": contentType };
 }
 
 function with_query(path: string, query?: Dict<string> | URLSearchParams) {
-  if (query === undefined) return path;
+  if (is.undefined(query)) return path;
   const params = query instanceof URLSearchParams
     ? query
     : new URLSearchParams(query);
@@ -142,7 +141,7 @@ function route<R extends RouteHandlers>(handlers: R): ClientRoute<R> {
                 const is_rest = match.includes("...");
                 const is_optional = match.startsWith("[[");
                 const value = args.path![key];
-                if (value === undefined) return is_optional ? "" : match;
+                if (is.undefined(value)) return is_optional ? "" : match;
                 return is_rest ? value : encodeURIComponent(value);
               })
               : path;

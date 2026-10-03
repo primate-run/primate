@@ -1,3 +1,4 @@
+import is from "@rcompat/is";
 type Input = {
   url: string | URL;
   [key: string]: unknown;
@@ -18,7 +19,7 @@ const request = {
   set(value: Input) {
     Object.assign(request, {
       ...value,
-      url: value.url instanceof URL ? value.url : new URL(value.url),
+      url: is.url(value.url) ? value.url : new URL(value.url),
     });
 
     for (const subscriber of subscribers) {

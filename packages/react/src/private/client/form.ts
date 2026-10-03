@@ -11,6 +11,7 @@ import type {
 import core from "@primate/core/client";
 import type { Dict } from "@rcompat/type";
 import * as React from "react";
+import is from "@rcompat/is";
 
 type FormView<Values extends Dict, Result = unknown> = {
   id: string;
@@ -48,7 +49,7 @@ function form<Values extends Dict = Dict>(
   action_or_init?: FormAction | Initial<Values>,
   maybe_init?: Initial<Values>,
 ): FormView<Values> {
-  const is_action = typeof action_or_init === "function";
+  const is_action = is.function(action_or_init);
   const { initial, ...form_init } = (
     is_action ? (maybe_init ?? {}) : (action_or_init ?? {})
   ) as Initial<Values>;
@@ -58,7 +59,7 @@ function form<Values extends Dict = Dict>(
     : undefined;
   const controller = React.useMemo(() => core.createForm({
     ...form_init,
-    ...action !== undefined && {
+    ...is.defined(action) && {
       action: action as (args: {
         body: unknown;
         path?: Dict<string>;

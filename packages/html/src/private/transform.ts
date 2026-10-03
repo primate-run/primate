@@ -1,5 +1,6 @@
 import type { Init } from "@primate/core/frontend";
 import inline from "@primate/core/inline";
+import is from "@rcompat/is";
 
 type Transform = Init["transform"];
 
@@ -12,12 +13,12 @@ const transform: NonNullable<Transform> = async ({ body, headers = {}, app, opti
 
   const scripts = await Promise.all(
     [...body.matchAll(SCRIPT)].flatMap(({ groups }) =>
-      groups?.code !== undefined ? [inline(groups.code, "module")] : []),
+      is.defined(groups?.code) ? [inline(groups.code, "module")] : []),
   );
 
   const styles = await Promise.all(
     [...body.matchAll(STYLE)].flatMap(({ groups }) =>
-      groups?.code !== undefined ? [inline(groups.code, "style")] : []),
+      is.defined(groups?.code) ? [inline(groups.code, "style")] : []),
   );
 
   const app_headers = {

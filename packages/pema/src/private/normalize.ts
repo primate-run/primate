@@ -24,7 +24,7 @@ export default function normalize<const T extends Schema>(x: T): NormalizeSchema
     return new ConstructorType(x as AbstractNewable) as never;
   }
 
-  if (Array.isArray(x)) {
+  if (is.array(x)) {
     const schemas = x as Schema[];
     return schemas.length === 1
       ? (new ArrayType(normalize(schemas[0])) as never)

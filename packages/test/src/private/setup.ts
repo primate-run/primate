@@ -3,36 +3,37 @@ import runtime from "@rcompat/runtime";
 import type { JSONValue } from "@rcompat/type";
 import type { Element } from "happy-dom";
 import { Browser } from "happy-dom";
+import is from "@rcompat/is";
 
 function Selector(element: Element | null) {
   return {
     get() {
-      if (element === null) throw new Error("missing element");
+      if (is.null(element)) throw new Error("missing element");
       return element;
     },
     text() {
-      if (element === null) return undefined;
+      if (is.null(element)) return undefined;
       return element.textContent.trim();
     },
     html() {
-      if (element === null) return undefined;
+      if (is.null(element)) return undefined;
       return element.innerHTML.trim();
     },
     json(): JSONValue | undefined {
-      if (element === null) return undefined;
+      if (is.null(element)) return undefined;
       return JSON.parse(element.textContent.trim());
     },
     exists() {
-      return element !== null;
+      return !is.null(element);
     },
     hasAttribute(a: string) {
-      if (element === null) return undefined;
+      if (is.null(element)) return undefined;
       return element.hasAttribute(a);
     },
     attribute(name: string) {
-      if (element === null) throw new Error("missing element");
+      if (is.null(element)) throw new Error("missing element");
       const attribute = element.getAttribute(name);
-      if (attribute === null) throw new Error(`missing attribute ${name}`);
+      if (is.null(attribute)) throw new Error(`missing attribute ${name}`);
       return attribute;
     },
   };
@@ -101,7 +102,7 @@ export default function setup(dirname: string) {
         },
         async set(selector: string, value: string) {
           const el = page.mainFrame.document.querySelector(selector) as any;
-          if (el === null) return;
+          if (is.null(el)) return;
           el.value = value;
           el.dispatchEvent(new page.mainFrame.window.Event("input", {
             bubbles: true,

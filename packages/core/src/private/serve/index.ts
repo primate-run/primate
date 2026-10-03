@@ -4,6 +4,7 @@ import { migration_status } from "#db/migrate/production";
 import ServeApp from "#serve/App";
 import serve_hook from "#serve/hook";
 import type ServeInit from "#serve/Init";
+import is from "@rcompat/is";
 
 export default async (root: string, options: ServeInit) => {
   const facade = options.facade;
@@ -15,7 +16,7 @@ export default async (root: string, options: ServeInit) => {
   const config = facade[s_config];
   const migrations = config.db.migrations;
 
-  if (migrations !== undefined) {
+  if (is.defined(migrations)) {
     const status = await migration_status(facade, options.migrations);
     if (status.status === "pending") throw E.unapplied_migrations();
     if (status.status === "ahead") {

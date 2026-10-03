@@ -4,6 +4,7 @@ import type MatchedRoute from "#route/MatchedRoute";
 import type { Asserter } from "@rcompat/test";
 import test from "@rcompat/test";
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 
 class Expect {
   #match?: MatchedRoute;
@@ -15,7 +16,7 @@ class Expect {
   }
 
   get #ok() {
-    this.#assert(this.#match !== undefined).true();
+    this.#assert(is.defined(this.#match)).true();
     return this.#match!;
   }
 

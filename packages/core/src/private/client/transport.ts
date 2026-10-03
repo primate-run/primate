@@ -1,5 +1,6 @@
 import storage from "#client/storage";
 import http from "@rcompat/http";
+import is from "@rcompat/is";
 
 const sameorigin = (url: URL) => url.origin === globalThis.location.origin;
 
@@ -7,12 +8,12 @@ const get_location = (response: Response, base: string) => {
   if (response.type === "opaqueredirect") return null;
   const location = response.headers.get("Primate-Redirect")
     ?? response.headers.get("Location");
-  return location !== null ? new URL(location, base) : null;
+  return !is.null(location) ? new URL(location, base) : null;
 };
 
 const redirect_status = (response: Response) => {
   const protocol = response.headers.get("Primate-Redirect-Status");
-  return protocol === null ? response.status : Number(protocol);
+  return is.null(protocol) ? response.status : Number(protocol);
 };
 
 async function refetch(
@@ -38,7 +39,7 @@ async function refetch(
 
     const location = get_location(response, url.toString());
     const status = redirect_status(response);
-    if (location !== null && status >= 300 && status < 400) {
+    if (!is.null(location) && status >= 300 && status < 400) {
       if (!sameorigin(location)) {
         return { redirected: true, requested: location, response };
       }

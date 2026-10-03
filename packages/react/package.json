@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@primate/core": "workspace:^",
+    "@rcompat/is": "^0.12.2",
     "@rcompat/runtime": "^0.17.1"
   },
   "peerDependencies": {

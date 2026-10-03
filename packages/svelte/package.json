@@ -26,6 +26,7 @@
   "dependencies": {
     "@primate/core": "workspace:^",
     "@rcompat/fs": "^0.35.3",
+    "@rcompat/is": "^0.12.2",
     "esbuild": "^0.28.2"
   },
   "devDependencies": {

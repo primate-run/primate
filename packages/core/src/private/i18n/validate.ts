@@ -6,7 +6,7 @@ export default function validate(
   locale: string,
   path = "",
 ): void {
-  if (Array.isArray(key)) {
+  if (is.array(key)) {
     for (let i = 0; i < key.length; i++) {
       validate(key[i], locale, `${path}.${i}`);
     }

@@ -27,6 +27,7 @@ export default async function wrapper(
     globalThis.__primate_go_initialized = new Set();
   }
 
+  // eslint-disable-next-line no-restricted-syntax -- preserve any narrowing
   if (context.session !== undefined) {
     const session = context.session;
     globalThis.PRMT_SESSION = {
@@ -41,6 +42,7 @@ export default async function wrapper(
     };
   }
 
+  // eslint-disable-next-line no-restricted-syntax -- preserve any narrowing
   if (context.i18n !== undefined) {
     const i18n = context.i18n;
     globalThis.PRMT_I18N = {

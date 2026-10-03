@@ -1,6 +1,7 @@
 import entrypoint_name from "#asset/entrypoint-name";
 import type { Dict } from "@rcompat/type";
 import type { Metafile } from "esbuild";
+import is from "@rcompat/is";
 
 type ClientMetadata = {
   entrypoints: Dict<string>;
@@ -21,10 +22,10 @@ export default function client_metadata(
         ? []
         : [pathname(candidate.path)]);
 
-    if (metadata.entryPoint === undefined) continue;
+    if (is.undefined(metadata.entryPoint)) continue;
     const name = entrypoint_name(output);
     entrypoints[src] = name;
-    if (metadata.cssBundle !== undefined) {
+    if (is.defined(metadata.cssBundle)) {
       entrypoints[pathname(metadata.cssBundle)] = name;
     }
   }

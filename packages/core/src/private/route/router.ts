@@ -6,6 +6,7 @@ import type RoutePath from "#route/Path";
 import assert from "@rcompat/assert";
 import type { Method } from "@rcompat/http";
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 
 function is_hook_file(p: string) {
   const basename = p.split("/").at(-1) ?? p;
@@ -29,7 +30,7 @@ class Router {
 
     if (is_hook_file(path)) throw E.hook_route_functions_not_allowed(path);
 
-    if (options?.path !== undefined) {
+    if (is.defined(options?.path)) {
       const declared = Object.keys(options.path.properties);
       const expected = [...path.matchAll(/\[([^\]]+)\]/g)]
         .map(m => m[1].replace(/^(?:\[|\.)+/, ""));
@@ -40,7 +41,7 @@ class Router {
       }
     }
 
-    if (options?.query !== undefined) {
+    if (is.defined(options?.query)) {
       const keys = Object.keys(options.query.properties);
       const by_case = Map.groupBy(keys, key => key.toLowerCase());
       const collisions = [...by_case.values()]

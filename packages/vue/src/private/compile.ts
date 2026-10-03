@@ -7,14 +7,15 @@ import {
   parse,
   type SFCDescriptor,
 } from "vue/compiler-sfc";
+import is from "@rcompat/is";
 
 const genDefaultAs = "__SCRIPT__";
 const id_size = 8;
 
 const analyze = ({ script, scriptSetup }: SFCDescriptor) => {
   return {
-    has_script: script !== null || scriptSetup !== null,
-    inline: scriptSetup !== null,
+    has_script: !is.null(script) || !is.null(scriptSetup),
+    inline: !is.null(scriptSetup),
     is_ts: script?.lang === "ts" || scriptSetup?.lang === "ts",
   };
 };

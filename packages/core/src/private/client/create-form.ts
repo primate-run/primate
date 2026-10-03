@@ -199,7 +199,7 @@ function content_type_body<Values>(
   form_data: FormData,
   serialize?: (form: FormData) => Values,
 ): Values {
-  if (serialize !== undefined) return serialize(form_data);
+  if (is.defined(serialize)) return serialize(form_data);
   if (contentType === "application/json") {
     return Object.fromEntries(form_data) as Values;
   }
@@ -212,7 +212,7 @@ function content_type_body<Values>(
 
 function form_data_body(form_data: FormData): FormData | URLSearchParams {
   for (const value of form_data.values()) {
-    if (value instanceof File && value.size > 0) return form_data;
+    if (is.file(value) && value.size > 0) return form_data;
   }
   return new URLSearchParams(form_data as unknown as Record<string, string>);
 }
@@ -278,7 +278,7 @@ function createForm<Result = unknown, Values = unknown>(
       const path = issue.path as string | undefined;
 
       // no path or empty string -> form-level error
-      if (path === undefined) {
+      if (is.undefined(path)) {
         form_errors.push(issue.message);
         continue;
       }
@@ -306,7 +306,7 @@ function createForm<Result = unknown, Values = unknown>(
   }
 
   async function submit_form(event?: Event) {
-    if (event !== undefined) {
+    if (is.defined(event)) {
       event.preventDefault();
       event.stopPropagation();
     }
@@ -316,7 +316,7 @@ function createForm<Result = unknown, Values = unknown>(
       (document.getElementById(id) as HTMLFormElement | null);
 
     // no form element
-    if (form_element === null) return;
+    if (is.null(form_element)) return;
 
     const method = init.method
       ?? form_element.method.toUpperCase() as FormInit["method"]
@@ -325,7 +325,7 @@ function createForm<Result = unknown, Values = unknown>(
       ?? form_element.getAttribute("action")
       ?? globalThis.location.href;
     const submitter = (event as SubmitEvent | undefined)?.submitter;
-    const form_data = submitter === null || submitter === undefined
+    const form_data = is.nullish(submitter)
       ? new FormData(form_element)
       : new FormData(form_element, submitter);
 

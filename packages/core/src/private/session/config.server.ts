@@ -5,6 +5,7 @@ import local_storage from "#session/storage";
 import type Store from "#store/Store";
 import s_config from "#symbol/config";
 import type { InferStore, StoreSchema } from "pema";
+import is from "@rcompat/is";
 
 type ConfigInput = typeof configSchema.input;
 
@@ -35,7 +36,7 @@ export default function session<S extends StoreSchema>(
 
   const current = () => {
     const s = storage.getStore();
-    if (s === undefined) throw E.session_handle_unavailable();
+    if (is.undefined(s)) throw E.session_handle_unavailable();
     return s;
   };
 

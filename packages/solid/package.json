@@ -30,6 +30,7 @@
   "dependencies": {
     "@babel/core": "^7.29.7",
     "@primate/core": "workspace:^",
+    "@rcompat/is": "^0.12.2",
     "@rcompat/runtime": "^0.17.1",
     "babel-preset-solid": "^1.9.15"
   },

@@ -1,5 +1,6 @@
 import test from "@primate/test";
 import env from "@rcompat/env";
+import is from "@rcompat/is";
 
 const browser = test.frontend(import.meta.dirname);
 const csr = env.try("CSR") !== "0";
@@ -103,7 +104,7 @@ test.case("new navigation suppresses a stale response", async assert => {
   };
 
   await tab.click("#slow-navigate");
-  await tab.waitfor(() => release !== undefined);
+  await tab.waitfor(() => is.defined(release));
   await tab.click("#public-navigate");
   await tab.waitfor(() =>
     window.location.search === "?from=navigate",

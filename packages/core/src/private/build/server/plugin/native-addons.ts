@@ -3,6 +3,7 @@ import E from "#errors";
 import fs from "@rcompat/fs";
 import runtime from "@rcompat/runtime";
 import type { Plugin } from "esbuild";
+import is from "@rcompat/is";
 
 const requirer = runtime.toRequire(import.meta.url);
 
@@ -37,7 +38,7 @@ export default function plugin_native_addons(app: BuildApp): Plugin {
                 f.path.includes(`${os}-${arch}`),
               );
               node_file ??= node_files.find(f => f.path.includes(os!));
-              if (node_file === undefined) throw E.build_missing_binary_addon();
+              if (is.undefined(node_file)) throw E.build_missing_binary_addon();
 
               const addon_name = node_files[0].name;
               const dest = app.path.build.join("native", addon_name);

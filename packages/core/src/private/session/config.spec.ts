@@ -8,6 +8,7 @@ import k from "#store/key";
 import type Store from "#store/Store";
 import test from "@rcompat/test";
 import p from "pema";
+import is from "@rcompat/is";
 
 const new_store = () => store({
   table: "session",
@@ -46,7 +47,7 @@ async function run(
   options: RunOptions = {}) {
   const request = { cookies: { try: () => cookie } } as any;
   const module = session_module(config(store, options));
-  if (options.appSecure !== undefined) {
+  if (is.defined(options.appSecure)) {
     await module.hooks.serve[0]({ secure: options.appSecure } as any);
   }
   return await module.hooks.handle[0](request,
@@ -60,7 +61,7 @@ async function run(
 
 function session<T>() {
   const h = storage().getStore() as SessionHandle<T> | undefined;
-  if (h === undefined) throw new Error("no session handle in ALS");
+  if (is.undefined(h)) throw new Error("no session handle in ALS");
   return h;
 }
 
@@ -92,7 +93,7 @@ function config(store: Store<any>, options: RunOptions = {}): any {
       maxAge,
       path: "/",
       sameSite: "Lax" as const,
-      ...(secure === undefined ? {} : { secure }),
+      ...(is.undefined(secure) ? {} : { secure }),
     },
   };
 }
@@ -147,7 +148,7 @@ test.case("default store rejects non-JSON session data", async assert => {
     cause = error;
   }
 
-  assert(cause instanceof Error).true();
+  assert(is.error(cause)).true();
   assert((await default_store.find()).length).equals(0);
 });
 

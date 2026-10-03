@@ -1,5 +1,6 @@
 import route from "@/routes/route-client/rest-path/[...name]";
 import { useState } from "react";
+import is from "@rcompat/is";
 
 export default function Path(props: { name: string }) {
   const [result, setResult] = useState(null);
@@ -11,6 +12,6 @@ export default function Path(props: { name: string }) {
 
   return <>
     <button onClick={send}>Send</button>
-    {result !== null && <span id="result">{JSON.stringify(result)}</span>}
+    {!is.null(result) && <span id="result">{JSON.stringify(result)}</span>}
   </>;
 }

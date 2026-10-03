@@ -2,6 +2,7 @@ import type App from "#App";
 import E from "#errors";
 import type Target from "#target/Target";
 import runtime from "@rcompat/runtime";
+import is from "@rcompat/is";
 
 const node: Target = {
   name: "node",
@@ -52,8 +53,8 @@ export default class TargetManager {
   }
 
   has(name: string) {
-    return this.#targets
-      .find(target => target.name === name) !== undefined;
+    return is.defined(this.#targets
+      .find(target => target.name === name));
   }
 
   get() {

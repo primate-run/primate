@@ -3,9 +3,10 @@ import type ValidateInit from "#client/ValidateInit";
 import type ValidationError from "#client/ValidationError";
 import type { Dict, JSONPointer, JSONValue } from "@rcompat/type";
 import type { Issue, JSONPayload } from "pema";
+import is from "@rcompat/is";
 
 function focus(issues: Issue[], path?: JSONPointer): Issue[] {
-  if (path === undefined) {
+  if (is.undefined(path)) {
     return issues;
   }
   const focused = issues.filter(i => i.path === path);
@@ -17,7 +18,7 @@ export default async function validateField<T>(init: ValidateInit<T>, value: T) 
     "content-type": "application/json",
     ...(init.headers ?? {}),
   };
-  if (init.path !== undefined) {
+  if (is.defined(init.path)) {
     headers["x-validate-path"] = init.path;
   }
 

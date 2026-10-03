@@ -4,6 +4,7 @@ import style from "#frontend/style";
 import setup from "#setup";
 import env from "@rcompat/env";
 import test from "@rcompat/test";
+import is from "@rcompat/is";
 
 const ssr = env.try("SSR") !== "0";
 const csr = env.try("CSR") !== "0";
@@ -11,13 +12,13 @@ const csr = env.try("CSR") !== "0";
 type NavigationDetail = { source: string; url: string };
 
 function navigation_detail(event: unknown): NavigationDetail {
-  if (typeof event !== "object" || event === null || !("detail" in event)) {
+  if (!is.object(event) || !("detail" in event)) {
     throw new Error("Invalid navigation completion event");
   }
   const { detail } = event;
-  if (typeof detail !== "object" || detail === null
-    || !("source" in detail) || typeof detail.source !== "string"
-    || !("url" in detail) || typeof detail.url !== "string") {
+  if (!is.object(detail)
+    || !("source" in detail) || !is.string(detail.source)
+    || !("url" in detail) || !is.string(detail.url)) {
     throw new Error("Invalid navigation completion detail");
   }
   return { source: detail.source, url: detail.url };
@@ -368,7 +369,7 @@ function frontend(dirname: string) {
     let detail: { dom: string; source: string; url: string } | undefined;
     tab.window.addEventListener("primate:navigation-end", event => {
       const dom = tab.get("#bundle-marker").text();
-      if (dom === undefined) throw new Error("Bundle marker missing");
+      if (is.undefined(dom)) throw new Error("Bundle marker missing");
       detail = {
         ...navigation_detail(event),
         dom,
@@ -821,7 +822,7 @@ function frontend(dirname: string) {
     tab.window.addEventListener("primate:navigation-end", event => {
       const { source, url } = navigation_detail(event);
       const dom = tab.get("#pathname").text();
-      if (dom === undefined) throw new Error("Pathname marker missing");
+      if (is.undefined(dom)) throw new Error("Pathname marker missing");
       events.push({
         dom,
         source,
@@ -1350,7 +1351,7 @@ function frontend(dirname: string) {
       tab.window.addEventListener("primate:navigation-end", event => {
         source = navigation_detail(event).source;
         const heading = tab.get("h1").text();
-        if (heading === undefined) throw new Error("Heading missing");
+        if (is.undefined(heading)) throw new Error("Heading missing");
         destination = heading;
       });
       await tab.click("#send");

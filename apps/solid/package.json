@@ -20,6 +20,7 @@
     "@primate/sqlite": "workspace:^",
     "@rcompat/assert": "^0.14.0",
     "@rcompat/env": "^0.23.0",
+    "@rcompat/is": "^0.12.2",
     "babel-preset-solid": "^1.9.15",
     "pema": "workspace:^",
     "primate": "workspace:^",

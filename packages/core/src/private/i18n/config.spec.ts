@@ -3,6 +3,7 @@ import { Code } from "#i18n/errors";
 import locale from "#i18n/locale";
 import type TypeOf from "#i18n/TypeOf";
 import test from "@rcompat/test";
+import is from "@rcompat/is";
 
 const en_config = {
   defaultLocale: "en" as const,
@@ -506,7 +507,7 @@ test.case("Infinity number", assert => {
 
 test.case("nested objects/arrays via dot-path", assert => {
   const steps = en("onboarding.steps") as any;
-  assert(Array.isArray(steps)).true();
+  assert(is.array(steps)).true();
   assert(steps.length).equals(3);
   assert(steps[0].title).equals("Category setup");
 

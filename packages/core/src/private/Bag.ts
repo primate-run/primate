@@ -1,5 +1,6 @@
 import E from "#errors";
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 
 export default class Bag {
   #entries: Dict;
@@ -12,7 +13,7 @@ export default class Bag {
 
   get<T>(name: string): T {
     const value = this.#entries[this.#resolve(name)];
-    if (value === undefined) throw E.bag_value_missing(name);
+    if (is.undefined(value)) throw E.bag_value_missing(name);
     return value as T;
   }
 

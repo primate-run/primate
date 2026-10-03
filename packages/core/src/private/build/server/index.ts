@@ -17,6 +17,7 @@ import plugin_virtual_routes from "#build/server/plugin/virtual-routes";
 import plugin_wasm from "#build/server/plugin/wasm";
 import plugin_app_request from "#build/shared/plugin/app-request";
 import * as esbuild from "esbuild";
+import is from "@rcompat/is";
 
 type SourceMap = {
   sources: string[];
@@ -51,7 +52,7 @@ async function app_source(app: BuildApp, source: string, map_file: string) {
     }
   }
   const project_path = relative(path, app.root.path);
-  return project_path === undefined ? source : `primate-app:${project_path}`;
+  return is.undefined(project_path) ? source : `primate-app:${project_path}`;
 }
 
 async function normalize_sources(app: BuildApp, output: string) {

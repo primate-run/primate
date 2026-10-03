@@ -10,6 +10,7 @@ import HeadClientView from "#tags/HeadClient";
 import client from "@primate/core/client";
 import type { Dict } from "@rcompat/type";
 import RootView from "marko:root";
+import is from "@rcompat/is";
 
 head.initialize();
 
@@ -30,14 +31,14 @@ export default class MarkoApp {
     const key = (next: Data) => `${next.views.join("\0")}\0${next.request.url}`;
 
     const render = (next: Data, remount: boolean = false) => {
-      if (remount || instance === undefined) head.reset();
+      if (remount || is.undefined(instance)) head.reset();
       current = next;
       const props = {
         ...root.toProps(next),
         $global: { runtimeId: runtime_id(next.partition) },
       };
 
-      if (!remount && instance !== undefined) {
+      if (!remount && is.defined(instance)) {
         instance.update?.(props);
         return;
       }
@@ -66,7 +67,7 @@ export default class MarkoApp {
           "marko",
           (next, update) => {
             const remount = key(next) !== key(current);
-            render(next, remount || instance === undefined);
+            render(next, remount || is.undefined(instance));
             update?.();
           },
           (url, query) => {

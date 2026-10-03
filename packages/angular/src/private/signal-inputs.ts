@@ -1,4 +1,5 @@
 import ts from "typescript";
+import is from "@rcompat/is";
 
 const factory = ts.factory;
 const CORE_NS = "__primate_angular_core";
@@ -49,7 +50,7 @@ function collect_angular_core_refs(source: ts.SourceFile): AngularCoreRefs {
     if (!is_angular_core_import(statement)) continue;
 
     const bindings = statement.importClause?.namedBindings;
-    if (bindings === undefined) continue;
+    if (is.undefined(bindings)) continue;
 
     if (ts.isNamedImports(bindings)) {
       for (const element of bindings.elements) {
@@ -142,7 +143,7 @@ function input_decorator_arg(
   options: ts.Expression | undefined,
   required: boolean,
 ) {
-  if (options === undefined) {
+  if (is.undefined(options)) {
     if (!required) return factory.createStringLiteral(public_name);
 
     return factory.createObjectLiteralExpression([
@@ -181,7 +182,7 @@ function has_primate_core_namespace_import(source: ts.SourceFile) {
     if (!is_angular_core_import(statement)) return false;
 
     const bindings = statement.importClause?.namedBindings;
-    return bindings !== undefined
+    return is.defined(bindings)
       && ts.isNamespaceImport(bindings)
       && bindings.name.text === CORE_NS;
   });
@@ -212,7 +213,7 @@ function transform_class_member(
 ): ts.ClassElement[] {
   if (
     !ts.isPropertyDeclaration(member)
-    || member.initializer === undefined
+    || is.undefined(member.initializer)
     || !ts.isIdentifier(member.name)
   ) {
     return [member];

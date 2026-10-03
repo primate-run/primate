@@ -52,7 +52,7 @@ function get_column(key: DataKey) {
 }
 
 async function bind_value(key: DataKey, value: unknown) {
-  if (value === null) return null;
+  if (is.null(value)) return null;
   return await typemap[key].bind(value as never);
 }
 
@@ -239,7 +239,7 @@ export default class MySQL
       },
       alter: async (table, diff) => {
         const existing = await this.schema.introspect(table);
-        if (existing === null) throw E.table_not_found(table);
+        if (is.null(existing)) throw E.table_not_found(table);
 
         for (const [from, to] of diff.rename) {
           await this.#sql(Q`
@@ -274,7 +274,7 @@ export default class MySQL
       const q = sql.quote(field);
       const quoted = q;
 
-      if (value === null) {
+      if (is.null(value)) {
         parts.push(`${quoted} IS NULL`);
         continue;
       }
@@ -398,7 +398,7 @@ export default class MySQL
     const table = as.table;
 
     // PK provided or none defined, simple insert
-    if (pk === null || pk in record) {
+    if (is.null(pk) || pk in record) {
       const [keys, values] = this.#create(record);
       const query = keys.length > 0
         ? Q`INSERT INTO ${table} (${keys}) VALUES (${values})`
@@ -525,13 +525,13 @@ export default class MySQL
     const relation = args.relation;
 
     const by = relation.reverse ? relation.as.pk : relation.fk;
-    if (by === null) throw E.relation_requires_pk("target");
+    if (is.null(by)) throw E.relation_requires_pk("target");
 
     const parent_by = relation.reverse ? relation.fk : as.pk;
-    if (parent_by === null) throw E.relation_requires_pk("parent");
+    if (is.null(parent_by)) throw E.relation_requires_pk("parent");
 
     const join_values = [...new Set(
-      args.rows.map(r => r[parent_by]).filter(v => v != null),
+      args.rows.map(r => r[parent_by]).filter(v => !is.nullish(v)),
     )];
     const is_many = relation.kind === "many";
     const many = is_many ? [] : null;
@@ -552,7 +552,7 @@ export default class MySQL
     for (let i = 0; i < args.out.length; i++) {
       const join_value = args.rows[i][parent_by];
 
-      if (join_value == null) {
+      if (is.nullish(join_value)) {
         args.out[i][args.table] = many;
         continue;
       }
@@ -654,8 +654,8 @@ export default class MySQL
     const by = relation.reverse ? relation.as.pk : relation.fk;
     const parent_by = relation.reverse ? relation.fk : as.pk;
 
-    if (by === null) throw E.relation_requires_pk("target");
-    if (parent_by === null) throw E.relation_requires_pk("parent");
+    if (is.null(by)) throw E.relation_requires_pk("target");
+    if (is.null(parent_by)) throw E.relation_requires_pk("parent");
 
     const left = `${alias}.${sql.quote(by)}`;
     const right = `${parent_alias}.${sql.quote(parent_by)}`;
@@ -664,7 +664,7 @@ export default class MySQL
   }
 
   async #read_joined(as: As, args: ReadRelationsArgs): Promise<Dict[]> {
-    if (as.pk === null) throw E.relation_requires_pk("parent");
+    if (is.null(as.pk)) throw E.relation_requires_pk("parent");
 
     const tables = [as.table, ...Object.values(args.with).map(r => r.as.table)];
     const aliases = sql.aliases(tables);
@@ -675,7 +675,7 @@ export default class MySQL
       ...fields.map(f => `${alias}.${sql.quote(f)} AS ${alias}_${f}`),
       ...Object.values(args.with).flatMap(relation => {
         const r_alias = aliases[relation.as.table];
-        const r_fields = relation.as.pk !== null
+        const r_fields = !is.null(relation.as.pk)
           ? base.fields(relation.fields, relation.as.pk)
           : relation.fields;
         return (r_fields ?? Object.keys(relation.as.types))

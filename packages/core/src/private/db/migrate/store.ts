@@ -3,6 +3,7 @@ import bundle from "#db/migrate/bundle";
 import E from "#errors";
 import key from "#store/key";
 import store from "#store";
+import is from "@rcompat/is";
 import runtime from "@rcompat/runtime";
 import p from "pema";
 
@@ -19,7 +20,7 @@ export default async function migration_store() {
   const app: AppFacade = await bundle(entry);
 
   const migrations_config = app.config("db.migrations");
-  if (migrations_config == undefined) throw E.config_missing("db.migrations");
+  if (is.nullish(migrations_config)) throw E.config_missing("db.migrations");
 
   const { table, db } = migrations_config;
 

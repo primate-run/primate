@@ -68,6 +68,7 @@ export default class StringType
     const loose = this[Loose] ?? $options[Loose] ?? false;
     const $x = loose ? this[CoerceKey](x) : x;
 
+    // eslint-disable-next-line no-restricted-syntax -- expected type is dynamic
     if (typeof $x !== this.name) throw E.invalid_type($x, this.name, $options);
 
     let value = $x as string;

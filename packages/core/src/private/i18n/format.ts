@@ -26,7 +26,7 @@ export default function format(
 
     const value = params[name];
 
-    if (!spec) return value == null ? "" : String(value);
+    if (!spec) return is.nullish(value) ? "" : String(value);
 
     // number selection: "n|one|other" or "n|zero|one|other"
     const bar = spec.indexOf("|");
@@ -45,7 +45,7 @@ export default function format(
           const n = Number(value ?? 0);
           const formatted = formatter.number(n);
           const plural = () => {
-            const category = Number.isFinite(n)
+            const category = is.finite(n)
               ? formatter.pluralRules().select(n)
               : "other";
             if (options.length === 2) {
@@ -97,10 +97,11 @@ export default function format(
 
       case "l":
       case "list":
+        // eslint-disable-next-line no-restricted-syntax -- preserve string[]
         return formatter.list(Array.isArray(value) ? value : []);
 
       default:
-        return value == null ? "" : String(value);
+        return is.nullish(value) ? "" : String(value);
     }
   });
 

@@ -1,5 +1,6 @@
 import route from "@/routes/route-client/schema";
 import { createSignal } from "solid-js";
+import is from "@rcompat/is";
 
 export default function ClientRouteSchema() {
   const [result, setResult] = createSignal<string | null>(null);
@@ -19,8 +20,8 @@ export default function ClientRouteSchema() {
     <>
       <button id="send" onClick={send}>Send</button>
       <button id="send-invalid" onClick={send_invalid}>Send Invalid</button>
-      {result() !== null && <span id="result">{result()}</span>}
-      {error() !== null && <span id="error">{error()}</span>}
+      {!is.null(result()) && <span id="result">{result()}</span>}
+      {!is.null(error()) && <span id="error">{error()}</span>}
     </>
   );
 }

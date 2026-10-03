@@ -4,6 +4,7 @@ import type ReadRelationsArgs from "#db/ReadRelationsArgs";
 import type With from "#db/With";
 import type { Dict } from "@rcompat/type";
 import type { DataKey } from "pema";
+import is from "@rcompat/is";
 
 const UNSIGNED_BIGINT_TYPES = ["u64", "u128"];
 const SIGNED_BIGINT_TYPES = ["i128"];
@@ -54,18 +55,18 @@ function is_uuid_type(type: DataKey): type is typeof UUID_TYPES[number] {
 
 const BASE = {
   withed(args: ReadArgs & { with?: With }): args is ReadRelationsArgs {
-    return args.with !== undefined;
+    return is.defined(args.with);
   },
 
   fields(base: string[] | undefined, ...add: (string | null)[]) {
-    if (base === undefined) return undefined;
+    if (is.undefined(base)) return undefined;
     const set = new Set(base);
-    for (const f of add) if (f !== null) set.add(f);
+    for (const f of add) if (!is.null(f)) set.add(f);
     return [...set];
   },
 
   project(row: Dict, fields?: string[]) {
-    if (fields === undefined || fields.length === 0) return { ...row };
+    if (is.undefined(fields) || fields.length === 0) return { ...row };
     const out: Dict = {};
     for (const k of fields) if (k in row) out[k] = row[k];
     return out;

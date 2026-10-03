@@ -1,4 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
+import is from "@rcompat/is";
 
 type Data = Record<string, Record<string, unknown>[]>;
 
@@ -48,9 +49,9 @@ export default class TestDB {
   };
 
   async close() {
-    if (this.keepalive !== undefined) clearInterval(this.keepalive);
+    if (is.defined(this.keepalive)) clearInterval(this.keepalive);
     const close_file = process.env.PRIMATE_MIGRATION_TEST_CLOSE_FILE;
-    if (close_file !== undefined) await writeFile(close_file, "closed");
+    if (is.defined(close_file)) await writeFile(close_file, "closed");
   }
 
   async create(as: { table: string }, record: Record<string, unknown>) {
@@ -67,12 +68,12 @@ export default class TestDB {
     for (const [key, value] of Object.entries(args.where ?? {})) {
       rows = rows.filter(row => row[key] === value);
     }
-    if (args.sort !== undefined) {
+    if (is.defined(args.sort)) {
       const [key, direction] = Object.entries(args.sort)[0] as [string, string];
       rows.sort((a, b) => Number(a[key]) - Number(b[key]));
       if (direction === "desc") rows.reverse();
     }
-    if (args.limit !== undefined) rows = rows.slice(0, args.limit);
+    if (is.defined(args.limit)) rows = rows.slice(0, args.limit);
     return args.count === true ? rows.length : rows;
   }
 

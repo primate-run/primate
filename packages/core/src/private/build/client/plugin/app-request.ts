@@ -1,5 +1,6 @@
 import type BuildApp from "#build/App";
 import type { Plugin } from "esbuild";
+import is from "@rcompat/is";
 
 export default function plugin_client_request(app: BuildApp): Plugin {
   return {
@@ -9,7 +10,7 @@ export default function plugin_client_request(app: BuildApp): Plugin {
         const frontend = [...app.frontends().entries()]
           .find(([, { extensions }]) =>
             extensions.some(ext => importer.endsWith(ext)));
-        return frontend !== undefined
+        return is.defined(frontend)
           ? { namespace: "request", path: frontend[0] }
           : undefined;
       });

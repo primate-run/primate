@@ -1,8 +1,9 @@
 import HeadContext from "#context/head";
 import type Child from "#Head/Child";
 import React from "react";
+import is from "@rcompat/is";
 
-const to_array = (maybe: Child[]) => Array.isArray(maybe) ? maybe : [maybe];
+const to_array = (maybe: Child[]) => is.array(maybe) ? maybe : [maybe];
 
 const data_attribute = "data-rh";
 const data_ssr = "ssr";

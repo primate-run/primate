@@ -6,6 +6,7 @@ import server from "@primate/core/server";
 import type { FileRef } from "@rcompat/fs";
 import http from "@rcompat/http";
 import io from "@rcompat/io";
+import is from "@rcompat/is";
 
 const GEM = "primate-run";
 const [MAJOR, MINOR] = server.TAG.split(".").map(Number);
@@ -36,9 +37,10 @@ async function gem_version(root: FileRef): Promise<string | void> {
 
 async function check_version(app: BuildApp) {
   const version = await gem_version(app.root);
+  // eslint-disable-next-line no-restricted-syntax -- narrow string | void
   if (version === undefined) throw E.pkg_not_found();
   const version_match = version.match(/^(\d+)\.(\d+)\.(\d+)/);
-  if (version_match === null) throw E.gem_not_found();
+  if (is.null(version_match)) throw E.gem_not_found();
   const [, major, minor] = version_match.map(Number);
   if (major !== MAJOR || minor !== MINOR) throw E.pkg_mismatch(major, minor);
   app.log.info`using ${GEM} gem ${major}.${minor}.x`;

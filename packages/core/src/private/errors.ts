@@ -3,6 +3,7 @@ import type { FileRef } from "@rcompat/fs";
 import type http from "@rcompat/http";
 import type { Method } from "@rcompat/http";
 import type ParseError from "pema/ParseError";
+import is from "@rcompat/is";
 
 type MIME = typeof http.MIME;
 type MIMEValue = MIME[keyof MIME];
@@ -154,7 +155,7 @@ const CONFIG = error.coded({
 });
 
 function frontend_missing(view: string, module?: string) {
-  if (module === undefined) return t`no frontend for ${view}`;
+  if (is.undefined(module)) return t`no frontend for ${view}`;
   const pkg_name = `@primate/${module}`;
   return t`no frontend for ${view}, did you configure ${pkg_name}?`;
 }

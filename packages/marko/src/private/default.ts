@@ -5,6 +5,7 @@ import { compileSync } from "@marko/compiler";
 import frontend from "@primate/core/frontend";
 import type { FileRef } from "@rcompat/fs";
 import type { Plugin } from "esbuild";
+import is from "@rcompat/is";
 
 type VirtualDependency = {
   virtualPath: string;
@@ -53,7 +54,7 @@ function compile(
     : file.path, {
     output,
     resolveVirtualDependency,
-    ...partition === undefined ? {} : { runtimeId: runtime_id(partition) },
+    ...is.undefined(partition) ? {} : { runtimeId: runtime_id(partition) },
   });
 }
 
@@ -68,7 +69,7 @@ const plugin: Plugin = {
     build.onLoad({ filter: /.*/, namespace: "marko-style" }, args => {
       const style = styles.get(args.path);
 
-      return style === undefined
+      return is.undefined(style)
         ? null
         : {
           contents: style.code,

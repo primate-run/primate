@@ -62,7 +62,7 @@ route.with = function <O extends RouteOptions, R extends ResponseLike>(
   options: O,
   handler: RouteHandler<O, R>,
 ): WithResult<O, R> {
-  if (options.body !== undefined && options.contentType === undefined) {
+  if (is.defined(options.body) && is.undefined(options.contentType)) {
     throw E.build_body_requires_content_type();
   }
   return { [BRAND]: true, handler, options };

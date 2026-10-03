@@ -1,5 +1,6 @@
 import route from "@/routes/route-client/multipart";
 import { createSignal } from "solid-js";
+import is from "@rcompat/is";
 
 export default function ClientRouteMultipart() {
   const [result, setResult] = createSignal<string | null>(null);
@@ -15,7 +16,7 @@ export default function ClientRouteMultipart() {
   return (
     <>
       <button onClick={send}>Send</button>
-      {result() !== null && <span id="result">{result()}</span>}
+      {!is.null(result()) && <span id="result">{result()}</span>}
     </>
   );
 }

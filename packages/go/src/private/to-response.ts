@@ -9,7 +9,7 @@ const handlers = { error, redirect, view };
 type Handler = keyof typeof handlers;
 
 const is_handler = (handler: unknown): handler is Handler =>
-  typeof handler === "string" && Object.keys(handlers).includes(handler);
+  is.string(handler) && Object.keys(handlers).includes(handler);
 
 function to_response(args: Dict | string): ResponseLike {
   if (is.string(args)) {

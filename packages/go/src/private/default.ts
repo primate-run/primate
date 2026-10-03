@@ -8,6 +8,7 @@ import { CodeError } from "@rcompat/error";
 import type { FileRef } from "@rcompat/fs";
 import io from "@rcompat/io";
 import type { RunOptions } from "@rcompat/io";
+import is from "@rcompat/is";
 
 const COMMAND = await io.which("go");
 
@@ -52,7 +53,7 @@ async function check_version(app: BuildApp) {
     )).trim();
 
     const version_match = version.match(/^v?(\d+)\.(\d+)\.(\d+)/);
-    if (version_match == null) throw E.invalid_version_format(version);
+    if (is.nullish(version_match)) throw E.invalid_version_format(version);
 
     const [, major, minor] = version_match.map(Number);
 

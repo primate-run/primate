@@ -1,6 +1,7 @@
 import type BuildApp from "#build/App";
 import fs from "@rcompat/fs";
 import type { Plugin } from "esbuild";
+import is from "@rcompat/is";
 
 export default function plugin_server_view(app: BuildApp): Plugin {
   return {
@@ -70,7 +71,7 @@ export default function plugin_server_view(app: BuildApp): Plugin {
       build.onLoad({ filter: /.*/, namespace: "primate-component-source" }, async args => {
         const file = fs.ref(args.path);
         const loader = app.load(file);
-        if (loader === undefined) return null;
+        if (is.undefined(loader)) return null;
         const contents = await loader.onLoad(file, {
           build: { id: app.id },
         });

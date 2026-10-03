@@ -65,7 +65,7 @@ function toSearch(query?: RedirectObject["query"]) {
   if (!query) return "";
 
   const search = Object.entries(query)
-    .filter(([, v]) => v !== null && v !== undefined)
+    .filter(([, v]) => !is.nullish(v))
     .reduce((params, [k, v]) => {
       params.append(k, String(v));
       return params;
@@ -78,7 +78,7 @@ function toSearch(query?: RedirectObject["query"]) {
 
 function toNormalized(relative: string, base?: string | URL): string {
   // base -> URL resolution
-  if (base !== undefined) {
+  if (is.defined(base)) {
     const url = new URL(relative, new URL(String(base)));
     return url.pathname + url.search;
   }

@@ -6,6 +6,7 @@ import testSQL from "@primate/core/db/testSQL";
 import test from "@rcompat/test";
 import type { JSONValue } from "@rcompat/type";
 import postgres from "postgres";
+import is from "@rcompat/is";
 
 const config = {
   database: "primate",
@@ -614,7 +615,7 @@ test.case("transaction loss rejects after an advisory lock", async assert => {
       sleep(2_000).then(() => ({ rejected: false })),
     ]);
     assert(outcome.rejected).true();
-    assert("error" in outcome && outcome.error instanceof Error).true();
+    assert("error" in outcome && is.error(outcome.error)).true();
 
     assert((await controller.client.unsafe("SELECT 1")).length).equals(1);
   } finally {

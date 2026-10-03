@@ -1,7 +1,7 @@
 export default (length: number) => {
   const n = length;
   const body = Array.from({ length: n }, (_, i) => i - 1)
-    .reduceRight((child, _, i) => `views[${i + 1}] !== undefined
+    .reduceRight((child, _, i) => `is.defined(views[${i + 1}])
         ? createElement(views[${i}], props[${i}], ${child})
         : createElement(views[${i}], {
             ...props[${i}],
@@ -17,6 +17,7 @@ export default (length: number) => {
     import HeadContext from "@primate/react/context/head";
     import platform from "@primate/react/platform";
     import { useRequest } from "@primate/react/app";
+    import is from "@rcompat/is";
 
     export default ({ views, props, request, push_heads: value }) => {
       useRequest.set(request);

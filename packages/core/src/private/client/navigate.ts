@@ -175,7 +175,7 @@ async function go(
   let destination_hash = hash;
 
   if (url.origin !== location.origin) {
-    if (event === undefined) location.assign(url.toString());
+    if (is.undefined(event)) location.assign(url.toString());
     return;
   }
 

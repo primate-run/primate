@@ -72,7 +72,7 @@ function get_limit(limit?: number) {
 }
 
 function get_sort(sort?: Sort) {
-  if (sort === undefined) return undefined;
+  if (is.undefined(sort)) return undefined;
   const entries = Object.entries(sort);
   if (entries.length === 0) return undefined;
 
@@ -84,10 +84,10 @@ function get_sort(sort?: Sort) {
 }
 
 function get_projection(pk: PK, fields?: string[]) {
-  if (fields === undefined || fields.length === 0) return undefined;
+  if (is.undefined(fields) || fields.length === 0) return undefined;
 
   const out: Dict<0 | 1> = {};
-  const has_pk = pk !== null && fields.includes(pk);
+  const has_pk = !is.null(pk) && fields.includes(pk);
 
   // MongoDB always includes _id unless explicitly excluded
   if (!has_pk) out._id = 0;
@@ -101,7 +101,7 @@ function get_projection(pk: PK, fields?: string[]) {
 }
 
 async function bind_value(key: DataKey, value: unknown) {
-  if (value === null) return null;
+  if (is.null(value)) return null;
   return await typemap[key].bind(value as never);
 }
 
@@ -121,7 +121,7 @@ async function bind(as: As, object: DataDict): Promise<Dict> {
     const mongo_field = to_mongo_pk(field, pk);
     const datatype = as.types[field];
 
-    if (value === null) {
+    if (is.null(value)) {
       out[mongo_field] = null;
       continue;
     }
@@ -294,8 +294,8 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
 
         const result: Dict<DataKey[]> = {};
         for (const row of rows) {
-          if (pk !== undefined && row.name === "_id") {
-            if (pk !== null) result[pk] = columns_to_types(row);
+          if (is.defined(pk) && row.name === "_id") {
+            if (!is.null(pk)) result[pk] = columns_to_types(row);
             continue;
           }
           result[row.name] = columns_to_types(row);
@@ -329,7 +329,7 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
   }
 
   #from_mongo_pk(field: string, pk: PK) {
-    return field === "_id" && pk !== null ? pk : field;
+    return field === "_id" && !is.null(pk) ? pk : field;
   }
 
   #unbind(as: As, doc: Dict): Dict {
@@ -340,7 +340,7 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
       const user_field = this.#from_mongo_pk(field, pk);
       const datatype = as.types[user_field];
 
-      if (value === null || value === undefined) {
+      if (is.nullish(value)) {
         continue;
       }
 
@@ -384,7 +384,7 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
     const doc: Dict = {};
     let pk_value: unknown = null;
 
-    if (pk !== null) {
+    if (!is.null(pk)) {
       const type = as.types[pk];
 
       if (pk in record) {
@@ -412,7 +412,7 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
     await collection.insertOne(doc);
 
     const result: Dict = { ...record };
-    if (pk !== null && !(pk in record) && pk_value !== null) {
+    if (!is.null(pk) && !(pk in record) && !is.null(pk_value)) {
       result[pk] = pk_value;
     }
 
@@ -508,13 +508,13 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
     const relation = args.relation;
 
     const by = relation.reverse ? relation.as.pk : relation.fk;
-    if (by === null) throw E.relation_requires_pk("target");
+    if (is.null(by)) throw E.relation_requires_pk("target");
 
     const parent_by = relation.reverse ? relation.fk : as.pk;
-    if (parent_by === null) throw E.relation_requires_pk("parent");
+    if (is.null(parent_by)) throw E.relation_requires_pk("parent");
 
     const join_values = [...new Set(
-      args.rows.map(r => r[parent_by]).filter(v => v != null),
+      args.rows.map(r => r[parent_by]).filter(v => !is.nullish(v)),
     )];
 
     const is_many = relation.kind === "many";
@@ -536,7 +536,7 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
     for (let i = 0; i < args.out.length; i++) {
       const join_value = args.rows[i][parent_by];
 
-      if (join_value == null) {
+      if (is.nullish(join_value)) {
         args.out[i][args.name] = empty;
         continue;
       }
@@ -585,7 +585,7 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
 
     // apply per-parent limit if needed
     const per_parent = args.kind === "one" ? 1 : args.limit;
-    if (per_parent !== undefined) {
+    if (is.defined(per_parent)) {
       const grouped = new Map<unknown, Dict[]>();
       for (const row of rows) {
         const key = row[args.by];
@@ -613,7 +613,7 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
 
     for (const [field, value] of Object.entries(args.set)) {
       const mongo_field = this.#to_mongo_pk(field, as.pk);
-      if (value === null) {
+      if (is.null(value)) {
         $unset[mongo_field] = "";
       } else {
         $set[mongo_field] = await bind_value(as.types[field], value);

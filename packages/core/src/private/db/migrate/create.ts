@@ -9,6 +9,7 @@ import type Store from "#store/Store";
 import cli from "@rcompat/cli";
 import runtime from "@rcompat/runtime";
 import string from "@rcompat/string";
+import is from "@rcompat/is";
 
 type MigrationDiff =
   | { op: "create"; store: Store<any> }
@@ -108,7 +109,7 @@ export default async function create_migration(desc: string) {
     const current = await store.db.schema.introspect(store.table, store.pk);
 
     // table doesn't exist yet, create
-    if (current === null) {
+    if (is.null(current)) {
       diffs.push({
         op: "create",
         store,

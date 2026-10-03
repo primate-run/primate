@@ -3,6 +3,7 @@ import assert from "@rcompat/assert";
 import fn from "@rcompat/fn";
 import symbol from "@rcompat/symbol";
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 
 type Normalize<T> = (key: keyof T & string) => string;
 type Options<T> = {
@@ -72,7 +73,7 @@ export default class RequestBag<T extends Dict = Dict<string>> {
   *[Symbol.iterator](): IterableIterator<[keyof T & string, T[keyof T & string]]> {
     for (const k of Object.keys(this.#contents as object)) {
       const v = this.#contents[k as keyof T];
-      if (v !== undefined) {
+      if (is.defined(v)) {
         yield [k as keyof T & string, v as T[keyof T & string]] as const;
       }
     }
@@ -89,7 +90,7 @@ export default class RequestBag<T extends Dict = Dict<string>> {
     const k = this.#normalize(key) as keyof T;
     if (this.#hasOwn(k as string)) {
       const v = this.#contents[k];
-      if (v !== undefined) return v as T[K];
+      if (is.defined(v)) return v as T[K];
     }
     throw E.request_bag_missing_key(this.#name, key);
   }
@@ -113,7 +114,7 @@ export default class RequestBag<T extends Dict = Dict<string>> {
    */
   has<K extends keyof T & string>(key: K): boolean {
     const k = this.#normalize(key) as keyof T;
-    return this.#hasOwn(k as string) && this.#contents[k] !== undefined;
+    return this.#hasOwn(k as string) && is.defined(this.#contents[k]);
   }
 
   /** Returns {@link raw}. Useful in template strings. */

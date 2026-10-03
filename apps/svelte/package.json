@@ -21,6 +21,7 @@
     "@primate/svelte": "workspace:^",
     "@rcompat/assert": "^0.14.0",
     "@rcompat/env": "^0.23.0",
+    "@rcompat/is": "^0.12.2",
     "bits-ui": "^2.19.4",
     "mode-watcher": "^1.1.0",
     "pema": "workspace:^",

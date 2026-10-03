@@ -9,6 +9,7 @@ import type Store from "#store/Store";
 import type { Dict } from "@rcompat/type";
 import type { StoreSchema } from "pema";
 import p from "pema";
+import is from "@rcompat/is";
 
 type CookieOptions = {
   httpOnly: boolean;
@@ -22,7 +23,7 @@ function cookie(name: string, value: string, options: CookieOptions) {
   const parts = [`${name}=${value}`];
   parts.push(`Path=${options.path}`);
   parts.push(`SameSite=${options.sameSite}`);
-  if (options.maxAge !== undefined) parts.push(`Max-Age=${options.maxAge}`);
+  if (is.defined(options.maxAge)) parts.push(`Max-Age=${options.maxAge}`);
   if (options.httpOnly) parts.push("HttpOnly");
   if (options.secure) parts.push("Secure");
   return parts.join("; ");
@@ -55,7 +56,7 @@ export default function session_module(config: Config) {
         const sid = request.cookies.try(name);
 
         // Look up session by session_id
-        const existing = sid !== undefined
+        const existing = is.defined(sid)
           ? await store.find({ where: { session_id: sid }, limit: 1 })
           : [];
         const exists = existing.length > 0;
@@ -95,7 +96,7 @@ export default function session_module(config: Config) {
         const snap = session[kSerialize]();
 
         // no cookie coming in, no session created
-        if (sid === undefined && !snap.exists) return response;
+        if (is.undefined(sid) && !snap.exists) return response;
 
         const options: CookieOptions = { ...cookie_config, secure };
 
@@ -103,7 +104,7 @@ export default function session_module(config: Config) {
         if (!exists) {
           if (!snap.exists) {
             // stale cookie -> clear
-            if (sid !== undefined) {
+            if (is.defined(sid)) {
               response.headers.append("set-cookie", cookie(name, "", {
                 ...options, maxAge: 0,
               }));

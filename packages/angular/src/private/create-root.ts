@@ -1,4 +1,5 @@
 import root_selector from "#root-selector";
+import is from "@rcompat/is";
 
 export default (depth: number) => {
   const n = depth;
@@ -10,7 +11,7 @@ export default (depth: number) => {
       </ng-container>
     }`;
 
-    if (child === null) return leaf;
+    if (is.null(child)) return leaf;
 
     return `<ng-template #${slot}>${child}</ng-template>
       @if (has(${i + 1})) {

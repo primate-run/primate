@@ -9,6 +9,7 @@ import partition from "app:partition";
 import type Data from "#client/Data";
 import assets from "#client/assets";
 import root from "#client/root";
+import is from "@rcompat/is";
 
 class ClientApp {
   async start() {
@@ -17,7 +18,7 @@ class ClientApp {
     });
     const hydration = document.getElementById("hydration")?.textContent;
 
-    if (hydration !== undefined) {
+    if (is.defined(hydration)) {
       const data = JSON.parse(hydration) as Data;
       if (data.partition === partition) {
         await assets.initial(data);

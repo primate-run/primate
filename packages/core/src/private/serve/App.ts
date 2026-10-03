@@ -78,7 +78,7 @@ function query_input(url: URL, declared: string[]) {
   for (const [raw, value] of url.searchParams) {
     const key = names.get(raw.toLowerCase()) ?? raw.toLowerCase();
     const previous = seen.get(key);
-    if (previous !== undefined && previous !== raw) {
+    if (is.defined(previous) && previous !== raw) {
       throw new ParseError([{
         input: raw,
         message: `query keys ${previous} and ${raw} differ only by case`,
@@ -140,7 +140,7 @@ export function render_modulepreloads(
       queue.push(src);
       const asset = assets.find(candidate =>
         candidate.src === src && candidate.type === "js");
-      if (asset !== undefined) preload.push(asset);
+      if (is.defined(asset)) preload.push(asset);
     }
   }
 
@@ -272,19 +272,19 @@ export default class ServeApp extends App {
     const assets = this.serve_assets.bind(this);
     const bound_route = (request: RequestFacade) => route(this, request);
 
-    if (init.session !== undefined) {
+    if (is.defined(init.session)) {
       this.module(session_module(init.session));
     }
 
     const i18n_config = init.facade[s_config].i18n;
-    if (i18n_config !== undefined) this.module(i18n_module(i18n_config));
+    if (is.defined(i18n_config)) this.module(i18n_module(i18n_config));
 
     this.module(create({
       name: "builtin/handle",
       setup({ onHandle }) {
         onHandle(async request => {
           const asset = await assets(request.url.pathname);
-          if (asset !== undefined) return asset;
+          if (is.defined(asset)) return asset;
 
           return new Promise<Response>((resolve, reject) => {
             request_storage().run(request, async () => {
@@ -344,14 +344,14 @@ export default class ServeApp extends App {
     if (partial === true) return body;
 
     const entrypoint_names = Object.keys(this.config("entrypoints") ?? {});
-    const group_name = group === undefined ? undefined : group_entrypoint(group);
+    const group_name = is.undefined(group) ? undefined : group_entrypoint(group);
     const partition_assets = this.#assets.filter(asset =>
       asset.partition === partition);
     const preload_roots = partition_assets.flatMap(asset =>
       asset.type === "js"
         && (asset.entrypoint === "app"
-          || (group_name !== undefined && asset.entrypoint === group_name))
-        && asset.src !== undefined
+          || (is.defined(group_name) && asset.entrypoint === group_name))
+        && is.defined(asset.src)
         && head?.includes(`src="${asset.src}"`) === true
         ? [asset.src]
         : []);
@@ -362,7 +362,7 @@ export default class ServeApp extends App {
     );
     const rendered_head = render_head(
       partition_assets.filter(asset =>
-        (asset.entrypoint === undefined
+        (is.undefined(asset.entrypoint)
           || asset.entrypoint === "app"
           || asset.entrypoint === group_name)
         && !entrypoint_names.includes(asset.entrypoint ?? ""),
@@ -416,7 +416,7 @@ export default class ServeApp extends App {
     const entrypoints = new Set(Object.keys(this.config("entrypoints") ?? {})
       .filter(name => !overridden.includes(name)
         && template.includes(`%${name}%`)));
-    const group_name = group === undefined ? undefined : group_entrypoint(group);
+    const group_name = is.undefined(group) ? undefined : group_entrypoint(group);
     return this.#assets
       .filter(asset => asset.partition === partition
         && is.defined(asset.src)
@@ -497,11 +497,11 @@ export default class ServeApp extends App {
     if (this.mode === "development") {
       const client_asset = this.root.join(location.client, pathname);
       const client_response = await this.#try_serve(client_asset);
-      if (client_response !== undefined) return client_response;
+      if (is.defined(client_response)) return client_response;
 
       const static_asset = this.root.join("..", location.static, pathname);
       const static_response = await this.#try_serve(static_asset);
-      if (static_response !== undefined) return static_response;
+      if (is.defined(static_response)) return static_response;
 
       return undefined;
     }
@@ -660,7 +660,7 @@ export default class ServeApp extends App {
 
       const { contentType, body, path, query } = route_path.options;
 
-      if (contentType !== undefined) {
+      if (is.defined(contentType)) {
         const raw = request.headers.try("content-type") ?? "";
         const actual = raw.split(";")[0].trim().toLowerCase();
         if (actual !== contentType) {
@@ -694,7 +694,7 @@ export default class ServeApp extends App {
             }),
           }
           : {}),
-        ...(body !== undefined && contentType !== undefined
+        ...(is.defined(body) && is.defined(contentType)
           ? { body: request.body[BodyPatch]({ contentType, schema: body }) }
           : {}),
       });

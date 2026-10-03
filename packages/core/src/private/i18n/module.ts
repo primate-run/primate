@@ -58,7 +58,7 @@ export default function i18n_module(config: Config) {
   let secure = false;
 
   if (locales.length < 1) throw E.at_least_one_locale();
-  if (default_locale === undefined) throw E.missing_default_locale(locales);
+  if (is.undefined(default_locale)) throw E.missing_default_locale(locales);
   if (!locales.includes(default_locale)) {
     throw E.unused_default_locale(default_locale, locales);
   }
@@ -74,7 +74,7 @@ export default function i18n_module(config: Config) {
       onHandle((request, next) => {
         const requested = request.headers.try(PERSIST_HEADER);
 
-        if (requested !== undefined) {
+        if (is.defined(requested)) {
           if (persist !== "cookie") return no_content();
           if (!locales.includes(requested)) return no_content();
 
@@ -99,7 +99,7 @@ export default function i18n_module(config: Config) {
           ? request.cookies.try(COOKIE_NAME)
           : undefined;
 
-        const persisted_locale = cookie_locale !== undefined
+        const persisted_locale = is.defined(cookie_locale)
           && locales.includes(cookie_locale)
           ? cookie_locale
           : undefined;

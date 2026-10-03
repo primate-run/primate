@@ -1,4 +1,5 @@
 import E from "#db/errors";
+import is from "@rcompat/is";
 
 export type MigrationInfo = {
   id: number;
@@ -23,7 +24,7 @@ export default function migration_plan<T extends MigrationInfo>(
   }
 
   const duplicate = [...names].find(([, files]) => files.length > 1);
-  if (duplicate !== undefined) {
+  if (is.defined(duplicate)) {
     const [id, files] = duplicate;
     throw E.migration_id_duplicate(id, files);
   }
@@ -33,7 +34,7 @@ export default function migration_plan<T extends MigrationInfo>(
   const out_of_order = ordered.find(({ id }) =>
     id < current && !applied_ids.has(id),
   );
-  if (out_of_order !== undefined) {
+  if (is.defined(out_of_order)) {
     throw E.migration_out_of_order(
       out_of_order.id,
       out_of_order.name,

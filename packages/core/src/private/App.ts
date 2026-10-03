@@ -117,7 +117,7 @@ export default class App {
     let frames: RequestError["frames"] = [];
     try {
       const stack = error_stack(error.cause);
-      if (stack !== undefined) {
+      if (is.defined(stack)) {
         const generated = this.#path.build.join("server.js").path;
         const map_file = `${generated}.map`;
         const map = this.#mode === "production"

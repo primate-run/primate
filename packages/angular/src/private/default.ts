@@ -3,6 +3,7 @@ import init from "#init";
 import signal_inputs from "#signal-inputs";
 import frontend from "@primate/core/frontend";
 import ts from "typescript";
+import is from "@rcompat/is";
 
 function compile(text: string, lib: string[]) {
   const result = ts.transpileModule(signal_inputs(text), {
@@ -20,7 +21,7 @@ function compile(text: string, lib: string[]) {
 
   return {
     js: result.outputText,
-    css: style_match === null ? "" : style_match[1]
+    css: is.null(style_match) ? "" : style_match[1]
       .replace(/['"`]/g, "")
       .replace(/\\n/g, "\n")
       .trim(),

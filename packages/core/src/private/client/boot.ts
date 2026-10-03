@@ -6,6 +6,7 @@ import storage from "#client/storage";
 import submit from "#client/submit";
 import http from "@rcompat/http";
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 
 export const intercept_link = (
   event: MouseEvent,
@@ -27,7 +28,7 @@ type FormSubmission = {
 };
 
 const form_value = (value: FormDataEntryValue) =>
-  typeof value === "string" ? value : value.name;
+  is.string(value) ? value : value.name;
 
 export const form_submission = (
   form: HTMLFormElement,
@@ -50,7 +51,7 @@ export const form_submission = (
     : form.method;
   if (raw_method.toLowerCase() === "dialog") return;
   const method = raw_method.toLowerCase() === "post" ? "post" : "get";
-  const data = submitter === null
+  const data = is.null(submitter)
     ? new FormData(form)
     : new FormData(form, submitter);
 
@@ -111,7 +112,7 @@ export default <T extends Dict>(
   let restoring_history:
     ReturnType<typeof storage.snapshot> | undefined;
   globalThis.addEventListener("popstate", event => {
-    if (restoring_history !== undefined
+    if (is.defined(restoring_history)
       && storage.matches(event.state, restoring_history)) {
       restoring_history = undefined;
       return;
@@ -120,7 +121,7 @@ export default <T extends Dict>(
     const snapshot = storage.snapshot();
     const pending_state = event.state;
     const movement = storage.move(event.state);
-    if (movement !== undefined) {
+    if (is.defined(movement)) {
       const restored = movement.direction === "back"
         ? storage.back()
         : storage.forward();
@@ -179,7 +180,7 @@ export default <T extends Dict>(
     const target = event.target as HTMLFormElement;
     const submitter = (event as SubmitEvent).submitter ?? null;
     const submission = form_submission(target, submitter);
-    if (submission === undefined) return;
+    if (is.undefined(submission)) return;
 
     event.preventDefault();
     try {

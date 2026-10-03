@@ -34,9 +34,9 @@ function Q(strings: TemplateStringsArray, ...values: (string | unknown[])[]) {
     const value = values[i];
     let processed: string;
 
-    if (Array.isArray(value)) {
+    if (is.array(value)) {
       processed = value.join(", ");
-    } else if (typeof value === "string") {
+    } else if (is.string(value)) {
 
       processed = sql.quote(value);
     } else {
@@ -60,7 +60,7 @@ const sql = {
   quote,
 
   orderBy(types: Types, sort?: Sort, alias?: string) {
-    if (sort === undefined) return "";
+    if (is.undefined(sort)) return "";
     const columns = Object.entries(sort);
     if (columns.length === 0) throw E.field_required("sort");
     assert_columns(types, columns.map(([k]) => k));
@@ -76,7 +76,7 @@ const sql = {
   },
 
   limit(limit?: number) {
-    return limit !== undefined ? ` LIMIT ${limit}` : "";
+    return is.defined(limit) ? ` LIMIT ${limit}` : "";
   },
 
   aliases(tables: string[]) {
@@ -100,7 +100,7 @@ const sql = {
   },
 
   columns(types: Types, columns?: string[]) {
-    if (columns === undefined) return "*";
+    if (is.undefined(columns)) return "*";
     if (columns.length === 0) throw E.field_required("select");
     assert_columns(types, columns);
     return columns.map(quote).join(", ");
@@ -116,15 +116,15 @@ const sql = {
     if (rels.length !== 1) return false;
 
     const r = rels[0];
-    if (parent.pk === null) return false;
+    if (is.null(parent.pk)) return false;
 
     return (
       !r.reverse &&
       r.kind === "many" &&
-      r.limit === undefined &&
-      r.sort === undefined &&
+      is.undefined(r.limit) &&
+      is.undefined(r.sort) &&
       Object.keys(r.where).length === 0 &&
-      r.as.pk !== null
+      !is.null(r.as.pk)
     );
   },
 
@@ -136,7 +136,7 @@ const sql = {
     const out: Dict<R> = {};
 
     for (const [key, value] of Object.entries(row)) {
-      if (value === null) continue;
+      if (is.null(value)) continue;
 
       assert.true(key in types, E.field_unknown(key, "unbind"));
 
@@ -152,7 +152,7 @@ const sql = {
     relation_args: ReadRelationsArgs,
     unbind: (type: DataKey, value: unknown) => T,
   ): Dict[] {
-    if (as.pk === null) throw E.relation_requires_pk("parent");
+    if (is.null(as.pk)) throw E.relation_requires_pk("parent");
 
     const base_alias = args.aliases[as.table];
     const base_pk_key = `${base_alias}_${as.pk}`;
@@ -168,7 +168,7 @@ const sql = {
         const parent: Dict = {};
         for (const f of base_fields) {
           const v = base_row[`${base_alias}_${f}`];
-          if (v == null) continue;
+          if (is.nullish(v)) continue;
           parent[f] = unbind(as.types[f], v);
         }
         for (const [name, relation] of relation_entries) {
@@ -182,22 +182,22 @@ const sql = {
       for (const [name, relation] of relation_entries) {
         const alias = args.aliases[relation.as.table];
         const pk = relation.as.pk;
-        if (pk === null) continue;
+        if (is.null(pk)) continue;
 
         const pk_key = `${alias}_${pk}`;
-        if (base_row[pk_key] == null) continue;
+        if (is.nullish(base_row[pk_key])) continue;
 
         const fields = relation.fields ?? Object.keys(relation.as.types);
         const row: Dict = {};
         for (const field of fields) {
           const v = base_row[`${alias}_${field}`];
-          if (v == null) continue;
+          if (is.nullish(v)) continue;
           row[field] = unbind(relation.as.types[field], v);
         }
 
         if (relation.kind === "many") {
           (parent[name] as Dict[]).push(row);
-        } else if (parent[name] === null) {
+        } else if (is.null(parent[name])) {
           parent[name] = row;
         }
       }

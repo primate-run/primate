@@ -5,6 +5,7 @@ import type { BuildApp, Module } from "@primate/core";
 import server from "@primate/core/server";
 import fs from "@rcompat/fs";
 import io from "@rcompat/io";
+import is from "@rcompat/is";
 
 const PACKAGE = "primate-run";
 const [MAJOR, MINOR] = server.TAG.split(".").map(Number);
@@ -30,10 +31,10 @@ async function show_package(app: BuildApp): Promise<string | null> {
 
 async function check_version(app: BuildApp) {
   const output = await show_package(app);
-  if (output === null) throw E.pkg_not_found();
+  if (is.null(output)) throw E.pkg_not_found();
 
   const version_match = output.match(/Version:\s*(\d+)\.(\d+)\.(\d+)/);
-  if (version_match === null) throw E.pkg_not_found();
+  if (is.null(version_match)) throw E.pkg_not_found();
 
   const [major, minor] = version_match.slice(1).map(Number);
   if (major !== MAJOR || minor !== MINOR) throw E.pkg_mismatch(major, minor);

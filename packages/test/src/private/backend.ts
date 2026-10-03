@@ -4,6 +4,7 @@ import fn from "@rcompat/fn";
 import http from "@rcompat/http";
 import test from "@rcompat/test";
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 
 function multipart(body: unknown) {
   // Accept either a prebuilt FormData or a plain object
@@ -13,7 +14,7 @@ function multipart(body: unknown) {
     const fd = new FormData();
     for (const [k, v] of Object.entries(body ?? {})) {
       // Strings like a real form; files/blobs should be appended by caller
-      fd.append(k, v == null ? "" : String(v));
+      fd.append(k, is.nullish(v) ? "" : String(v));
     }
     return fd;
   }

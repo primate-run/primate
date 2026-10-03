@@ -12,6 +12,7 @@ import type {
 } from "@primate/core/client";
 import core from "@primate/core/client";
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 
 type Field<T> = {
   name: string;
@@ -61,7 +62,7 @@ function form<Values extends Dict = Dict>(
   action_or_init?: FormAction | Initial<Values>,
   maybe_init?: Initial<Values>,
 ): FormView<Values> {
-  const is_action = typeof action_or_init === "function";
+  const is_action = is.function(action_or_init);
   const { initial, ...form_init } = (
     is_action ? (maybe_init ?? {}) : (action_or_init ?? {})
   ) as Initial<Values>;
@@ -71,7 +72,7 @@ function form<Values extends Dict = Dict>(
     : undefined;
   const controller = core.createForm({
     ...form_init,
-    ...(action !== undefined && {
+    ...(is.defined(action) && {
       action: action as (args: {
         body: unknown;
         path?: Dict<string>;
@@ -92,7 +93,7 @@ function form<Values extends Dict = Dict>(
     name: Name,
   ): Field<FormFieldValue<Values, Name>> {
     const cached = cache.get(name);
-    if (cached !== undefined) {
+    if (is.defined(cached)) {
       return cached as Field<FormFieldValue<Values, Name>>;
     }
     const form_errors = computed(() => {

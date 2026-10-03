@@ -26,6 +26,7 @@ import http from "@rcompat/http";
 import type { Dict, MaybePromise, Unpack } from "@rcompat/type";
 import type { ObjectType } from "pema";
 import p from "pema";
+import is from "@rcompat/is";
 
 export type { Module };
 
@@ -151,7 +152,7 @@ export default function frontend_module<
         if (app.mode === "development") {
           const asset = app.assets.find(candidate =>
             client_app_asset(candidate, partition));
-          if (asset === undefined) throw E.frontend_missing_app_js();
+          if (is.undefined(asset)) throw E.frontend_missing_app_js();
           const app_script = `<script type="module" src="${asset.src}"></script>`;
           return { body, head: head.concat(app_script), headers };
         }
@@ -165,7 +166,7 @@ export default function frontend_module<
       const app_asset = app.assets.find(candidate =>
         client_app_asset(candidate, partition));
 
-        if (app_asset === undefined) throw E.frontend_missing_app_js();
+        if (is.undefined(app_asset)) throw E.frontend_missing_app_js();
 
         const group_scripts = client.assets
           .filter(asset => asset.type === "js"
@@ -193,7 +194,7 @@ export default function frontend_module<
         const { as_layout, layouts = [], route } = transfer;
         if (as_layout) return load(view, props, app);
         const partition = app.client_partitions.resolve(request.url.pathname).name;
-        const group = typeof route === "string" ? route_group(route) : undefined;
+        const group = is.string(route) ? route_group(route) : undefined;
         const views = (await fn.async.map(layouts as Layout[], layout =>
           Promise.resolve(layout(app, { as_layout: true }, request))))
           // set the actual page as the last view
@@ -215,7 +216,7 @@ export default function frontend_module<
             Object.keys(options.placeholders ?? {}),
           ),
           frontend: init.name,
-          ...group === undefined ? {} : { group },
+          ...is.undefined(group) ? {} : { group },
           partition,
           view: init.layouts ? "root" : await normalize(view),
           csr,
@@ -323,7 +324,7 @@ export default function frontend_module<
             async onLoad(file) {
               if (!build_ssr) return "";
               // production: just compile to JS, don't bundle yet
-              if (compile_server !== undefined) {
+              if (is.defined(compile_server)) {
                 return await compile_server(await file.text(), file);
               }
 
@@ -332,14 +333,14 @@ export default function frontend_module<
           });
 
           // build
-          if (init.root !== undefined && compile_server !== undefined) {
+          if (is.defined(init.root) && is.defined(compile_server)) {
             const source = await compile_server(
               init.root.create(app.depth()), fs.ref(`root:${module_name}`));
             app.addRoot(rootname, source);
           }
 
           // publish
-          if (compile_client !== undefined) {
+          if (is.defined(compile_client)) {
             if (init.client) {
               conditions.forEach(c => app.conditions.add(c));
             }
@@ -350,7 +351,7 @@ export default function frontend_module<
                 const resolveDir = app.root.path;
                 const css_cache = new Map<string, string>();
 
-                if (init.root !== undefined) {
+                if (is.defined(init.root)) {
                   const root = init.root;
                   const filter = new RegExp(`^${module_name}:root`);
 
@@ -369,7 +370,7 @@ export default function frontend_module<
                   });
                 }
 
-                if (init.css !== undefined) {
+                if (is.defined(init.css)) {
                   build.onResolve({ filter: new RegExp(`^${module_name}:css:`) }, args => {
                     return { path: args.path, namespace: `${module_name}-css` };
                   });
@@ -486,9 +487,9 @@ export default function frontend_module<
                     , false, build_ssr, partition.name);
                   let contents = compiled.js;
 
-                  if (init.css !== undefined
-                    && compiled.css !== null
-                    && compiled.css !== undefined
+                  if (is.defined(init.css)
+                    && !is.null(compiled.css)
+                    && is.defined(compiled.css)
                     && compiled.css !== "") {
                     const css_path = `${module_name}:css:${args.path}`;
                     css_cache.set(css_path, compiled.css);

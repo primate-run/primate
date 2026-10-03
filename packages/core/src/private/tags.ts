@@ -3,6 +3,7 @@ import type Script from "#asset/Script";
 import type Style from "#asset/Style";
 import dict from "@rcompat/dict";
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 
 const attribute = (attributes: Dict<string>) => dict.empty(attributes)
   ? ""
@@ -32,7 +33,7 @@ export default {
   // outline: <script type integrity src></script>
   script({ code, id, inline, integrity, src, type }: Script) {
     return inline
-      ? id === undefined
+      ? is.undefined(id)
         ? tag("script", { attributes: { integrity, type }, code })
         : tag("script", { attributes: { id, integrity, type }, code })
       : tag("script", { attributes: { integrity, src, type } });

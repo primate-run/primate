@@ -1,5 +1,6 @@
 import response from "#response";
 import http from "@rcompat/http";
+import is from "@rcompat/is";
 
 type Source = {
   close(): void;
@@ -41,8 +42,8 @@ const handle = (body: Body) => {
         },
         send(name, data) {
           if (closed) return;
-          const event = data === undefined ? "" : `event: ${name}\n`;
-          const _data = JSON.stringify(data === undefined ? name : data);
+          const event = is.undefined(data) ? "" : `event: ${name}\n`;
+          const _data = JSON.stringify(is.undefined(data) ? name : data);
           controller.enqueue(encode(`${event}data:${_data}\n\n`));
         },
       });

@@ -1,5 +1,6 @@
 import assert from "@rcompat/assert";
 import p from "pema";
+import is from "@rcompat/is";
 
 const Schema = p({
   httpOnly: p.boolean.default(true),
@@ -20,7 +21,7 @@ export default function cookie(name: string, value: string, options: Options) {
   parts.push(`Path=${parsed.path}`);
   parts.push(`SameSite=${parsed.sameSite}`);
 
-  if (parsed.maxAge !== undefined) parts.push(`Max-Age=${parsed.maxAge}`);
+  if (is.defined(parsed.maxAge)) parts.push(`Max-Age=${parsed.maxAge}`);
   if (parsed.httpOnly) parts.push("HttpOnly");
   if (parsed.secure && parsed.sameSite !== "None") parts.push("Secure");
 

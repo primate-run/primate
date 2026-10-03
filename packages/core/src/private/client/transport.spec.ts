@@ -1,5 +1,6 @@
 import transport from "#client/transport";
 import test from "@rcompat/test";
+import is from "@rcompat/is";
 
 test.case(
   "client transport preserves redirect-chain fragments",
@@ -82,7 +83,7 @@ test.case(
       assert(calls.at(-1)?.url).equals("/external-start");
     } finally {
       globalThis.fetch = original_fetch;
-      if (original_location === undefined) {
+      if (is.undefined(original_location)) {
         Reflect.deleteProperty(globalThis, "location");
       } else {
         Object.defineProperty(globalThis, "location", original_location);

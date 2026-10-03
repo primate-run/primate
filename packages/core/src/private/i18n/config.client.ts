@@ -43,14 +43,14 @@ export default function i18n<const C extends Catalogs>(config: Config<C>) {
 
   function restore_cookie(request?: RestoreRequest) {
     const saved = request?.cookies?.[COOKIE_NAME] as Locale | undefined;
-    if (saved !== undefined && saved in catalogs) active_locale = saved;
+    if (is.defined(saved) && saved in catalogs) active_locale = saved;
   };
 
   function restore_storage(kind: "localStorage" | "sessionStorage") {
     try {
       const storage = kind === "localStorage" ? localStorage : sessionStorage;
       const saved = storage.getItem(PERSIST_STORAGE_KEY) as Locale | null;
-      if (saved !== null && saved in catalogs) active_locale = saved;
+      if (!is.null(saved) && saved in catalogs) active_locale = saved;
     } catch {
       // ignore storage failures
     }

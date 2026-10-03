@@ -1,3 +1,4 @@
+import is from "@rcompat/is";
 const attribute = "data-primate-marko-head";
 const server_id = "ssr";
 const allowed = new Set([
@@ -21,7 +22,7 @@ const selector = (id: string) => `[${attribute}="${id}"]`;
 
 function apply_title() {
   const active = [...entries.values()].findLast(entry =>
-    entry.title !== undefined);
+    is.defined(entry.title));
   document.title = active?.title ?? base_title ?? document.title;
 }
 
@@ -42,18 +43,18 @@ function render(container: HTMLTemplateElement | HTMLElement, id: string) {
   const signature = container.innerHTML;
   const duplicate = [...entries].find(([, entry]) =>
     entry.signature === signature)?.[0];
-  if (duplicate !== undefined) clear(duplicate);
+  if (is.defined(duplicate)) clear(duplicate);
   const content = container instanceof HTMLTemplateElement
     ? container.content
     : container;
   const elements = [...content.children];
   const invalid = elements.find(element => !allowed.has(element.tagName));
-  if (invalid !== undefined) {
+  if (is.defined(invalid)) {
     throw new Error(`Head may not contain <${invalid.tagName.toLowerCase()}>`);
   }
   const text = [...content.childNodes].find(node =>
     node.nodeType === Node.TEXT_NODE && node.textContent?.trim() !== "");
-  if (text !== undefined) {
+  if (is.defined(text)) {
     throw new Error("Head may only contain head elements");
   }
 
@@ -62,14 +63,14 @@ function render(container: HTMLTemplateElement | HTMLElement, id: string) {
     throw new Error("Head may only contain one <title>");
   }
   const title = titles.at(0);
-  if (title !== undefined
-    && [...entries.values()].some(entry => entry.title !== undefined)) {
+  if (is.defined(title)
+    && [...entries.values()].some(entry => is.defined(entry.title))) {
     throw new Error("May only contain one <title> across component hierarchy");
   }
 
   const entry: Entry = {
     signature,
-    ...title === undefined ? {} : { title: title.textContent },
+    ...is.undefined(title) ? {} : { title: title.textContent },
   };
 
   for (const source of elements) {

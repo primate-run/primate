@@ -1,5 +1,6 @@
 import route from "@/routes/route-client/blob";
 import { createSignal } from "solid-js";
+import is from "@rcompat/is";
 
 export default function ClientRouteBlob() {
   const [result, setResult] = createSignal<string | null>(null);
@@ -14,7 +15,7 @@ export default function ClientRouteBlob() {
   return (
     <>
       <button onClick={send}>Send</button>
-      {result() !== null && <span id="result">{result()}</span>}
+      {!is.null(result()) && <span id="result">{result()}</span>}
     </>
   );
 }

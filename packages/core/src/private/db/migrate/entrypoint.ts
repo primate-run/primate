@@ -5,6 +5,7 @@ import {
   migration_status,
 } from "#db/migrate/production";
 import runtime from "@rcompat/runtime";
+import is from "@rcompat/is";
 
 type CommandResult = {
   code: number;
@@ -13,7 +14,7 @@ type CommandResult = {
 };
 
 const message = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
+  is.error(error) ? error.message : String(error);
 
 export default async function migration_entrypoint(
   facade: AppFacade,
@@ -75,7 +76,7 @@ export async function run_migration_entrypoint(
 ) {
   let result = await migration_entrypoint(facade, migrations, runtime.args);
   const db = facade.config("db.migrations")?.db;
-  if (db !== undefined) {
+  if (is.defined(db)) {
     try {
       await db.close();
     } catch {

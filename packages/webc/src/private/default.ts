@@ -4,6 +4,7 @@ import hash from "@rcompat/crypto/hash";
 import error from "@rcompat/error";
 import type { FileRef } from "@rcompat/fs";
 import fs from "@rcompat/fs";
+import is from "@rcompat/is";
 
 const script_re = /(?<=<script)>(?<code>.*?)(?=<\/script>)/gus;
 const webc_class_name_re = /export default class (?<name>.*?) extends/u;
@@ -30,7 +31,7 @@ export default frontend({
         .map(({ groups }) => groups!.code);
       const { name } = script.match(webc_class_name_re)?.groups
         ?? { name: undefined };
-      if (name === undefined) throw errors.no_class_name(view);
+      if (is.undefined(name)) throw errors.no_class_name(view);
       const tag = (await normalize(view
         .debase(view.directory, "/").path)).replace("_", "-");
       const js = `${script}

@@ -1,13 +1,14 @@
 import error from "@rcompat/error";
+import is from "@rcompat/is";
 
 const MAX_INT = Number.MAX_SAFE_INTEGER;
 const t = error.template;
 
 function kind_of(x: unknown) {
-  if (x === null) return "null";
-  if (x instanceof Date) return "Date";
-  if (x instanceof URL) return "URL";
-  if (x instanceof Blob) return "Blob";
+  if (is.null(x)) return "null";
+  if (is.date(x)) return "Date";
+  if (is.url(x)) return "URL";
+  if (is.blob(x)) return "Blob";
   return typeof x;
 }
 

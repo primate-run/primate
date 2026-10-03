@@ -6,6 +6,7 @@ import string from "@rcompat/string";
 import type { Dict } from "@rcompat/type";
 import type { Tokens } from "marked";
 import { marked } from "marked";
+import is from "@rcompat/is";
 
 function slugify(text: string) {
   return text
@@ -17,7 +18,7 @@ function slugify(text: string) {
 function frontmatter(src: string): { body: string; meta: Dict | null } {
   const input = src.replace(/^\uFEFF/, "");
   const match = input.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
-  if (match === null) return {
+  if (is.null(match)) return {
     body: input,
     meta: null,
   };
@@ -79,7 +80,7 @@ export default frontend({
   onBuild(app, options) {
     const pretransform = options.pretransform ?? ((m: string) => m);
 
-    if (options.marked !== undefined) {
+    if (is.defined(options.marked)) {
       const renderer = { ...options.marked.renderer ?? {} };
       marked.use({ ...options.marked, renderer });
     }
@@ -100,7 +101,7 @@ export default frontend({
                 md: ${JSON.stringify(body)},
                 html: ${JSON.stringify(await marked.parse(body))},
                 toc: JSON.parse(${JSON.stringify(JSON.stringify(toc(body)))}),
-                meta: ${meta !== null ? JSON.stringify(meta) : "null"},
+                meta: ${!is.null(meta) ? JSON.stringify(meta) : "null"},
               };
             `,
             loader: "js",

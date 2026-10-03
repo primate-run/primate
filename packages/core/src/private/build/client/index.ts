@@ -18,6 +18,7 @@ import { group_entrypoint, route_group, route_path } from "#route/group";
 import { CodeError } from "@rcompat/error";
 import fs from "@rcompat/fs";
 import * as esbuild from "esbuild";
+import is from "@rcompat/is";
 
 const write_bootstrap = async (app: BuildApp) => {
   const build_start_script = `
@@ -150,7 +151,7 @@ export default async function build_client(app: BuildApp) {
       const groups = [...new Set(files.flatMap(file => {
         const relative = app.basename(file, app.path.routes);
         const group = route_group(relative);
-        if (group === undefined) return [];
+        if (is.undefined(group)) return [];
         const pathname = `/${route_path(relative)}`;
         return app.client_partitions.resolve(pathname).name === partition.name
           ? [group]

@@ -6,9 +6,10 @@ import E from "#errors";
 import Flags from "#Flags";
 import dict from "@rcompat/dict";
 import type { FileRef } from "@rcompat/fs";
+import is from "@rcompat/is";
 
 const no_config = (config?: Config) =>
-  config === undefined || dict.empty(config);
+  is.undefined(config) || dict.empty(config);
 
 async function find_config(root: FileRef): Promise<FileRef | undefined> {
   const ts_config = root.join("config/app.ts");
@@ -19,7 +20,7 @@ async function find_config(root: FileRef): Promise<FileRef | undefined> {
 
 async function get_config(root: FileRef): Promise<Config> {
   const config_file = await find_config(root);
-  if (config_file === undefined) return default_config()[s_config];
+  if (is.undefined(config_file)) return default_config()[s_config];
 
   try {
     const imported = (await config_file.import("default"))[s_config];

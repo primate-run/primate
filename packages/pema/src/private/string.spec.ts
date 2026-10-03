@@ -4,6 +4,7 @@ import type OptionalType from "#OptionalType";
 import { Code } from "#schema-errors";
 import type StringType from "#StringType";
 import test from "#test";
+import is from "@rcompat/is";
 
 test.case("fail", assert => {
   assert(p.string).invalid_type([1, null, undefined, true, [], {}]);
@@ -24,7 +25,7 @@ test.case("derive: async function returns unresolved promise", async assert => {
   const schema = p.string.derive(async value => value.length);
   const result = schema.parse("hello");
 
-  assert(result instanceof Promise).true();
+  assert(is.promise(result)).true();
   assert(await result).equals(5).type<number>();
 });
 

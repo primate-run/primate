@@ -1,6 +1,7 @@
 import type { FileRef } from "@rcompat/fs";
 import runtime from "@rcompat/runtime";
 import highlighter from "./highlighter.ts";
+import is from "@rcompat/is";
 
 const sorting = [
   "npm",
@@ -37,7 +38,7 @@ function make_captions(captionline: string) {
   const captions = captionline.split(",").map(p => p.split(":")[0]);
   const filenames = captionline.split(",").map(p => p.split(":")[1]);
 
-  const filename_block = filenames[0] !== undefined
+  const filename_block = is.defined(filenames[0])
     ? `<span class="filenames">${filenames.map((filename, i) =>
       `<span${i === 0 ? " class='active'" : ""}>${filename}</span>`)
       .join("")}</span>`
@@ -136,7 +137,7 @@ export default {
     const replacements = [];
 
     let match;
-    while ((match = externals.exec(text)) !== null) {
+    while (!is.null(match = externals.exec(text))) {
       const [fullMatch, folder] = match;
       replacements.push({ folder, fullMatch });
     }
@@ -157,7 +158,7 @@ export default {
       replacement = has_tabs ? "%%% " : "";
 
       const [filenamer] = files.filter(file => file.name === "filename.ts");
-      const has_filename = filenamer !== undefined;
+      const has_filename = is.defined(filenamer);
       const to_filename = has_filename
         ? await filenamer.import("default")
         : () => "";

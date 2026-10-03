@@ -3,6 +3,7 @@ import fs from "@rcompat/fs";
 import test from "@rcompat/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdir, readFile, symlink } from "node:fs/promises";
+import is from "@rcompat/is";
 
 const fixture = fs.ref(import.meta.dirname)
   .join("../../../../test/fixtures/source-map");
@@ -32,7 +33,7 @@ async function request(
 ) {
   const url = `http://127.0.0.1:${port}${path}`;
   for (let attempt = 0; attempt < 100; attempt++) {
-    if (child.exitCode !== null) {
+    if (!is.null(child.exitCode)) {
       throw new Error(`production server exited early: ${stderr()}`);
     }
     try {

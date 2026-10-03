@@ -68,7 +68,7 @@ export default class PartialType<
           if (e.issues.length > 0) issues.push(...e.issues);
         } else {
           // wrap non-ParseError into a properly-pathed issue at /<key>
-          const message = e && typeof (e as any).message === "string"
+          const message = e && is.string((e as any).message)
             ? (e as any).message
             : String(e);
           issues.push({

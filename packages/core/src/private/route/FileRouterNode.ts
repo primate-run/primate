@@ -2,6 +2,7 @@ import E from "#route/file-router-errors";
 import { is_route_group } from "#route/group";
 import type MatchedRoute from "#route/MatchedRoute";
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 
 type Match = MatchedRoute | undefined;
 type Params = Dict<string | undefined>;
@@ -105,7 +106,7 @@ export default class FileRouterNode {
   }
 
   get has_path() {
-    return this.path !== undefined;
+    return is.defined(this.path);
   }
 
   get #children() {
@@ -161,7 +162,7 @@ export default class FileRouterNode {
 
   collect(collected: Specials = {}, recursed = new Set<string>()): Specials {
     const { parent } = this;
-    if (parent === null) return collected;
+    if (is.null(parent)) return collected;
     for (const special of parent.specials()) {
       const name = special.#segment.slice(1);
       const { recursive } = FileRouterNode.#config.specials[name] ?? {};
@@ -189,7 +190,7 @@ export default class FileRouterNode {
       ? this.#groups
       : this.#dynamics;
     const existing = children.find(child => child.#segment === segment);
-    if (existing !== undefined) return existing;
+    if (is.defined(existing)) return existing;
     const interim = new FileRouterNode(this, segment);
     if (interim.type === STATIC) this.#statics.push(interim);
     else if (interim.type === GROUP) this.#groups.push(interim);
@@ -201,11 +202,11 @@ export default class FileRouterNode {
     if (parts.length === 0) return undefined;
     const [first] = parts;
     const static_child = this.#statics.find(child => child.#segment === first);
-    const candidates = static_child === undefined ? [] : [static_child];
+    const candidates = is.undefined(static_child) ? [] : [static_child];
     candidates.push(...this.#groups, ...this.#ranked_dynamics());
     for (const child of candidates) {
       const matched = child.match(parts, params, allow_index);
-      if (matched !== undefined) return matched;
+      if (is.defined(matched)) return matched;
       if (allow_index) {
         const index = child.match([...parts, "index"], params, false);
         if (index?.segment === "index") return index;
@@ -241,10 +242,10 @@ export default class FileRouterNode {
   }
 
   #match_anchor(parts: string[], params: Params) {
-    if (this.#path !== undefined) return this.return(parts, params);
+    if (is.defined(this.#path)) return this.return(parts, params);
     for (const group of this.#groups) {
       const matched = group.#match_empty(params);
-      if (matched !== undefined) return matched;
+      if (is.defined(matched)) return matched;
     }
     const optional = this.#ranked_dynamics().find(child => child.optional);
     return optional?.return([], params, optional.#path);
@@ -253,10 +254,10 @@ export default class FileRouterNode {
   #match_empty(params: Params): Match {
     for (const group of this.#groups) {
       const matched = group.#match_empty(params);
-      if (matched !== undefined) return matched;
+      if (is.defined(matched)) return matched;
     }
     const optional = this.#ranked_dynamics().find(child => child.optional);
-    if (optional !== undefined) {
+    if (is.defined(optional)) {
       return optional.return([], params, optional.#path);
     }
     const index = this.#statics.find(child => child.#segment === "index");
@@ -289,7 +290,7 @@ export default class FileRouterNode {
       if (parts.length === 0) {
         for (const group of this.#groups) {
           const matched = group.#match_empty(params);
-          if (matched !== undefined) return matched;
+          if (is.defined(matched)) return matched;
         }
         const optional = this.#ranked_dynamics().find(child => child.optional);
         return optional?.return([], params, optional.#path);
@@ -318,7 +319,7 @@ export default class FileRouterNode {
     const has_optionals = this.optionals().length > 0;
     if (has_optionals && this.has_path) throw E.double_route(this.#segment);
     for (const child of this.statics()) {
-      if (child.#segment === "index" && child.#path !== undefined) {
+      if (child.#segment === "index" && is.defined(child.#path)) {
         if (this.#type === STATIC && this.has_path) {
           throw E.double_route(this.#segment);
         }

@@ -40,12 +40,12 @@ function match(record: Dict, where: Dict) {
     const value = record[k];
 
     // null where (IS NULL semantics in this DB == key absent)
-    if (v === null) return value === null || value === undefined;
+    if (is.null(v)) return is.nullish(value);
 
     // operator objects: only plain dicts
     if (is.dict(v)) {
       // NULL / missing values don't match operator predicates
-      if (value === null || value === undefined) return false;
+      if (is.nullish(value)) return false;
 
       for (const [op, op_val] of Object.entries(v as Dict)) {
         switch (op) {
@@ -156,22 +156,22 @@ export default class MemoryDB implements DB<Tables> {
   get schema(): Schema {
     return {
       create: async (table, _pk, types) => {
-        if (this.#tables[table] !== undefined) return;
+        if (is.defined(this.#tables[table])) return;
         this.#tables[table] = [];
         this.#types[table] = types;
       },
       delete: table => {
-        if (this.#tables[table] !== undefined) delete this.#tables[table];
+        if (is.defined(this.#tables[table])) delete this.#tables[table];
       },
       introspect: table => {
-        if (this.#tables[table] === undefined) return null;
+        if (is.undefined(this.#tables[table])) return null;
         const types = this.#types[table] ?? {};
         return Object.fromEntries(
           Object.entries(types).map(([field, type]) => [field, [type]]),
         );
       },
       alter: (table, diff) => {
-        if (this.#types[table] === undefined) throw E.table_not_found(table);
+        if (is.undefined(this.#types[table])) throw E.table_not_found(table);
 
         const types = { ...this.#types[table] };
 
@@ -214,14 +214,14 @@ export default class MemoryDB implements DB<Tables> {
 
     let to_insert = record;
 
-    if (pk !== null && !(pk in record)) {
+    if (!is.null(pk) && !(pk in record)) {
       if (as.generate_pk === false) throw E.pk_required(pk);
       to_insert = { ...record, [pk]: this.#next_id(as) };
     }
 
-    if (pk !== null) {
+    if (!is.null(pk)) {
       const pv = to_insert[pk];
-      if (table.find(s => s[pk] === pv) !== undefined) throw E.pk_duplicate(pk);
+      if (is.defined(table.find(s => s[pk] === pv))) throw E.pk_duplicate(pk);
     }
 
     table.push({ ...to_insert });
@@ -266,7 +266,7 @@ export default class MemoryDB implements DB<Tables> {
     const base_rows = sorted.slice(offset, offset + limit);
 
     // no relations -> preserve existing behavior
-    if (args.with === undefined) {
+    if (is.undefined(args.with)) {
       const fields = args.fields ?? [];
       return (fields.length === 0
         ? base_rows
@@ -307,13 +307,13 @@ export default class MemoryDB implements DB<Tables> {
       // reverse one: FK on parent points to target PK
       if (kind === "one" && reverse) {
         const target_pk = target_as.pk;
-        if (target_pk === null) throw E.relation_requires_pk("target");
+        if (is.null(target_pk)) throw E.relation_requires_pk("target");
 
         for (let i = 0; i < out.length; i++) {
           const parent_full = base_full[i];
           const fk_value = parent_full[fk];
 
-          if (fk_value == null) {
+          if (is.nullish(fk_value)) {
             (out[i])[r_name] = null;
             continue;
           }
@@ -323,11 +323,11 @@ export default class MemoryDB implements DB<Tables> {
             t[target_pk] === fk_value && match(t, r_where),
           );
 
-          if (r_sort !== undefined && Object.keys(r_sort).length > 0) {
+          if (is.defined(r_sort) && Object.keys(r_sort).length > 0) {
             candidates = candidates.toSorted((a, b) => to_sorted(a, b, r_sort));
           }
 
-          if (r_limit !== undefined) candidates = candidates.slice(0, r_limit);
+          if (is.defined(r_limit)) candidates = candidates.slice(0, r_limit);
 
           const got = candidates[0];
           (out[i])[r_name] = got ? project_rel(got) : null;
@@ -338,7 +338,7 @@ export default class MemoryDB implements DB<Tables> {
 
       // non-reverse: FK on target points to parent PK
       const parent_pk = as.pk;
-      if (parent_pk === null) throw E.relation_requires_pk("parent");
+      if (is.null(parent_pk)) throw E.relation_requires_pk("parent");
 
       const parent_keys = new Set(base_full.map(r => r[parent_pk]));
       const grouped = new Map<unknown, Dict[]>();
@@ -349,7 +349,7 @@ export default class MemoryDB implements DB<Tables> {
         if (!match(row, r_where)) continue;
 
         const bucket = grouped.get(key);
-        if (bucket !== undefined) bucket.push(row);
+        if (is.defined(bucket)) bucket.push(row);
         else grouped.set(key, [row]);
       }
 
@@ -359,16 +359,16 @@ export default class MemoryDB implements DB<Tables> {
 
         let rows = grouped.get(key) ?? [];
 
-        if (r_sort !== undefined && Object.keys(r_sort).length > 0) {
+        if (is.defined(r_sort) && Object.keys(r_sort).length > 0) {
           rows = rows.toSorted((a, b) => to_sorted(a, b, r_sort));
         }
 
         if (kind === "one") {
-          if (r_limit !== undefined) rows = rows.slice(0, r_limit);
+          if (is.defined(r_limit)) rows = rows.slice(0, r_limit);
           const got = rows[0];
           (out[i])[r_name] = got ? project_rel(got) : null;
         } else {
-          if (r_limit !== undefined) rows = rows.slice(0, r_limit);
+          if (is.defined(r_limit)) rows = rows.slice(0, r_limit);
           (out[i])[r_name] = rows.map(project_rel);
         }
       }
@@ -388,7 +388,7 @@ export default class MemoryDB implements DB<Tables> {
     return matched.map(record => {
       const changed = dict.filter({ ...record, ...args.set },
         (_, value) => !is.null(value));
-      const index = pk !== null
+      const index = !is.null(pk)
         ? table.findIndex(stored => stored[pk] === record[pk])
         : table.findIndex(stored => stored === record);
       table.splice(index, 1, changed);

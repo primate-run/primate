@@ -4,6 +4,7 @@ import type {
   RequestFacade,
 } from "@primate/core";
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 
 type FileEntry = {
   bytes: Uint8Array;
@@ -70,7 +71,7 @@ function to_dict(obj: Record<string, unknown> | URLSearchParams): Dict {
     obj.forEach((v, k) => { out[k] = v; });
   } else {
     for (const [k, v] of Object.entries(obj)) {
-      out[k] = v == null ? "" : String(v);
+      out[k] = is.nullish(v) ? "" : String(v);
     }
   }
   return out;

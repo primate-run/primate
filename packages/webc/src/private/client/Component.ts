@@ -1,4 +1,5 @@
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 
 export default class Component extends HTMLElement {
   #props: Dict;
@@ -8,7 +9,7 @@ export default class Component extends HTMLElement {
   constructor(props?: Dict) {
     super();
 
-    this.#props = props === undefined
+    this.#props = is.undefined(props)
       // <sub-component name="bob" />
       ? Object.fromEntries(this.getAttributeNames().map(key =>
         [key, this.getAttribute(key)]))
@@ -29,7 +30,7 @@ export default class Component extends HTMLElement {
 
     const root = this.shadowRoot;
 
-    if (root === null) {
+    if (is.null(root)) {
       return;
     }
 

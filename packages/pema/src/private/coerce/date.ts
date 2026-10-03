@@ -13,7 +13,7 @@ function epoch(n: number, digits?: number): Date | undefined {
   const ms = is.defined(digits) ? (digits >= 13 ? n : n * 1000) : n;
   const date = new Date(ms);
 
-  return Number.isNaN(date.getTime()) ? undefined : date;
+  return is.nan(date.getTime()) ? undefined : date;
 }
 
 function fromNumber(n: number) {
@@ -36,13 +36,13 @@ function fromString(raw: string) {
   // ISO date-only -> interpret as UTC midnight
   if (ISO_DATE.test(s)) {
     const date = new Date(`${s}T00:00:00.000Z`);
-    return Number.isNaN(date.getTime()) ? raw : date;
+    return is.nan(date.getTime()) ? raw : date;
   }
 
   // ISO datetime *with* timezone
   if (ISO_DATETIME_TZ.test(s)) {
     const date = new Date(s);
-    return Number.isNaN(date.getTime()) ? raw : date;
+    return is.nan(date.getTime()) ? raw : date;
   }
 
   return raw;
@@ -50,7 +50,7 @@ function fromString(raw: string) {
 
 export default function coerceDate(x: unknown) {
   // already a Date
-  if (x instanceof Date) return x;
+  if (is.date(x)) return x;
 
   // numbers are treated as epochs
   if (is.finite(x)) return fromNumber(x as number);

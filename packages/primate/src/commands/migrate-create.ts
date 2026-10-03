@@ -2,6 +2,7 @@ import migrate from "@primate/core/db/migrate";
 import error from "@rcompat/error";
 import runtime from "@rcompat/runtime";
 import type Command from "./Command.js";
+import is from "@rcompat/is";
 
 const name_flag = "--name";
 
@@ -15,7 +16,7 @@ const errors = error.coded({
 
 const command_migrate_create: Command = async () => {
   const name = runtime.flags.try(name_flag);
-  if (name === undefined) throw errors.create_requires_name_flag();
+  if (is.undefined(name)) throw errors.create_requires_name_flag();
   await migrate.create(name);
 };
 export default command_migrate_create;

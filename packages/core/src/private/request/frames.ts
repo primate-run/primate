@@ -36,7 +36,7 @@ function file_path(file: string) {
 
 function parse(line: string): ParsedFrame | undefined {
   const match = line.match(stack_frame);
-  if (match === null) return undefined;
+  if (is.null(match)) return undefined;
   return {
     function: match[1],
     file: file_path(match[2]),
@@ -70,36 +70,36 @@ export function map_stack(
   const generated = file_path(options.generated);
   return stack.split("\n").flatMap(line => {
     const parsed = parse(line);
-    if (parsed === undefined) return [];
+    if (is.undefined(parsed)) return [];
 
     if (parsed.file.startsWith("primate-app:")) {
       return [{ ...parsed, file: parsed.file.slice("primate-app:".length) }];
     }
 
-    if (parsed.file === generated && options.map !== undefined) {
+    if (parsed.file === generated && is.defined(options.map)) {
       const mapped = options.map.original(parsed.line, parsed.column);
-      if (mapped === undefined) return [];
+      if (is.undefined(mapped)) return [];
       const file = mapped.source.startsWith("primate-app:")
         ? mapped.source.slice("primate-app:".length)
         : relative(
           absolute(mapped.source, options.map_file),
           options.root,
         );
-      if (file === undefined) return [];
+      if (is.undefined(file)) return [];
       return [{
         file,
         line: mapped.line,
         column: mapped.column,
-        ...mapped.name !== undefined
+        ...is.defined(mapped.name)
           ? { function: mapped.name }
-          : parsed.function === undefined
+          : is.undefined(parsed.function)
             ? {}
             : { function: parsed.function },
       }];
     }
 
     const file = relative(parsed.file, options.root);
-    return file === undefined ? [] : [{ ...parsed, file }];
+    return is.undefined(file) ? [] : [{ ...parsed, file }];
   });
 }
 

@@ -2,13 +2,14 @@ import type AsyncType from "#AsyncType";
 import p from "#index";
 import type StringType from "#StringType";
 import test from "#test";
+import is from "@rcompat/is";
 
 test.case("async", async assert => {
   const schema = p.async({ name: p.string });
   const parsed = schema.parse({ name: "John" });
 
   assert(schema).type<AsyncType<{ name: StringType }>>();
-  assert(parsed instanceof Promise).true();
+  assert(is.promise(parsed)).true();
   assert(await parsed).equals({ name: "John" }).type<{ name: string }>();
 });
 

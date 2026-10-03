@@ -49,7 +49,7 @@ function Q(strings: TemplateStringsArray, ...values: (string | unknown[])[]) {
 
     if (is.array(value)) {
       processed = value.join(", ");
-    } else if (typeof value === "string") {
+    } else if (is.string(value)) {
 
       processed = quote(value);
     } else {
@@ -454,7 +454,7 @@ export default class PostgreSQL
     if (base.BIGINT_STRING_TYPES.includes(type)) {
       const q = Q`SELECT MAX((${pk})::numeric)::text AS v FROM ${as.table}`;
       const rows = await this.#sql<{ v: PK }[]>(q);
-      return rows[0]?.v !== null ? BigInt(rows[0].v) + 1n : 1n;
+      return !is.null(rows[0]?.v) ? BigInt(rows[0].v) + 1n : 1n;
     }
 
     throw "unreachable";
@@ -661,7 +661,7 @@ export default class PostgreSQL
     if (is.null(parent_by)) throw E.relation_requires_pk("parent");
 
     const join_values = [...new Set(
-      args.rows.map(r => r[parent_by]).filter(v => v != null),
+      args.rows.map(r => r[parent_by]).filter(v => !is.nullish(v)),
     )];
 
     const is_many = relation.kind === "many";
@@ -685,7 +685,7 @@ export default class PostgreSQL
     for (let i = 0; i < args.out.length; i++) {
       const join_value = args.rows[i][parent_by];
 
-      if (join_value == null) {
+      if (is.nullish(join_value)) {
         args.out[i][args.table] = is_many ? [] : null;
         continue;
       }

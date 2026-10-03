@@ -26,7 +26,8 @@
     "@primate/core": "workspace:^",
     "@rcompat/crypto": "^0.22.0",
     "@rcompat/error": "^0.9.0",
-    "@rcompat/fs": "^0.35.3"
+    "@rcompat/fs": "^0.35.3",
+    "@rcompat/is": "^0.12.2"
   },
   "devDependencies": {
     "@rcompat/type": "^0.18.0"

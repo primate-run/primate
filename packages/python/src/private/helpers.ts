@@ -1,17 +1,16 @@
+import is from "@rcompat/is";
 function integer(n: number) {
-  return Number.isInteger(n);
+  return is.int(n);
 }
 
 export default {
   type(value: unknown) {
-    if (typeof value === "number") return integer(value) ? "integer" : "float";
-    if (typeof value === "boolean") return "boolean";
-    if (typeof value === "string") return "string";
-    if (typeof value === "object") {
-      if (Array.isArray(value)) return "array";
-      if (value === null) return "nil";
-      return "object";
-    }
+    if (is.number(value)) return integer(value) ? "integer" : "float";
+    if (is.boolean(value)) return "boolean";
+    if (is.string(value)) return "string";
+    if (is.array(value)) return "array";
+    if (is.null(value)) return "nil";
+    if (is.object(value)) return "object";
 
     return undefined;
   },

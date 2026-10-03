@@ -1,4 +1,5 @@
 import { attribute, server_id } from "#head";
+import is from "@rcompat/is";
 
 const names = "title|meta|link|style|script|base";
 const template = new RegExp(
@@ -22,7 +23,7 @@ const validate = (html: string) => {
   });
   for (const match of inspect.matchAll(tag)) {
     const name = match.groups?.name.toLowerCase();
-    if (name !== undefined && !names.split("|").includes(name)) {
+    if (is.defined(name) && !names.split("|").includes(name)) {
       throw new Error(`Head may not contain <${name}>`);
     }
   }

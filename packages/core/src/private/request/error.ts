@@ -7,6 +7,7 @@ import respond from "#response/respond";
 import type RouteHandler from "#route/Handler";
 import type ServeApp from "#serve/App";
 import http from "@rcompat/http";
+import is from "@rcompat/is";
 
 type Options = {
   phase: RequestErrorPhase;
@@ -39,7 +40,7 @@ export default async function error(
 
     try {
       const error_route = options.error_route ?? app.error_route(request);
-      if (error_route === undefined) return fallback();
+      if (is.undefined(error_route)) return fallback();
 
       return await respond(await error_route.handler(request))(
         app,
@@ -48,7 +49,7 @@ export default async function error(
       ) as Response;
     } catch (failure) {
       const aborted = resolve_abort(failure, request);
-      if (aborted !== undefined) return aborted;
+      if (is.defined(aborted)) return aborted;
       await app.observe_error({
         cause: original_cause(failure),
         phase: "error-handler",

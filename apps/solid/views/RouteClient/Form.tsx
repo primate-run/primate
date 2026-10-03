@@ -1,5 +1,6 @@
 import route from "@/routes/route-client/form";
 import { createSignal } from "solid-js";
+import is from "@rcompat/is";
 
 export default function ClientRouteForm() {
   const [result, setResult] = createSignal<string | null>(null);
@@ -13,7 +14,7 @@ export default function ClientRouteForm() {
   return (
     <>
       <button onClick={send}>Send</button>
-      {result() !== null && <span id="result">{result()}</span>}
+      {!is.null(result()) && <span id="result">{result()}</span>}
     </>
   );
 }

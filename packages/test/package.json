@@ -20,6 +20,7 @@
     "@rcompat/fn": "^0.11.0",
     "@rcompat/fs": "^0.35.3",
     "@rcompat/http": "^0.32.3",
+    "@rcompat/is": "^0.12.2",
     "@rcompat/runtime": "^0.17.1",
     "@rcompat/test": "^0.20.1",
     "happy-dom": "^20.14.5"

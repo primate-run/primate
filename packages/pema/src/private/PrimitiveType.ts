@@ -72,6 +72,7 @@ export default abstract class PrimitiveType<StaticType, Name extends string>
     const loose = this[Loose] ?? $options[Loose] ?? false;
     const $x = loose ? this[CoerceKey](x) : x;
 
+    // eslint-disable-next-line no-restricted-syntax -- expected type is dynamic
     if (typeof $x !== this.name) throw E.invalid_type($x, this.name, $options);
     const base = $options[ParsedKey] ?? "";
 
@@ -90,7 +91,7 @@ export default abstract class PrimitiveType<StaticType, Name extends string>
           throw new ParseError(rebased);
         }
         // not a ParseError - wrap with proper path
-        const message = e && typeof (e as any).message === "string"
+        const message = e && is.string((e as any).message)
           ? (e as any).message
           : String(e);
         throw E.invalid_type(x, message, base);

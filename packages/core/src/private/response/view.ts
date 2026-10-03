@@ -3,6 +3,7 @@ import E from "#errors";
 import type ResponseFunction from "#response/ResponseFunction";
 import fs from "@rcompat/fs";
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 
 const extensions = ["extension", "fullExtension"] as const;
 
@@ -48,9 +49,9 @@ function view(name: any, props?: Dict, options?: ViewOptions): ResponseFunction<
   return async (app, transfer, request) => {
     const found_view = extensions
       .map(extension => app.frontends[fs.ref(view_name)[extension]])
-      .find(extension => extension !== undefined)
+      .find(extension => is.defined(extension))
       ?.(view_name, props, options)(app, transfer, request);
-    if (found_view !== undefined) return found_view;
+    if (is.defined(found_view)) return found_view;
     const extension = fs.ref(view_name).fullExtension.slice(1);
     throw E.frontend_missing(view_name, backmap[extension]);
   };

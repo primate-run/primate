@@ -2,6 +2,7 @@ import init from "#init";
 import frontend from "@primate/core/frontend";
 import string from "@rcompat/string";
 import esbuild from "esbuild";
+import is from "@rcompat/is";
 
 const SCRIPT = /(?<=<script)>(?<code>.*?)(?=<\/script>)/gus;
 const REMOVE = /<script>.*?<\/script>/gus;
@@ -11,7 +12,7 @@ export default frontend({
   compile: {
     server: async (text: string, file) => {
       const scripts = [...text.matchAll(SCRIPT)]
-        .flatMap(({ groups }) => groups?.code !== undefined ? [groups.code] : []);
+        .flatMap(({ groups }) => is.defined(groups?.code) ? [groups.code] : []);
 
       let bundled = "";
       if (scripts.length > 0) {

@@ -15,7 +15,7 @@ export default class SessionHandle<Data> {
     assert.maybe.dict(data);
     assert.maybe.object(schema);
     assert.maybe.function(schema?.parse);
-    assert.true((id === undefined) === (data === undefined), E.session_id_data());
+    assert.true((is.undefined(id)) === (is.undefined(data)), E.session_id_data());
 
     this.#id = id;
     this.#data = data;
@@ -25,7 +25,7 @@ export default class SessionHandle<Data> {
   }
 
   get exists() {
-    return this.#id !== undefined;
+    return is.defined(this.#id);
   }
 
   get id() {

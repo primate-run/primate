@@ -1,5 +1,6 @@
 import navigation_end, { onNavigation } from "#client/navigation-event";
 import test from "@rcompat/test";
+import is from "@rcompat/is";
 
 test.case("onNavigation subscribes and unsubscribes", assert => {
   const target = new EventTarget();
@@ -47,7 +48,7 @@ test.case("onNavigation subscribes and unsubscribes", assert => {
     }]);
   } finally {
     for (const [name, descriptor] of originals) {
-      if (descriptor === undefined) {
+      if (is.undefined(descriptor)) {
         Reflect.deleteProperty(globalThis, name);
       } else {
         Object.defineProperty(globalThis, name, descriptor);

@@ -41,9 +41,10 @@ const guesses = match([
 
 function guess(value: unknown): UnknownResponseFunction | void {
   const found = guesses.find(([_if]) => _if(value))?.[1](value as never);
-  if (found === undefined) throw E.response_invalid_body(`${value}`);
+  if (is.undefined(found)) throw E.response_invalid_body(`${value}`);
   return found;
 };
 
 export default (result: ResponseLike): UnknownResponseFunction =>
+  // eslint-disable-next-line no-restricted-syntax -- preserve response signature
   typeof result === "function" ? result : guess(result) as UnknownResponseFunction;

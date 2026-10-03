@@ -1,5 +1,6 @@
 import HTML from "@rcompat/html";
 import type { Dict } from "@rcompat/type";
+import is from "@rcompat/is";
 
 const TAGS = ["script", "style", "template", "textarea"];
 const token = (i: number) => `__SLOT_${i}__`;
@@ -26,7 +27,7 @@ function interpolate(template: string, props: Dict) {
     let k = j + 2, depth = 1, quote: null | string = null, esc = false;
     while (k < template.length && depth > 0) {
       const ch = template[k++];
-      if (quote !== null && quote.length > 0) {
+      if (!is.null(quote) && quote.length > 0) {
         if (esc) esc = false;
         else if (ch === "\\") esc = true;
         else if (ch === quote) quote = null;

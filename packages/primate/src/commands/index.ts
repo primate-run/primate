@@ -6,6 +6,7 @@ import migrate_apply from "./migrate-apply.js";
 import migrate_create from "./migrate-create.js";
 import migrate_status from "./migrate-status.js";
 import serve from "./serve.js";
+import is from "@rcompat/is";
 
 const commands = {
   build,
@@ -24,8 +25,8 @@ function unknown(command: string) {
 };
 
 function in_commands(command: string): command is keyof typeof commands {
-  return Object.keys(commands).find(key =>
-    key === command || key.startsWith(command)) !== undefined;
+  return is.defined(Object.keys(commands).find(key =>
+    key === command || key.startsWith(command)));
 }
 
 export default function run_command(command_flag: string = "") {

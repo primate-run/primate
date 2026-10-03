@@ -6,6 +6,7 @@ import root from "#client/root";
 import submit from "#client/submit";
 import transport from "#client/transport";
 import test from "@rcompat/test";
+import is from "@rcompat/is";
 
 function deferred() {
   let resolve!: () => void;
@@ -129,7 +130,7 @@ test.case("superseded form stops after deferred disposal", async assert => {
       "removeEventListener",
     ] as const) {
       const descriptor = originals[name];
-      if (descriptor === undefined) Reflect.deleteProperty(globalThis, name);
+      if (is.undefined(descriptor)) Reflect.deleteProperty(globalThis, name);
       else Object.defineProperty(globalThis, name, descriptor);
     }
   }

@@ -10,6 +10,7 @@ import test from "@rcompat/test";
 import any from "@rcompat/test/any";
 import type { Dict, MaybePromise } from "@rcompat/type";
 import p from "pema";
+import is from "@rcompat/is";
 
 type Body = (assert: Asserter) => Promise<void>;
 
@@ -1411,7 +1412,7 @@ export default <D extends DB>(db: D) => {
     // per-parent relation correctness (filter + sort + limit)
     for (const author of authors) {
       // many => always array
-      assert(Array.isArray(author.articles)).true();
+      assert(is.array(author.articles)).true();
 
       // projection + filter enforcement on returned relation rows
       for (const article of author.articles) {
@@ -1437,7 +1438,7 @@ export default <D extends DB>(db: D) => {
       assert(titles).equals(expected_titles);
 
       // profile: one => null or full record, FK must point back
-      if (author.profile !== null) {
+      if (!is.null(author.profile)) {
         assert(Object.keys(author.profile).toSorted()).equals(
           ["author_id", "bio", "id", "url"].toSorted(),
         );
@@ -1456,7 +1457,7 @@ export default <D extends DB>(db: D) => {
     assert(used).true();
 
     const john = authors.find(r => r.name === "John");
-    if (john !== undefined) {
+    if (is.defined(john)) {
       assert(john.profile).not.null();
       assert(john.profile?.bio).equals("John is a writer");
     }
@@ -2117,7 +2118,7 @@ export default <D extends DB>(db: D) => {
 
     // but relations are loaded
     const john = rows.find(r => r.name === "John")!;
-    assert(Array.isArray(john.articles)).true();
+    assert(is.array(john.articles)).true();
     assert(john.articles.length).nequals(0);
   });
 
@@ -2132,7 +2133,7 @@ export default <D extends DB>(db: D) => {
 
     // this is the whole point: driver must unbind it
     assert(john.profile!.url).type<URL>();
-    assert(john.profile!.url instanceof URL).true();
+    assert(is.url(john.profile!.url)).true();
     assert(john.profile!.url?.href).equals("https://example.com/john");
   });
 
@@ -2203,17 +2204,17 @@ export default <D extends DB>(db: D) => {
 
         // base assertion (should fail if joined base isn't unbound/decoded)
         assert(got.url).type<URL>();
-        assert(got.url instanceof URL).true();
+        assert(is.url(got.url)).true();
         assert(got.url!.href).equals("https://example.com/parent");
 
         // relation assertion (should fail if joined relation isn't
         // unbound/decoded)
-        assert(Array.isArray(got.children)).true();
+        assert(is.array(got.children)).true();
         assert(got.children.length).equals(1);
 
         const c0 = got.children[0];
         assert(c0.url).type<URL>();
-        assert(c0.url instanceof URL).true();
+        assert(is.url(c0.url)).true();
         assert(c0.url!.href).equals("https://example.com/joined");
       } finally {
         await Child.drop();
@@ -2327,7 +2328,7 @@ export default <D extends DB>(db: D) => {
     await User.insert({ name: "test", age: 1, lastname: "test" });
     const types = await db.schema.introspect(User.table, User.pk);
     assert(types).not.null();
-    if (types !== null) {
+    if (!is.null(types)) {
       assert(types.id).includes("uuid");
       assert(types.name).includes("string");
       assert(types.age).includes("u8");

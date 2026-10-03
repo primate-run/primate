@@ -203,7 +203,7 @@ function guard_options<
 
 function strip_undefined(record: Dict) {
   return Object.fromEntries(Object.entries(record)
-    .filter(([, value]) => value !== undefined));
+    .filter(([, value]) => is.defined(value)));
 }
 
 const INT_LIMITS = {
@@ -460,7 +460,7 @@ export default class Store<
         if (ops.length === 0) throw E.operator_empty(k);
 
         for (const [op, op_val] of ops) {
-          if (op_val === undefined) throw E.field_undefined(k, "where");
+          if (is.undefined(op_val)) throw E.field_undefined(k, "where");
 
           if (datatype === "string" || datatype === "time") {
             if (!STRING_OPS.includes(op)) throw E.operator_unknown(k, op);
@@ -749,7 +749,7 @@ export default class Store<
     arg0: PKV<T> | { where?: Where<T>; set: $Set<T> },
     options?: { set: $Set<T> },
   ) {
-    const by_pk = options !== undefined;
+    const by_pk = is.defined(options);
     const input_set: $Set<T> = by_pk
       ? options.set
       : (arg0 as { where?: Where<T>; set: $Set<T> }).set;
@@ -761,7 +761,7 @@ export default class Store<
     if (is.empty(set)) throw E.set_empty();
 
     const pk = this.#pk;
-    if (pk !== null && pk in set) throw E.pk_immutable(pk);
+    if (!is.null(pk) && pk in set) throw E.pk_immutable(pk);
 
     for (const [k, v] of Object.entries(set)) {
       if (!dict.has(this.#types, k)) throw E.field_unknown(k, "set");
@@ -770,9 +770,9 @@ export default class Store<
 
     const entries = Object.entries(set);
     const to_parse = Object.fromEntries(entries
-      .filter(([key, value]) => value !== null || !this.#nullables.has(key)));
+      .filter(([key, value]) => !is.null(value) || !this.#nullables.has(key)));
     const nulls = Object.fromEntries(entries
-      .filter(([key, value]) => value === null && this.#nullables.has(key)));
+      .filter(([key, value]) => is.null(value) && this.#nullables.has(key)));
 
     const parsed = {
       ...this.#schema.partial().parse(to_parse),
@@ -852,6 +852,7 @@ export default class Store<
 
     const result = await this.db.read(this.#as, {
       where: options?.where ?? {},
+      // eslint-disable-next-line no-restricted-syntax -- preserve generic S
       fields: options?.select !== undefined ? [...options.select] : undefined,
       limit: options?.limit,
       offset: options?.offset,

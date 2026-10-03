@@ -15,6 +15,7 @@ import { CodeError } from "@rcompat/error";
 import http from "@rcompat/http";
 import type { Dict, MaybePromise } from "@rcompat/type";
 import ParseError from "pema/ParseError";
+import is from "@rcompat/is";
 
 type RouteResult = {
   request: RequestFacade;
@@ -49,14 +50,14 @@ function wrap_hook(h: RequestHook): InternalHook {
     });
 
     // hook returned nothing
-    if (response === undefined) {
+    if (is.undefined(response)) {
       if (called_next) throw E.hook_no_return();
       throw E.hook_bad_return();
     }
 
     // if the hook called next(), we preserve the downstream request (mutations) but
     // allow the hook to override the response by returning something else.
-    return downstream !== undefined
+    return is.defined(downstream)
       ? result(downstream.request, response)
       : result(request, response);
   };
@@ -64,7 +65,7 @@ function wrap_hook(h: RequestHook): InternalHook {
 
 async function run(hooks: InternalHook[], request: RequestFacade): Promise<RouteResult> {
   const [first, ...rest] = hooks;
-  if (first === undefined) return result(request, new Response());
+  if (is.undefined(first)) return result(request, new Response());
   if (rest.length === 0) return first(request, async r => result(r, new Response()));
   return first(request, r => run(rest, r));
 }
@@ -87,7 +88,7 @@ export default async function(app: ServeApp, partial_request: RequestFacade) {
       throw cause;
     }
 
-    if (route === undefined) {
+    if (is.undefined(route)) {
       app.log.trace`no route for pathname ${partial_request.url.pathname}`;
       return response_error()(app, {}, partial_request) as Response;
     }
@@ -119,7 +120,7 @@ export default async function(app: ServeApp, partial_request: RequestFacade) {
       } catch (cause) {
         throw new LayoutFailure(cause);
       }
-      return typeof response === "function"
+      return is.function(response)
         ? response(render_app, { ...transfer, route: path }, layout_request)
         : response;
     });
@@ -137,7 +138,7 @@ export default async function(app: ServeApp, partial_request: RequestFacade) {
     const failure = caught instanceof LayoutFailure ? caught.cause : caught;
     if (caught instanceof LayoutFailure) phase = "layout";
     const aborted = resolve_abort(failure, request);
-    if (aborted !== undefined) return aborted;
+    if (is.defined(aborted)) return aborted;
     if (ParseError.is(failure)) {
       return response_json(failure.toJSON(),
         { status: http.Status.BAD_REQUEST })(app, {}, request) as Response;

@@ -78,7 +78,7 @@ export default class BuildApp extends App {
     return new Map([...this.#loaders.entries()]
       .filter((entry): entry is [string, Loader<"frontend">] =>
         is_frontend(entry[1]))
-      .filter(([, frontend]) => options.client === undefined ||
+      .filter(([, frontend]) => is.undefined(options.client) ||
         frontend.client === options.client));
   }
 
@@ -87,7 +87,7 @@ export default class BuildApp extends App {
     for (const [existing_name, existing] of this.#loaders) {
       if (existing_name === name) continue;
       const duplicate = existing.extensions.find(extension => extensions.has(extension));
-      if (duplicate !== undefined) throw E.view_duplicate_extension(duplicate);
+      if (is.defined(duplicate)) throw E.view_duplicate_extension(duplicate);
     }
     this.#loaders.set(name, loader);
   }

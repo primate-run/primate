@@ -117,7 +117,7 @@ function get_column(key: DataKey) {
 }
 
 function bind_one(key: DataKey, value: unknown) {
-  return value === null ? null : typemap[key].bind(value as never);
+  return is.null(value) ? null : typemap[key].bind(value as never);
 }
 
 function unbind_one(key: DataKey, value: unknown) {
@@ -244,7 +244,7 @@ export default class SQLite implements SQLDB<Client> {
       },
       alter: (table, diff) => {
         const existing = this.schema.introspect(table);
-        if (existing === null) throw E.table_not_found(table);
+        if (is.null(existing)) throw E.table_not_found(table);
 
         for (const [from, to] of diff.rename) {
           this.#sql(Q`ALTER TABLE ${table}
@@ -275,7 +275,7 @@ export default class SQLite implements SQLDB<Client> {
       const q = sql.quote(field);
       const quoted = is.defined(alias) ? `${alias}.${q}` : q;
 
-      if (value === null) {
+      if (is.null(value)) {
         parts.push(`${quoted} IS NULL`);
         continue;
       }
@@ -329,7 +329,7 @@ export default class SQLite implements SQLDB<Client> {
     const filtered: DataDict = {};
 
     for (const [field, value] of Object.entries(where)) {
-      if (value === null) continue;
+      if (is.null(value)) continue;
 
       if (is.dict(value)) {
         const ops = Object.entries(value);
@@ -421,7 +421,7 @@ export default class SQLite implements SQLDB<Client> {
     const table = as.table;
 
     // PK provided or none defined, simple insert
-    if (pk === null || pk in record) {
+    if (is.null(pk) || pk in record) {
       const [keys, values] = this.#create(record);
       const query = keys.length > 0
         ? Q`INSERT INTO ${as.table} (${keys}) VALUES (${values})`
@@ -541,13 +541,13 @@ export default class SQLite implements SQLDB<Client> {
     const reverse = assert.maybe.boolean(relation.reverse) ?? false;
 
     const by = reverse ? relation.as.pk : relation.fk;
-    if (by === null) throw E.relation_requires_pk("target");
+    if (is.null(by)) throw E.relation_requires_pk("target");
 
     const parent_by = reverse ? relation.fk : as.pk;
-    if (parent_by === null) throw E.relation_requires_pk("parent");
+    if (is.null(parent_by)) throw E.relation_requires_pk("parent");
 
     const join_values = [...new Set(
-      args.rows.map(r => r[parent_by]).filter(v => v != null),
+      args.rows.map(r => r[parent_by]).filter(v => !is.nullish(v)),
     )];
     const is_many = relation.kind === "many";
     const many = is_many ? [] : null;
@@ -568,7 +568,7 @@ export default class SQLite implements SQLDB<Client> {
     for (let i = 0; i < args.out.length; i++) {
       const join_value = args.rows[i][parent_by];
 
-      if (join_value == null) {
+      if (is.nullish(join_value)) {
         args.out[i][args.table] = many;
         continue;
       }
@@ -608,7 +608,7 @@ export default class SQLite implements SQLDB<Client> {
     const WHERE = `WHERE ${where_parts.join(" AND ")}`;
 
     const all_columns = Object.keys(args.as.types);
-    const fields = args.fields !== undefined && args.fields.length > 0
+    const fields = is.defined(args.fields) && args.fields.length > 0
       ? args.fields
       : all_columns;
     const SELECT = sql.columns(args.as.types, base.fields(fields, args.by));
@@ -628,7 +628,7 @@ export default class SQLite implements SQLDB<Client> {
 
     const table = args.as.table;
 
-    if (per_parent !== undefined) {
+    if (is.defined(per_parent)) {
       const per_key = `${args.by}__limit__per_parent`;
 
       query = `
@@ -669,8 +669,8 @@ export default class SQLite implements SQLDB<Client> {
     const by = reverse ? relation.as.pk : relation.fk;
     const parent_by = reverse ? relation.fk : as.pk;
 
-    if (by === null) throw E.relation_requires_pk("target");
-    if (parent_by === null) throw E.relation_requires_pk("parent");
+    if (is.null(by)) throw E.relation_requires_pk("target");
+    if (is.null(parent_by)) throw E.relation_requires_pk("parent");
 
     const left = `${alias}.${sql.quote(by)}`;
     const right = `${parent_alias}.${sql.quote(parent_by)}`;
@@ -689,13 +689,13 @@ export default class SQLite implements SQLDB<Client> {
     const WHERE = this.#where(as.types, args.where);
     const ORDER_BY = sql.orderBy(as.types, args.sort);
     const LIMIT = sql.limit(args.limit);
-    const OFFSET = args.offset !== undefined ? ` OFFSET ${args.offset}` : "";
+    const OFFSET = is.defined(args.offset) ? ` OFFSET ${args.offset}` : "";
     const table = sql.quote(as.table);
     return `SELECT ${SELECT} FROM ${table} ${WHERE}${ORDER_BY}${LIMIT}${OFFSET}`;
   }
 
   async #read_joined(as: As, args: ReadRelationsArgs): Promise<Dict[]> {
-    if (as.pk === null) throw E.relation_requires_pk("parent");
+    if (is.null(as.pk)) throw E.relation_requires_pk("parent");
 
     const tables = [as.table, ...Object.values(args.with).map(r => r.as.table)];
     const aliases = sql.aliases(tables);
@@ -706,7 +706,7 @@ export default class SQLite implements SQLDB<Client> {
     const SELECT = [
       sql.aliased(aliases, as, fields),
       ...Object.values(args.with).map(relation => {
-        return sql.aliased(aliases, relation.as, relation.as.pk !== null
+        return sql.aliased(aliases, relation.as, !is.null(relation.as.pk)
           ? base.fields(relation.fields, relation.as.pk)
           : relation.fields);
 

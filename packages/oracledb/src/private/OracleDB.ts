@@ -332,7 +332,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
     if (is.null(parent_by)) throw E.relation_requires_pk("parent");
 
     const join_values = [...new Set(
-      args.rows.map(r => r[parent_by]).filter(v => v != null),
+      args.rows.map(r => r[parent_by]).filter(v => !is.nullish(v)),
     )];
 
     const is_many = relation.kind === "many";
@@ -401,7 +401,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
       : `WHERE ${in_part}`;
 
     const all_columns = Object.keys(args.as.types);
-    const fields = args.fields !== undefined && args.fields.length > 0
+    const fields = is.defined(args.fields) && args.fields.length > 0
       ? args.fields
       : all_columns;
     const select_fields = [...new Set([...fields, args.by])];
@@ -617,7 +617,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
     if (base.BIGINT_STRING_TYPES.includes(type)) {
       const q = `SELECT MAX(${quote(pk)}) AS v FROM ${table}`;
       const rows = await this.#sql<{ v: string | null }[]>(q);
-      const pk_value = rows[0]?.v !== null && rows[0]?.v !== undefined
+      const pk_value = !is.nullish(rows[0]?.v)
         ? BigInt(rows[0].v) + 1n
         : 1n;
       const to_insert = { ...record, [pk]: pk_value };
@@ -643,7 +643,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
     const conn = await this.#connect();
     const result = await conn.execute(q, [...params, out_bind], { autoCommit: true });
     const out = (result.outBinds as unknown[])[0];
-    const pk_raw = Array.isArray(out) ? out[0] : out;
+    const pk_raw = is.array(out) ? out[0] : out;
     return { ...record, [pk]: unbind_value(type, pk_raw) } as O;
   }
 

@@ -1,6 +1,7 @@
 import route from "@/routes/route-client/json";
 import client from "@primate/react/client";
 import { useState } from "react";
+import is from "@rcompat/is";
 
 export default function ClientRouteJSON() {
   const [result, setResult] = useState<string | null>(null);
@@ -29,7 +30,7 @@ export default function ClientRouteJSON() {
   return (
     <>
       <button onClick={send}>Send</button>
-      {result !== null && <span id="result">{result}</span>}
+      {!is.null(result) && <span id="result">{result}</span>}
       <form id={form.id} onSubmit={form.submit}>
         <input id="structured-label" name="label" defaultValue="valid" />
         <input type="hidden" name="notifications[channels]" value="email" />
@@ -50,10 +51,10 @@ export default function ClientRouteJSON() {
         {form.submitted && <span id="structured-result">
           {JSON.stringify(form.result)}
         </span>}
-        {form.field("label").error !== null && <span id="structured-error">
+        {!is.null(form.field("label").error) && <span id="structured-error">
           {form.field("label").error}
         </span>}
-        {form.field("notifications[preferences][mode]").error !== null
+        {!is.null(form.field("notifications[preferences][mode]").error)
           && <span id="structured-nested-error">
             {form.field("notifications[preferences][mode]").error}
           </span>}

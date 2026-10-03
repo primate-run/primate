@@ -7,6 +7,7 @@ import type {
   RestoreRequest,
   SetLocaleOf,
 } from "@primate/core/i18n";
+import is from "@rcompat/is";
 
 export default function i18n<const T extends HeadlessTranslator>(
   source: T,
@@ -26,7 +27,7 @@ export default function i18n<const T extends HeadlessTranslator>(
     const before = source.locale.get();
     source.restore(next);
 
-    if (forced !== undefined) {
+    if (is.defined(forced)) {
       source.locale.set(forced as any);
       return;
     }

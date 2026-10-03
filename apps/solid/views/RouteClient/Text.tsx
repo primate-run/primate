@@ -1,5 +1,6 @@
 import route from "@/routes/route-client/text";
 import { createSignal } from "solid-js";
+import is from "@rcompat/is";
 
 export default function RouteClientText() {
   const [result, setResult] = createSignal<string | null>(null);
@@ -12,7 +13,7 @@ export default function RouteClientText() {
   return (
     <>
       <button onclick={send}>Send</button>
-      {result() !== null && <span id="result">{result()}</span>}
+      {!is.null(result()) && <span id="result">{result()}</span>}
     </>
   );
 }

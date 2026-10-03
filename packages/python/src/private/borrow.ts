@@ -1,4 +1,5 @@
 import type { PyProxy } from "pyodide/ffi";
+import is from "@rcompat/is";
 
 type DictConverter = Iterable<[
   key: string,
@@ -8,7 +9,7 @@ type DictConverter = Iterable<[
 const dict_converter = (value: DictConverter) => Object.fromEntries(value);
 
 export default (proxy?: PyProxy) => {
-  if (proxy === undefined) {
+  if (is.undefined(proxy)) {
     return proxy;
   }
   return proxy.toJs({ dict_converter });

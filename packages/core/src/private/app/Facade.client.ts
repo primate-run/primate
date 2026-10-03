@@ -3,6 +3,7 @@ import type Config from "#config/Config";
 import create_i18n from "#i18n/config";
 import type I18NConfig from "#i18n/Config";
 import missing_i18n from "#i18n/missing";
+import is from "@rcompat/is";
 
 type I18NRuntime<I extends I18NConfig | undefined> =
   I extends I18NConfig<infer C>
@@ -21,7 +22,7 @@ export default class AppFacade<
 
   constructor(config: Config) {
     this.#i18n = (
-      config.i18n === undefined
+      is.undefined(config.i18n)
         ? missing_i18n()
         : create_i18n(config.i18n)
     ) as I18NRuntime<I>;

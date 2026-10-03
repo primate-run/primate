@@ -17,6 +17,7 @@
     "@primate/markdown": "workspace:^",
     "@primate/marko": "workspace:^",
     "@rcompat/http": "^0.32.3",
+    "@rcompat/is": "^0.12.2",
     "@rcompat/runtime": "^0.17.1",
     "@rcompat/string": "^0.22.1",
     "marko": "^6.4.0",

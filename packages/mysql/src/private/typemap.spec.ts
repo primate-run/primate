@@ -1,5 +1,6 @@
 import typemap from "#typemap";
 import test from "@rcompat/test";
+import is from "@rcompat/is";
 
 test.case("UUID conversion does not require typed-array hex APIs", assert => {
   const constructor = Uint8Array as unknown as {
@@ -33,12 +34,12 @@ test.case("UUID conversion does not require typed-array hex APIs", assert => {
     ]);
     assert(uuid_type.unbind(bytes)).equals(uuid);
   } finally {
-    if (from_hex === undefined) {
+    if (is.undefined(from_hex)) {
       delete constructor.fromHex;
     } else {
       Object.defineProperty(constructor, "fromHex", from_hex);
     }
-    if (to_hex === undefined) {
+    if (is.undefined(to_hex)) {
       delete prototype.toHex;
     } else {
       Object.defineProperty(prototype, "toHex", to_hex);

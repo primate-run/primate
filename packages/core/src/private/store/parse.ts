@@ -7,6 +7,7 @@ import relation from "#store/relation";
 import type StoreInput from "#store/StoreInput";
 import type { Dict } from "@rcompat/type";
 import type { DataKey, Storable } from "pema";
+import is from "@rcompat/is";
 
 const is_pk = (x: unknown): x is PrimaryKey<any> => x instanceof PrimaryKey;
 const is_fk = (x: unknown): x is ForeignKey<any> => x instanceof ForeignKey;
@@ -19,7 +20,7 @@ export default function parse(input: StoreInput) {
 
   for (const [key, value] of Object.entries(input)) {
     if (is_pk(value)) {
-      if (pk !== null) throw E.pk_multiple_pks(pk, key);
+      if (!is.null(pk)) throw E.pk_multiple_pks(pk, key);
       pk = key;
       generate_pk = value.generate;
       schema[key] = value.type;
