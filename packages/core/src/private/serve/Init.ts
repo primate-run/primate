@@ -13,6 +13,7 @@ type ServeInit = {
   assets: {
     client: Dict<{ mime: string; data: string }>;
     entrypoints: Dict<string>;
+    imports: Dict<string[]>;
     static: Dict<{ mime: string; data: string }>;
   };
   views?: [string, Import][];

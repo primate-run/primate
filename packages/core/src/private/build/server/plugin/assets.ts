@@ -63,6 +63,7 @@ export default function plugin_server_assets(app: BuildApp): Plugin {
             export default {
               client: client_assets,
               entrypoints: ${JSON.stringify(app.client_entrypoints, null, 2)},
+              imports: ${JSON.stringify(app.client_imports, null, 2)},
               static: static_assets,
             };
           `;
@@ -73,6 +74,7 @@ export default function plugin_server_assets(app: BuildApp): Plugin {
           export default {
             client: {},
             entrypoints: ${JSON.stringify(app.client_entrypoints, null, 2)},
+            imports: ${JSON.stringify(app.client_imports, null, 2)},
             static: {},
           };
         `;

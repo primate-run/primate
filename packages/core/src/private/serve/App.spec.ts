@@ -1,6 +1,7 @@
 import type Asset from "#asset/Asset";
 import {
   render_entrypoints,
+  render_modulepreloads,
   render_placeholders,
   server_timeout,
   special_handler,
@@ -24,6 +25,27 @@ test.case("entrypoint metadata wins over a same-named chunk", assert => {
   ], ["css"]);
 
   assert(rendered.css).equals('<link href="/css-BBBB.css" rel="stylesheet"/>');
+});
+
+test.case("modulepreloads flatten transitive entrypoint imports", assert => {
+  const rendered = render_modulepreloads([
+    asset("/app-AAAA.js", "js", "app"),
+    asset("/chunk-BBBB.js", "js"),
+    asset("/chunk-CCCC.js", "js"),
+    asset("/group-test-DDDD.js", "js", "group-test"),
+    asset("/chunk-EEEE.css", "style"),
+  ], {
+    "/app-AAAA.js": ["/chunk-BBBB.js", "/chunk-CCCC.js"],
+    "/chunk-BBBB.js": ["/chunk-CCCC.js", "/chunk-EEEE.css"],
+    "/chunk-CCCC.js": [],
+  }, ["/app-AAAA.js"]);
+
+  assert(rendered).equals([
+    '<link href="/chunk-BBBB.js" integrity="sha256-test" rel="modulepreload"/>',
+    '<link href="/chunk-CCCC.js" integrity="sha256-test" rel="modulepreload"/>',
+  ].join("\n"));
+  assert(rendered.includes("group-test")).false();
+  assert(rendered.includes(".css")).false();
 });
 
 test.case("server timeout respects mode and configuration", assert => {

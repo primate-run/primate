@@ -1,8 +1,8 @@
 import type BuildApp from "#build/App";
-import entrypoint_name from "#asset/entrypoint-name";
 import plugin_alias from "#build/client/plugin/alias";
 import plugin_config from "#build/client/plugin/config";
 import plugin_entrypoint from "#build/client/plugin/entrypoint";
+import client_metadata from "#build/client/metadata";
 import plugin_frontend from "#build/client/plugin/frontend";
 import plugin_partition from "#build/client/plugin/partition";
 import plugin_route_group from "#build/client/plugin/route-group";
@@ -142,6 +142,7 @@ export default async function build_client(app: BuildApp) {
 
   try {
     const entrypoints: Record<string, string> = {};
+    const imports: Record<string, string[]> = {};
     const client_dir = app.runpath(location.client);
     const default_partition = app.client_partitions.resolve("/");
     for (const partition of app.client_partitions.values) {
@@ -189,17 +190,19 @@ export default async function build_client(app: BuildApp) {
         result = await esbuild.build(options);
       }
 
-      for (const [output, metadata] of Object.entries(result.metafile!.outputs)) {
-        if (metadata.entryPoint === undefined) continue;
+      const pathname = (output: string) => {
         const relative_output = fs.ref(output).debase(client_dir).path
           .replaceAll("\\", "/");
-        const pathname = relative_output.startsWith("/")
+        return relative_output.startsWith("/")
           ? relative_output
           : `/${relative_output}`;
-        entrypoints[pathname] = entrypoint_name(output);
-      }
+      };
+      const metadata = client_metadata(result.metafile!.outputs, pathname);
+      Object.assign(entrypoints, metadata.entrypoints);
+      Object.assign(imports, metadata.imports);
     }
     app.client_entrypoints = entrypoints;
+    app.client_imports = imports;
   } catch (cause: any) {
     const original = cause?.errors?.[0]?.detail;
     if (CodeError.is(original)) throw original;

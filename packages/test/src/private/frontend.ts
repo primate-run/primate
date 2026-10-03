@@ -66,6 +66,7 @@ function frontend(dirname: string) {
     const html = await tab.text("/submit");
     assert(html.includes('id="hydration"')).false();
     assert(html.includes('type="module"')).false();
+    assert(html.includes('rel="modulepreload"')).false();
 
     await tab.goto("/submit");
     assert(tab.get("#hydration").exists()).false();
@@ -145,6 +146,40 @@ function frontend(dirname: string) {
       file.text.includes("VIRTUAL_GROUP_CHUNK_MARKER"))).false();
     assert(group_files.every(file =>
       !file.path.startsWith("/bundle-protected/"))).true();
+  });
+
+  test.case("initial HTML preloads only static app chunks", async assert => {
+    if (!csr) return;
+    await using tab = await browser.open();
+    const html = await tab.text("/");
+    const tags = html.matchAll(/<link [^>]*rel="modulepreload"[^>]*\/>/gu);
+    const preloads = [...tags]
+      .map(match => match[0]);
+
+    assert(preloads.length > 0).true();
+    assert(preloads.every(preload =>
+      preload.includes('href="/chunk-'))).true();
+    assert(preloads.some(preload => preload.includes("/group-"))).false();
+
+    if (dirname.includes("/react/")) {
+      const protected_html = await tab.text("/bundle-protected");
+      const protected_tags = protected_html.matchAll(
+        /<link [^>]*rel="modulepreload"[^>]*\/>/gu,
+      );
+      const protected_preloads = [...protected_tags].map(match => match[0]);
+      assert(protected_preloads.some(preload =>
+        preload.includes("protected-lazy"))).false();
+    }
+  });
+
+  test.case("inactive virtual group CSS remains lazy", async assert => {
+    if (!csr || !dirname.includes("/react/")) return;
+    await using tab = await browser.open();
+    const initial = await tab.text("/");
+    const grouped = await tab.text("/grouped");
+
+    assert(/href="\/group-[^"]+\.css"/u.test(initial)).false();
+    assert(/href="\/group-[^"]+\.css"/u.test(grouped)).true();
   });
 
   test.case("virtual route groups preserve URLs and scoped layouts", async assert => {

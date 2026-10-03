@@ -96,6 +96,15 @@ test.case("website route groups load once on demand", async assert => {
   await using tab = await browser.open();
   await tab.goto("/");
   const { document } = tab.window;
+  const preloads = [...document.querySelectorAll<HTMLLinkElement>(
+    'link[rel="modulepreload"]',
+  )];
+  assert(preloads.length > 0).true();
+  assert(preloads.every(link =>
+    new URL(link.href).pathname.startsWith("/chunk-"))).true();
+  assert([...document.querySelectorAll<HTMLLinkElement>(
+    'link[rel="stylesheet"]',
+  )].some(link => new URL(link.href).pathname.startsWith("/group-"))).false();
   const scripts = () => [...document.querySelectorAll("script[src]")]
     .map(script => new URL((script as HTMLScriptElement).src).pathname);
 
@@ -122,6 +131,9 @@ test.case("website route groups load once on demand", async assert => {
   assert(loads("docs")).equals(1);
   assert(loads("guides")).equals(0);
   assert(loads("blog")).equals(0);
+  assert([...document.querySelectorAll<HTMLLinkElement>(
+    'link[rel="stylesheet"]',
+  )].some(link => new URL(link.href).pathname.startsWith("/group-"))).true();
 
   await tab.click('a[href="/docs/routing"]');
   await tab.waitfor(() => tab.pathname() === "/docs/routing");

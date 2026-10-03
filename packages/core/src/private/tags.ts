@@ -23,6 +23,11 @@ export default {
     type }: Font) {
     return nctag("link", { attributes: { as, crossorigin, href, rel, type } });
   },
+  modulepreload({ href, integrity }: { href: string; integrity: string }) {
+    return nctag("link", {
+      attributes: { href, integrity, rel: "modulepreload" },
+    });
+  },
   // inline: <script type integrity>...</script>
   // outline: <script type integrity src></script>
   script({ code, id, inline, integrity, src, type }: Script) {

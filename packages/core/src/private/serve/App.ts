@@ -123,6 +123,33 @@ const render_head = (assets: Asset[], head?: string) => {
     ).join("\n")).concat("\n", head ?? "");
 };
 
+export function render_modulepreloads(
+  assets: Asset[],
+  imports: Dict<string[]>,
+  roots: string[],
+) {
+  const roots_set = new Set(roots);
+  const emitted = new Set<string>();
+  const queue = [...roots];
+  const preload: Asset[] = [];
+
+  for (let index = 0; index < queue.length; index++) {
+    for (const src of imports[queue[index]!] ?? []) {
+      if (roots_set.has(src) || emitted.has(src)) continue;
+      emitted.add(src);
+      queue.push(src);
+      const asset = assets.find(candidate =>
+        candidate.src === src && candidate.type === "js");
+      if (asset !== undefined) preload.push(asset);
+    }
+  }
+
+  return preload.map(asset => tags.modulepreload({
+    href: asset.src!,
+    integrity: asset.integrity,
+  })).join("\n");
+}
+
 function render_entrypoint(asset: Asset) {
   if (asset.type === "style") {
     return tags.style({
@@ -186,6 +213,7 @@ export default class ServeApp extends App {
   #serve_assets: {
     client: PartialDict<{ mime: string; data: string }>;
     entrypoints: PartialDict<string>;
+    imports: Dict<string[]>;
     static: PartialDict<{ mime: string; data: string }>;
   };
 
@@ -317,15 +345,29 @@ export default class ServeApp extends App {
 
     const entrypoint_names = Object.keys(this.config("entrypoints") ?? {});
     const group_name = group === undefined ? undefined : group_entrypoint(group);
+    const partition_assets = this.#assets.filter(asset =>
+      asset.partition === partition);
+    const preload_roots = partition_assets.flatMap(asset =>
+      asset.type === "js"
+        && (asset.entrypoint === "app"
+          || (group_name !== undefined && asset.entrypoint === group_name))
+        && asset.src !== undefined
+        && head?.includes(`src="${asset.src}"`) === true
+        ? [asset.src]
+        : []);
+    const modulepreloads = render_modulepreloads(
+      partition_assets,
+      this.#serve_assets.imports,
+      preload_roots,
+    );
     const rendered_head = render_head(
-      this.#assets.filter(asset =>
-        asset.partition === partition
-        && (asset.entrypoint === undefined
+      partition_assets.filter(asset =>
+        (asset.entrypoint === undefined
           || asset.entrypoint === "app"
           || asset.entrypoint === group_name)
         && !entrypoint_names.includes(asset.entrypoint ?? ""),
       ),
-      head,
+      [modulepreloads, head ?? ""].filter(value => value !== "").join("\n"),
     );
 
     const template_body = has_title_element.test(head ?? "")
