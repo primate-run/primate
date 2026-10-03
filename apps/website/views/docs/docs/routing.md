@@ -114,8 +114,9 @@ This ensures static > required > optional. If nothing matches, it's a 404.
 
 ### Rules for clean setups
 Primate checks for ambiguities at startup and errors out if found.
-- **One dynamic per level** — Can't mix single (`[id]`) and rest (`[...id]`)
-  under the same dir.
+- **One of each dynamic kind per level** — A single-segment route (`[id]`)
+  may sit beside one rest route (`[...rest]`), but two single-segment routes or
+  two rest routes at the same level are ambiguous.
 - **No overlaps** — Avoid `a.ts` + `a/index.ts`, or static + same-level
   optional (e.g., `user.ts` + `user/[[id]].ts`).
 - **Endpoints only** — Optionals and rests can't have subfiles; they're leaves.
@@ -127,7 +128,8 @@ Primate checks for ambiguities at startup and errors out if found.
 | `routes/user/[...name].ts` | `/user/john/adams` | `routes/user/[...name].ts` | Captures rest |
 | `routes/[[id]].ts` (no index.ts) | `/` | `routes/[[id]].ts` | Empty optional |
 | `routes/docs.ts` | `/docs/index` | `routes/docs.ts` | Normalization |
-| `routes/a/[id].ts` + `routes/a/[...rest].ts` | — | ✗ | Dynamics conflict |
+| `routes/a/[id].ts` + `routes/a/[...rest].ts` | `/a/x` | `routes/a/[id].ts` | Single segment wins |
+| `routes/a/[id].ts` + `routes/a/[...rest].ts` | `/a/x/y` | `routes/a/[...rest].ts` | Rest fallback |
 | `routes/user.ts` + `routes/user/[[id]].ts` | — | ✗ | Static shadows optional |
 | `routes/a.ts` + `routes/a/index.ts` | — | ✗ | Overlap |
 
@@ -158,7 +160,9 @@ Special files remain scoped by the filesystem hierarchy. In the example,
 `(reserved)/+hook.ts` hook does not apply to sibling namespace routes. Because
 group directories are absent from URLs, Primate rejects collisions at startup
 and reports every source path. Two files such as `(a)/projects.ts` and
-`(b)/projects.ts` cannot both define `/projects`.
+`(b)/projects.ts` cannot both define `/projects`. The same applies to patterns
+whose matches overlap through groups: `index.ts` conflicts with
+`(a)/[[id]].ts`, and `[id].ts` conflicts with `(a)/[...rest].ts`.
 
 For client-rendered route pages, a virtual group is also a lazy bundle seam.
 The application and framework runtime stay in the partition's shared build

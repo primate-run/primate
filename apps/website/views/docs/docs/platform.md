@@ -45,6 +45,9 @@ bunx --bun primate build
 deno run -A npm:primate build
 ```
 
+The command exits nonzero when compilation, migration artifact generation, or
+another build step fails, so CI and deployment scripts can stop immediately.
+
 ### Serve a Build
 
 ```bash
