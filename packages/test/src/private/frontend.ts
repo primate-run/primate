@@ -542,6 +542,108 @@ function frontend(dirname: string) {
     assert(tab.get("#pathname").text()).equals("/pathname");
   });
 
+  test.case("enhanced GET forms use native query semantics", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathnamed");
+    const { document } = tab.window;
+    const form = document.createElement("form");
+    form.action = "/ignored";
+    form.method = "post";
+    form.innerHTML = `
+      <input name="filter" value="first">
+      <input name="filter" value="second">
+      <button
+        id="get-submit"
+        name="intent"
+        value="search"
+        formaction="/pathname?discarded=yes"
+        formmethod="get"
+      >Search</button>
+    `;
+    document.body.append(form);
+
+    let body: unknown = null;
+    const fetch = tab.window.fetch.bind(tab.window);
+    tab.window.fetch = ((input, init) => {
+      body = init?.body;
+      return fetch(input, init);
+    }) as typeof fetch;
+
+    await tab.click("#get-submit");
+    await tab.waitfor(() => tab.pathname() === "/pathname");
+    assert(tab.window.location.search).equals(
+      "?filter=first&filter=second&intent=search",
+    );
+    assert(body).equals(undefined);
+
+    await tab.back();
+    await tab.waitfor(() => tab.pathname() === "/pathnamed");
+    assert(tab.pathname()).equals("/pathnamed");
+  });
+
+  test.case("enhanced forms render non-2xx pages", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathnamed");
+    const { document } = tab.window;
+    const form = document.createElement("form");
+    form.action = "/pathname";
+    form.method = "get";
+    form.innerHTML = "<input name=invalid value=1><button>Submit</button>";
+    document.body.append(form);
+
+    await tab.click("button");
+    await tab.waitfor(() => tab.pathname() === "/pathname");
+    assert(tab.get("#pathname").text()).equals("/pathname");
+    assert(tab.window.location.search).equals("?invalid=1");
+  });
+
+  test.case("enhanced forms do not mount ordinary JSON errors", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathnamed");
+    const { document } = tab.window;
+    const form = document.createElement("form");
+    form.action = "/pathname";
+    form.method = "get";
+    form.innerHTML = "<input name=json-error value=1><button>Submit</button>";
+    document.body.append(form);
+
+    let completed = false;
+    const fetch = tab.window.fetch.bind(tab.window);
+    tab.window.fetch = (async (...args) => {
+      const response = await fetch(...args);
+      completed = true;
+      return response;
+    }) as typeof fetch;
+
+    await tab.click("button");
+    await tab.waitfor(() => completed);
+    assert(tab.pathname()).equals("/pathnamed");
+    assert(tab.get("#pathname").text()).equals("/pathnamed");
+  });
+
+  test.case("enhanced forms leave unsupported targets native", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathnamed");
+    const form = tab.window.document.createElement("form");
+    form.action = "/pathname";
+    form.target = "_blank";
+    tab.window.document.body.append(form);
+    const event = new tab.window.SubmitEvent("submit", {
+      bubbles: true,
+      cancelable: true,
+    });
+    form.dispatchEvent(event);
+    assert(event.defaultPrevented).false();
+  });
+
   test.case("client leaves special links to the browser", async assert => {
     if (!csr) return;
 

@@ -19,6 +19,63 @@ export const intercept_link = (
   && !target.hasAttribute("download")
   && target.href !== "";
 
+type FormSubmission = {
+  body?: BodyInit;
+  method: "get" | "post";
+  target: string;
+};
+
+const form_value = (value: FormDataEntryValue) =>
+  typeof value === "string" ? value : value.name;
+
+export const form_submission = (
+  form: HTMLFormElement,
+  submitter: HTMLElement | null,
+): FormSubmission | undefined => {
+  const override = submitter as HTMLButtonElement | HTMLInputElement | null;
+  const target = override?.hasAttribute("formtarget") === true
+    ? override.formTarget
+    : form.target;
+  if (target !== "" && target.toLowerCase() !== "_self") return;
+
+  const action = override?.hasAttribute("formaction") === true
+    ? override.formAction
+    : form.action;
+  const url = new URL(action, globalThis.location.href);
+  if (url.origin !== globalThis.location.origin) return;
+
+  const raw_method = override?.hasAttribute("formmethod") === true
+    ? override.formMethod
+    : form.method;
+  if (raw_method.toLowerCase() === "dialog") return;
+  const method = raw_method.toLowerCase() === "post" ? "post" : "get";
+  const data = submitter === null
+    ? new FormData(form)
+    : new FormData(form, submitter);
+
+  if (method === "get") {
+    const query = new URLSearchParams();
+    for (const [name, value] of data) query.append(name, form_value(value));
+    url.search = query.toString();
+    return { method, target: url.pathname + url.search };
+  }
+
+  const raw_enctype = override?.hasAttribute("formenctype") === true
+    ? override.formEnctype
+    : form.enctype;
+  const enctype = raw_enctype === ""
+    ? http.MIME.APPLICATION_X_WWW_FORM_URLENCODED
+    : raw_enctype;
+  if (enctype === http.MIME.MULTIPART_FORM_DATA) {
+    return { body: data, method, target: url.pathname + url.search };
+  }
+  if (enctype !== http.MIME.APPLICATION_X_WWW_FORM_URLENCODED) return;
+
+  const body = new URLSearchParams();
+  for (const [name, value] of data) body.append(name, form_value(value));
+  return { body, method, target: url.pathname + url.search };
+};
+
 export default <T extends Dict>(
   frontend: string,
   u: Updater<T>,
@@ -112,20 +169,15 @@ export default <T extends Dict>(
   });
 
   globalThis.addEventListener("submit", async event => {
-    event.preventDefault();
+    if (event.defaultPrevented) return;
     const target = event.target as HTMLFormElement;
-    const { enctype } = target;
-    const action = target.getAttribute("action") ?? location.href;
-    const url = new URL(action, location.href);
-    const submitter = (event as SubmitEvent).submitter;
-    const data = submitter === null
-      ? new FormData(target)
-      : new FormData(target, submitter);
-    const form = enctype === http.MIME.MULTIPART_FORM_DATA
-      ? data
-      : new URLSearchParams(data as any);
+    const submitter = (event as SubmitEvent).submitter ?? null;
+    const submission = form_submission(target, submitter);
+    if (submission === undefined) return;
+
+    event.preventDefault();
     try {
-      await submit(url.pathname, form, target.method);
+      await submit(submission.target, submission.body, submission.method);
     } catch (error) {
       console.warn(error);
     }

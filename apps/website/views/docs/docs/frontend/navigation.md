@@ -94,6 +94,24 @@ For same-origin URLs, the event is prevented and the SPA navigation runs. For
 external URLs, the event is left untouched so the browser performs its normal
 link navigation.
 
+## Native forms
+
+After hydration, Primate also enhances ordinary same-origin forms that target
+the current window. GET submissions encode successful controls in the query
+string without sending a request body. As in a native submission, this replaces
+any query string written directly in the form action. Repeated controls and the
+button that initiated submission are preserved.
+
+Submit-button overrides such as `formaction`, `formmethod`, and `formenctype`
+are honored. Forms with another target, an external action, or an unsupported
+encoding remain under browser control. A handler that calls `preventDefault()`
+also opts that submission out of Primate's enhancement.
+
+Frontend page responses are rendered even when they use an error status such as
+400 or 422, allowing a route to display validation errors without a full-page
+load. JSON API responses are not treated as frontend pages; use `fetch` when an
+application needs to consume an API payload directly.
+
 ## Query strings and hashes
 
 Query strings and hashes are preserved:

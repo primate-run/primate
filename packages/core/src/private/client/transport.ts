@@ -51,6 +51,11 @@ function is_json(response: Response) {
   return raw.split(";")[0].trim() === http.MIME.APPLICATION_JSON;
 }
 
+function is_page(response: Response) {
+  return is_json(response)
+    && response.headers.get("Primate-Response") === "view";
+}
+
 async function submit(pathname: string, body: any, method: string) {
   const { requested, response } = await refetch(pathname, { body, method });
 
@@ -63,6 +68,6 @@ async function submit(pathname: string, body: any, method: string) {
   return response;
 }
 
-const transport = { refetch, is_json, submit };
+const transport = { refetch, is_json, is_page, submit };
 
 export default transport;

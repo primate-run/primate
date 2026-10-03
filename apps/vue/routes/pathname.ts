@@ -4,7 +4,11 @@ import route from "primate/route";
 let revision = 0;
 
 export default route({
-  get() {
-    return response.view("Pathname.vue", { revision: ++revision });
+  get(request) {
+    if (request.query.has("json-error")) {
+      return response.json({ error: "invalid" }, { status: 422 });
+    }
+    const status = request.query.has("invalid") ? 422 : 200;
+    return response.view("Pathname.vue", { revision: ++revision }, { status });
   },
 });

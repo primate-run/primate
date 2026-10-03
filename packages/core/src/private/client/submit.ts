@@ -8,16 +8,16 @@ const headers = {
 };
 
 async function submit(
-  pathname: string,
-  body: any,
+  target: string,
+  body: BodyInit | undefined,
   method: string,
 ): Promise<Response> {
-  const { requested, response } = await transport.refetch(pathname, {
+  const { requested, response } = await transport.refetch(target, {
     body, headers, method,
   });
 
   if (response.redirected) {
-    if (!response.ok || !transport.is_json(response)) return response;
+    if (!response.ok || !transport.is_page(response)) return response;
     const { location, document } = globalThis;
     const scrollTop = document.scrollingElement?.scrollTop ?? 0;
 
@@ -34,20 +34,32 @@ async function submit(
     return response;
   }
 
-  if (transport.is_json(response)) {
-    if (response.ok) {
-      await navigate.update(await response.json());
-      storage.replace({}, requested.pathname + requested.search);
+  if (transport.is_page(response)) {
+    if (await navigate.update(await response.json())) {
+      const destination = requested.pathname + requested.search;
+      if (method.toUpperCase() === "GET") {
+        const { location, document } = globalThis;
+        storage.new({
+          hash: location.hash,
+          pathname: location.pathname,
+          scrollTop: document.scrollingElement?.scrollTop ?? 0,
+        });
+        storage.push({}, destination);
+      } else {
+        storage.replace({}, destination);
+      }
     }
     return response;
   }
 
+  if (transport.is_json(response)) return response;
+
   if (response.status === 204) return response;
 
-  const target = response.type !== "opaqueredirect"
+  const destination = response.type !== "opaqueredirect"
     ? requested.toString()
-    : new URL(pathname, globalThis.location.href).toString();
-  globalThis.location.assign(target);
+    : new URL(target, globalThis.location.href).toString();
+  globalThis.location.assign(destination);
   return response;
 }
 

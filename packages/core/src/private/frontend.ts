@@ -222,6 +222,7 @@ export default function frontend_module<
               "Content-Type": http.MIME.APPLICATION_JSON,
               "Content-Length": String(app.body_length(json_body)),
               "Cache-Control": "no-store",
+              "Primate-Response": "view",
             },
             status: options.status ?? http.Status.OK,
           });
