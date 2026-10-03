@@ -25,12 +25,12 @@
   },
   "dependencies": {
     "@primate/core": "workspace:^",
-    "@rcompat/fs": "^0.35.1",
+    "@rcompat/fs": "^0.35.3",
     "@tailwindcss/postcss": "^4.3.3",
-    "autoprefixer": "^10.5.4",
+    "autoprefixer": "^10.6.1",
     "esbuild": "^0.28.2",
     "pema": "workspace:^",
-    "postcss": "^8.5.27"
+    "postcss": "^8.5.28"
   },
   "peerDependencies": {
     "primate": "workspace:^",

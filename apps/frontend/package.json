@@ -14,10 +14,10 @@
     "test:frontend": "npm run test"
   },
   "dependencies": {
-    "@angular/common": "^22.1.5",
-    "@angular/compiler": "^22.1.5",
-    "@angular/core": "^22.1.5",
-    "@angular/platform-browser": "^22.1.5",
+    "@angular/common": "^22.2.1",
+    "@angular/compiler": "^22.2.1",
+    "@angular/core": "^22.2.1",
+    "@angular/platform-browser": "^22.2.1",
     "@babel/core": "^7.29.0",
     "@primate/angular": "workspace:^",
     "@primate/marko": "workspace:^",
@@ -28,18 +28,18 @@
     "@rcompat/assert": "^0.14.0",
     "@rcompat/env": "^0.23.0",
     "babel-preset-solid": "^1.9.15",
-    "marko": "^6.3.48",
+    "marko": "^6.4.0",
     "pema": "workspace:^",
     "primate": "workspace:^",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
     "solid-js": "^1.9.15",
-    "svelte": "^5.57.0",
+    "svelte": "^5.57.1",
     "typescript": "^7.0.2",
-    "vue": "^3.5.42"
+    "vue": "^3.5.43"
   },
   "devDependencies": {
     "@primate/test": "workspace:^",
-    "@types/react": "^19.2.18"
+    "@types/react": "^19.3.0"
   }
 }

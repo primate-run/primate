@@ -22,11 +22,11 @@
     "@rcompat/env": "^0.23.0",
     "pema": "workspace:^",
     "primate": "workspace:^",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
   },
   "devDependencies": {
     "@primate/test": "workspace:^",
-    "@types/react": "^19.2.18"
+    "@types/react": "^19.3.0"
   }
 }

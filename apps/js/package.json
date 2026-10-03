@@ -15,10 +15,10 @@
   "dependencies": {
     "@primate/sqlite": "workspace:^",
     "@primate/svelte": "workspace:^",
-    "@rcompat/http": "^0.32.0",
+    "@rcompat/http": "^0.32.3",
     "pema": "workspace:^",
     "primate": "workspace:^",
-    "svelte": "^5.57.0"
+    "svelte": "^5.57.1"
   },
   "devDependencies": {
     "@primate/test": "workspace:^"

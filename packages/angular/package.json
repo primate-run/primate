@@ -24,12 +24,12 @@
     "prepublishOnly": "pnpm run build"
   },
   "dependencies": {
-    "@angular/common": "^22.1.5",
-    "@angular/compiler": "^22.1.5",
-    "@angular/core": "^22.1.5",
-    "@angular/platform-browser": "^22.1.5",
-    "@angular/platform-server": "^22.1.5",
-    "@angular/ssr": "^22.1.7",
+    "@angular/common": "^22.2.1",
+    "@angular/compiler": "^22.2.1",
+    "@angular/core": "^22.2.1",
+    "@angular/platform-browser": "^22.2.1",
+    "@angular/platform-server": "^22.2.1",
+    "@angular/ssr": "^22.2.1",
     "@primate/core": "workspace:^",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },

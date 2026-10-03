@@ -12,17 +12,17 @@
     "@primate/html": "workspace:^",
     "@primate/markdown": "workspace:^",
     "@primate/marko": "workspace:^",
-    "@rcompat/http": "^0.32.0",
-    "@rcompat/runtime": "^0.17.0",
-    "@rcompat/string": "^0.22.0",
-    "marko": "^6.3.48",
+    "@rcompat/http": "^0.32.3",
+    "@rcompat/runtime": "^0.17.1",
+    "@rcompat/string": "^0.22.1",
+    "marko": "^6.4.0",
     "pema": "workspace:^",
     "primate": "workspace:^",
-    "shiki": "^4.4.3"
+    "shiki": "^4.5.0"
   },
   "devDependencies": {
-    "@angular/common": "^22.1.5",
-    "@angular/core": "^22.1.5",
+    "@angular/common": "^22.2.1",
+    "@angular/core": "^22.2.1",
     "@primate/angular": "workspace:^",
     "@primate/go": "workspace:^",
     "@primate/mongodb": "workspace:^",
@@ -35,8 +35,8 @@
     "@primate/sqlite": "workspace:^",
     "@primate/svelte": "workspace:^",
     "@primate/vue": "workspace:^",
-    "@rcompat/fs": "^0.35.1",
-    "marked": "^18.0.11",
+    "@rcompat/fs": "^0.35.3",
+    "marked": "^18.0.14",
     "pema": "workspace:^"
   }
 }

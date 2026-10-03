@@ -20,12 +20,12 @@
     "sweep": "rm -rf node_modules pnpm-lock.yaml {app,package}s/*/node_modules apps/*/build"
   },
   "devDependencies": {
-    "@rcompat/test": "^0.20.0",
-    "@types/node": "^26.4.1",
+    "@rcompat/test": "^0.20.1",
+    "@types/node": "^26.6.4",
     "@typescript/native": "npm:typescript@^7.0.2",
     "apekit": "0.0.58",
-    "eslint": "^10.9.1",
-    "proby": "^0.22.1",
+    "eslint": "^10.12.0",
+    "proby": "^0.22.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

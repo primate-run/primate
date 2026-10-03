@@ -25,12 +25,12 @@
   },
   "devDependencies": {
     "@rcompat/type": "^0.18.0",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.6"
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0"
   },
   "dependencies": {
     "@primate/core": "workspace:^",
-    "@rcompat/runtime": "^0.17.0"
+    "@rcompat/runtime": "^0.17.1"
   },
   "peerDependencies": {
     "@types/react": "19",

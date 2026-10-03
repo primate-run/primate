@@ -28,8 +28,8 @@
   "dependencies": {
     "@primate/core": "workspace:^",
     "@rcompat/assert": "^0.14.0",
-    "@rcompat/fs": "^0.35.1",
-    "@rcompat/is": "^0.12.1",
+    "@rcompat/fs": "^0.35.3",
+    "@rcompat/is": "^0.12.2",
     "pema": "workspace:^"
   },
   "devDependencies": {

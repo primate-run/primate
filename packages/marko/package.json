@@ -25,10 +25,10 @@
     "test": "pnpm run build && node scripts/test-tags.js"
   },
   "dependencies": {
-    "@marko/compiler": "^5.42.3",
+    "@marko/compiler": "^5.42.10",
     "@primate/core": "workspace:^",
-    "@rcompat/fs": "^0.35.1",
-    "marko": "^6.3.48"
+    "@rcompat/fs": "^0.35.3",
+    "marko": "^6.4.0"
   },
   "devDependencies": {
     "@rcompat/type": "^0.18.0",

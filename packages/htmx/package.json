@@ -27,10 +27,10 @@
     "@primate/html": "workspace:^",
     "@rcompat/assert": "^0.14.0",
     "@rcompat/error": "^0.9.0",
-    "@rcompat/fs": "^0.35.1",
-    "@rcompat/is": "^0.12.1",
-    "@rcompat/runtime": "^0.17.0",
-    "@rcompat/string": "^0.22.0",
+    "@rcompat/fs": "^0.35.3",
+    "@rcompat/is": "^0.12.2",
+    "@rcompat/runtime": "^0.17.1",
+    "@rcompat/string": "^0.22.1",
     "pema": "workspace:^"
   },
   "peerDependencies": {
