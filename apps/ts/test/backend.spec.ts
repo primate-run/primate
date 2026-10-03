@@ -28,6 +28,24 @@ test.case("/post-only returns 404 on HEAD", async assert => {
   assert(res.status).equals(404);
 });
 
+test.case("specific dynamic route wins over rest route", async assert => {
+  await using tab = await browser.open();
+  const path = "/routing/2026/09/some-post/comments";
+  const response = await tab.fetch(path, { method: "POST" });
+  assert(response.status).equals(200);
+  assert(await response.text()).equals("comments:2026/09/some-post");
+
+  // Path specificity is resolved before selecting an HTTP method. The
+  // GET-only rest route must not handle this exact, more-specific path.
+  assert((await tab.fetch(path)).status).equals(404);
+});
+
+test.case("rest route handles failed dynamic subtree", async assert => {
+  await using tab = await browser.open();
+  assert(await tab.text("/routing/2026/09/some-post"))
+    .equals("rest:2026/09/some-post");
+});
+
 test.case("i18n with", async assert => {
   await using tab = await browser.open();
   // active locale on the server is en-US, but with("de") should override it
