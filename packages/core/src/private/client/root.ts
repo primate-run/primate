@@ -48,6 +48,10 @@ const root = {
       && data.group === state.group
       && data.partition === state.partition;
   },
+  compatible(data: ClientData) {
+    return data.frontend === state.frontend
+      && data.partition === state.partition;
+  },
   partition(name?: string) {
     if (is.defined(name)) state.partition = name;
     return state.partition!;

@@ -5,6 +5,8 @@ import root from "#client/root";
 import request from "#request/store";
 import runtime_id from "#runtime-id";
 import type I18NModule from "#I18NModule";
+import HeadView from "#tags/Head";
+import HeadClientView from "#tags/HeadClient";
 import client from "@primate/core/client";
 import type { Dict } from "@rcompat/type";
 import RootView from "marko:root";
@@ -42,6 +44,8 @@ export default class MarkoApp {
 
       instance?.destroy?.();
       document.body.replaceChildren();
+      // Marko's DOM renderer cannot mount dynamic content inside <template>.
+      Object.assign(HeadView as object, HeadClientView as object);
       instance = (RootView as any).mount(props, document.body);
     };
 

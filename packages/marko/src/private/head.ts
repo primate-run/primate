@@ -36,19 +36,22 @@ function clear(id: string) {
   apply_title();
 }
 
-function render(template: HTMLTemplateElement, id: string) {
+function render(container: HTMLTemplateElement | HTMLElement, id: string) {
   remove(server_id);
   clear(id);
-  const signature = template.innerHTML;
+  const signature = container.innerHTML;
   const duplicate = [...entries].find(([, entry]) =>
     entry.signature === signature)?.[0];
   if (duplicate !== undefined) clear(duplicate);
-  const elements = [...template.content.children];
+  const content = container instanceof HTMLTemplateElement
+    ? container.content
+    : container;
+  const elements = [...content.children];
   const invalid = elements.find(element => !allowed.has(element.tagName));
   if (invalid !== undefined) {
     throw new Error(`Head may not contain <${invalid.tagName.toLowerCase()}>`);
   }
-  const text = [...template.content.childNodes].find(node =>
+  const text = [...content.childNodes].find(node =>
     node.nodeType === Node.TEXT_NODE && node.textContent?.trim() !== "");
   if (text !== undefined) {
     throw new Error("Head may only contain head elements");
@@ -74,6 +77,9 @@ function render(template: HTMLTemplateElement, id: string) {
     const element = source.cloneNode(true) as Element;
     element.setAttribute(attribute, id);
     document.head.append(element);
+  }
+  if (!(container instanceof HTMLTemplateElement)) {
+    elements.forEach(element => element.remove());
   }
 
   entries.set(id, entry);

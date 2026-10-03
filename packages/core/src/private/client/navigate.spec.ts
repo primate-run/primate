@@ -46,6 +46,7 @@ test.case("superseded form stops after deferred disposal", async assert => {
     discard: assets.discard,
     dispatchEvent: Object.getOwnPropertyDescriptor(globalThis, "dispatchEvent"),
     dispose: root.dispose,
+    compatible: root.compatible,
     location: Object.getOwnPropertyDescriptor(globalThis, "location"),
     mount: root.mount,
     prepare: assets.prepare,
@@ -66,6 +67,7 @@ test.case("superseded form stops after deferred disposal", async assert => {
       await dispose_release.promise;
     },
     mount: async () => { mounted++; },
+    compatible: () => false,
     same: () => false,
   });
   transport.refetch = async () => ({
@@ -115,6 +117,7 @@ test.case("superseded form stops after deferred disposal", async assert => {
     });
     Object.assign(root, {
       dispose: originals.dispose,
+      compatible: originals.compatible,
       mount: originals.mount,
       same: originals.same,
     });
@@ -137,6 +140,7 @@ test.case("superseded update does not complete after mount", async assert => {
   const mount_release = deferred();
   const originals = {
     activate: assets.activate,
+    compatible: root.compatible,
     dispose: root.dispose,
     mount: root.mount,
     prepare: assets.prepare,
@@ -149,6 +153,7 @@ test.case("superseded update does not complete after mount", async assert => {
   });
   Object.assign(root, {
     dispose: async () => undefined,
+    compatible: () => false,
     async mount() {
       mount_entered.resolve();
       await mount_release.promise;
@@ -171,8 +176,58 @@ test.case("superseded update does not complete after mount", async assert => {
     });
     Object.assign(root, {
       dispose: originals.dispose,
+      compatible: originals.compatible,
       mount: originals.mount,
       same: originals.same,
+    });
+  }
+});
+
+test.case("compatible group navigation prepares assets", async assert => {
+  const calls: string[] = [];
+  const grouped = { ...data, group: "account" };
+  const originals = {
+    activate: assets.activate,
+    compatible: root.compatible,
+    dispose: root.dispose,
+    group: root.group,
+    mount: root.mount,
+    prepare: assets.prepare,
+    same: root.same,
+    update: root.update,
+  };
+
+  Object.assign(assets, {
+    activate: () => calls.push("activate"),
+    prepare: async () => {
+      calls.push("prepare");
+      return {} as never;
+    },
+  });
+  Object.assign(root, {
+    compatible: () => true,
+    dispose: async () => { calls.push("dispose"); },
+    group: () => "account",
+    mount: async () => { calls.push("mount"); },
+    same: () => false,
+    update: () => { calls.push("update"); },
+  });
+
+  try {
+    assert(await navigate.update(grouped)).true();
+    assert(calls).equals(["prepare", "activate", "update"]);
+  } finally {
+    Object.assign(assets, {
+      activate: originals.activate,
+      prepare: originals.prepare,
+    });
+    Object.assign(root, {
+      compatible: originals.compatible,
+      dispose: originals.dispose,
+      group: originals.group,
+      mount: originals.mount,
+      same: originals.same,
+      update: originals.update,
     });
   }
 });

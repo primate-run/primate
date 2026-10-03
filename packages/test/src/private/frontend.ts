@@ -135,7 +135,6 @@ function frontend(dirname: string) {
   });
 
   test.case("virtual route groups create shared-graph chunks", async assert => {
-    if (!dirname.includes("/react/")) return;
     const files = await browser.clientFiles();
     const app_files = files.filter(file => file.path.startsWith("/app-"));
     const group_files = files.filter(file => file.path.startsWith("/group-"));
@@ -162,7 +161,7 @@ function frontend(dirname: string) {
   });
 
   test.case("client navigation traverses virtual group seams", async assert => {
-    if (!csr || !dirname.includes("/react/")) return;
+    if (!csr) return;
     await using tab = await browser.open();
     await tab.goto("/");
     const document = tab.window.document;
@@ -190,7 +189,7 @@ function frontend(dirname: string) {
   });
 
   test.case("failed virtual group chunks preserve the active app", async assert => {
-    if (!csr || !dirname.includes("/react/")) return;
+    if (!csr) return;
     await using tab = await browser.open();
     await tab.goto("/");
     const document = tab.window.document;

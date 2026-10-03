@@ -132,7 +132,7 @@ export default async function build_client(app: BuildApp) {
     ? {
       entryNames: "[name]",
       minify: false,
-      splitting: false,
+      splitting: true,
     }
     : {
       entryNames: "[name]-[hash]",

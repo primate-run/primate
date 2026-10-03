@@ -83,6 +83,12 @@ async function update(data: Data, valid: () => boolean = () => true) {
     assets.discard(prepared);
     return false;
   }
+  if (root.compatible(data)) {
+    assets.activate(prepared);
+    root.group(data.group);
+    root.update(data);
+    return valid();
+  }
   await root.dispose();
   if (!valid()) {
     assets.discard(prepared);
