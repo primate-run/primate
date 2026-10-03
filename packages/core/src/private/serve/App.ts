@@ -32,6 +32,7 @@ import type ServeInit from "#serve/Init";
 import session_module from "#session/module";
 import tags from "#tags";
 import assert from "@rcompat/assert";
+import dict from "@rcompat/dict";
 import type { FileRef } from "@rcompat/fs";
 import fs from "@rcompat/fs";
 import FileRouter from "@rcompat/fs/FileRouter";
@@ -140,6 +141,13 @@ export function render_entrypoints(assets: Asset[], names: string[]) {
 
     return [name, emitted.map(render_entrypoint).join("\n")];
   }));
+}
+
+const placeholder = /%([A-Za-z_][\w-]*)%/gu;
+
+export function render_placeholders(template: string, placeholders: Dict) {
+  return template.replaceAll(placeholder, (_match, key: string) =>
+    dict.has(placeholders, key) ? placeholders[key]?.toString() ?? "" : "");
 }
 
 const s_http = Symbol("s_http");
@@ -294,29 +302,24 @@ export default class ServeApp extends App {
       placeholders = {},
     } = content;
     ["body", "head"].forEach(key => assert.undefined(placeholders[key]));
+    if (partial === true) return body;
 
-    const all_placeholders = {
+    const entrypoint_names = Object.keys(this.config("entrypoints") ?? {});
+    const rendered_head = render_head(
+      this.#assets.filter(asset =>
+        asset.group === group
+        && (asset.entrypoint === undefined
+          || !entrypoint_names.includes(asset.entrypoint)),
+      ),
+      head,
+    );
+
+    return render_placeholders(this.template(template), {
       ...this.#entrypoints[group],
       ...placeholders,
-    };
-    const entrypoint_names = Object.keys(this.config("entrypoints") ?? {});
-
-    return partial === true ? body : Object.entries(all_placeholders)
-      // replace given placeholders, defaulting to ""
-      .reduce((rendered, [key, value]) => rendered
-        .replaceAll(`%${key}%`, value?.toString() ?? ""), this.template(template))
-      // replace non-given placeholders, aside from %body% / %head%
-      .replaceAll(/(?<keep>%(?:head|body)%)|%.*?%/gus, "$1")
-      // replace body and head
-      .replace("%body%", body)
-      .replace("%head%", render_head(
-        this.#assets.filter(asset =>
-          asset.group === group
-          && (asset.entrypoint === undefined
-            || !entrypoint_names.includes(asset.entrypoint)),
-        ),
-        head,
-      ));
+      body,
+      head: rendered_head,
+    });
   }
 
   body_length(body: BodyInit | null): number {

@@ -91,6 +91,10 @@ Pass a different `template` option to use another HTML template.
 ### Placeholders
 You can use placeholders in your HTML templates.
 
+Placeholder names start with a letter or underscore and may contain letters,
+numbers, underscores, and hyphens. Literal percent signs and text that does not
+match this form are preserved.
+
 [s=responses/view/placeholders/template]
 
 Populate them in your routes.

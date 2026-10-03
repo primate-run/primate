@@ -158,6 +158,9 @@ Each key becomes a placeholder in your HTML template. For a key `css`, add
 </html>
 ```
 
+Entrypoint keys follow the placeholder naming rules: they start with a letter
+or underscore and may contain letters, numbers, underscores, and hyphens.
+
 Any file type supported by your active frontend modules works as an entrypoint
 — if you have `@primate/svelte` configured, you can point an entrypoint at a
 `.svelte` file and it will be bundled and injected like any other asset.
