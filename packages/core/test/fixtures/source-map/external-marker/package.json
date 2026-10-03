@@ -1,0 +1,5 @@
+{
+  "name": "external-marker",
+  "type": "module",
+  "exports": "./index.js"
+}

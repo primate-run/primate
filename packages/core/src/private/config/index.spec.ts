@@ -37,6 +37,23 @@ test.case("HTTP timeout rejects values outside the portable range", assert => {
   }
 });
 
+test.case("server build externals accept packages", assert => {
+  assert(config()[s_config].build.external).equals([]);
+  assert(config({
+    build: {
+      external: ["satori", "@resvg/resvg-js"],
+    },
+  })[s_config].build.external).equals(["satori", "@resvg/resvg-js"]);
+});
+
+test.case("server build externals reject duplicates", assert => {
+  assert(() => config({
+    build: {
+      external: ["satori", "satori"],
+    },
+  })).throws(ParseError);
+});
+
 test.case("removed migration autoapply configuration fails", assert => {
   assert(() => config({
     db: {

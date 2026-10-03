@@ -100,7 +100,10 @@ export default async function build_server(app: BuildApp) {
     platform: "node",
     format: "esm",
     packages: app.mode === "development" ? "external" : undefined,
-    external: [...app.target.externals],
+    external: [
+      ...app.target.externals,
+      ...app.config("build.external"),
+    ],
     loader: {
       ".json": "json",
     },

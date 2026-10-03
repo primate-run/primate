@@ -7,6 +7,9 @@ import type { ObjectType, Parsed } from "pema";
 import p from "pema";
 
 export default p({
+  build: {
+    external: p.array(p.string).unique().default([]),
+  },
   conditions: p.array(p.string).unique().default([]),
   client: p.object({
     groups: p.dict(p.string),

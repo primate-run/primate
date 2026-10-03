@@ -12,6 +12,9 @@ const errors: Module = {
 };
 
 export default config({
+  build: {
+    external: ["external-marker"],
+  },
   conditions: ["@primate/source"],
   http: {
     host: "127.0.0.1",

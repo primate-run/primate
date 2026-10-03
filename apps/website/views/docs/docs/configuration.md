@@ -22,6 +22,7 @@ value at runtime — including `app.config()`, `app.env()`, `app.view()`, and
 
 |Option|Default|Description|
 |-|-|-|
+|[build.external](#build-external)|`[]`|packages excluded from the server bundle|
 |[client.groups](#client-groups)|`undefined`|isolated client bundle groups|
 |[client.routes](#client-groups)|`undefined`|route-prefix to bundle-group mapping|
 |[db.migrations](@/config/db-migrations)|`undefined`|database migration configuration|
@@ -41,6 +42,26 @@ value at runtime — including `app.config()`, `app.env()`, `app.view()`, and
 |[i18n.locales](#i18n-locales)|`[]`|list of locales|
 |[i18n.currency](#i18n-currency)|`"USD"`|active currency|
 |[i18n.persist](#i18n-persist)|`"cookie"`|locale persistence mode|
+
+### `build.external`
+
+Packages and import paths to exclude from the production server bundle. At
+runtime they are loaded from `node_modules` instead. Use this for dependencies
+that load adjacent WebAssembly modules, native addons, or data files that would
+otherwise be separated from the package by bundling.
+
+```ts
+import config from "primate/config";
+
+export default config({
+  build: {
+    external: ["satori", "@resvg/resvg-js"],
+  },
+});
+```
+
+External dependencies must be installed wherever the production server runs.
+Development already keeps packages external by default.
 
 ### `db.migrations`
 

@@ -15,6 +15,7 @@ async function link_packages() {
   const packages = fixture.join("../../../..");
   await mkdir(scope.path, { recursive: true });
   for (const [link, target] of [
+    [modules.join("external-marker"), fixture.join("external-marker")],
     [modules.join("primate"), packages.join("primate")],
     [modules.join("svelte"), packages.join("svelte/node_modules/svelte")],
     [scope.join("core"), packages.join("core")],
@@ -70,6 +71,7 @@ test.case("maps private production handler and SSR frames", async assert => {
     "utf8",
   );
   assert(server_source.includes("sourceMappingURL=server.js.map")).true();
+  assert(server_source.includes('from"external-marker"')).true();
   const public_maps = (await build_path.join("client").files({
     recursive: true,
   }))
