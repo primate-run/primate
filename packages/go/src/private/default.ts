@@ -7,11 +7,20 @@ import env from "@rcompat/env";
 import { CodeError } from "@rcompat/error";
 import type { FileRef } from "@rcompat/fs";
 import io from "@rcompat/io";
+import type { RunOptions } from "@rcompat/io";
 
 const COMMAND = await io.which("go");
+
+async function execute(command: string, options?: RunOptions) {
+  const result = await io.run(command, options);
+  if (!result.success) throw new Error(result.stderr);
+  return result.stdout;
+}
+
 const ENV = {
   GOARCH: "wasm",
-  GOCACHE: (await io.run(`${COMMAND} env GOCACHE`, {})).replaceAll("\n", ""),
+  GOCACHE: (await execute(`${COMMAND} env GOCACHE`, {}))
+    .replaceAll("\n", ""),
   GOOS: "js",
   HOME: env.get("HOME"),
 };
@@ -37,7 +46,7 @@ func main() {
 
 async function check_version(app: BuildApp) {
   try {
-    const version = (await io.run(
+    const version = (await execute(
       `go list -m -f '{{.Version}}' ${REPO}`,
       { cwd: app.root.path },
     )).trim();
@@ -96,7 +105,7 @@ export default function default_module(input: Input = {}): Module {
             const wasm = app.runpath("wasm", `${route_id}.wasm`);
             try {
               app.log.info`compiling ${(route.debase(app.root))} to WebAssembly`;
-              await io.run(run(wasm, build_file), {
+              await execute(run(wasm, build_file), {
                 cwd: build_file.directory.path,
                 env: ENV,
               });

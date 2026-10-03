@@ -37,11 +37,12 @@ export default function module(input: typeof Schema.input = {}): Module {
           webview.navigate("http://${host}:${port}/${options.start}");
           webview.run();
         `);
-            await io.run(command({
+            const result = await io.run(command({
               exe,
               files: ["server.js", "worker.js"],
               flags,
             }));
+            if (!result.success) throw new Error(result.stderr);
             app.log.system`executable written to ${executable_path}`;
           });
         }

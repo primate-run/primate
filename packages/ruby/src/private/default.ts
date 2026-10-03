@@ -25,9 +25,13 @@ async function gem_version(root: FileRef): Promise<string | void> {
     `BUNDLE_GEMFILE="${gemfile}" ` +
     `bundle exec ruby -e 'begin; puts Gem::Specification.find_by_name("${GEM}").version; rescue Gem::LoadError; exit 2; end'`;
   try {
-    const out = (await io.run(cmd)).trim();
+    const result = await io.run(cmd);
+    if (!result.success) return;
+    const out = result.stdout.trim();
     if (out !== "") return out;
-  } catch { }
+  } catch {
+    return;
+  }
 }
 
 async function check_version(app: BuildApp) {

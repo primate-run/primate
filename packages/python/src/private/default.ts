@@ -12,7 +12,7 @@ const [MAJOR, MINOR] = server.TAG.split(".").map(Number);
 async function show_package(app: BuildApp): Promise<string | null> {
   function run(command: string) {
     return io.run(command, { cwd: app.root.path })
-      .then(out => out.trim())
+      .then(result => result.success ? result.stdout.trim() : "")
       .catch(() => "");
   }
 
