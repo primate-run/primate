@@ -57,6 +57,22 @@ see [Client forms](/docs/frontend/forms).
 * **Validation** — value/schema validation on client and server
 * **i18n** — component-level translations
 
+## Development rendering
+
+For frontends with client rendering, Primate renders in the browser during
+development by default to keep live reload builds small and fast. Production
+uses server-side rendering by default. Pass `ssr: true` to the frontend module
+to also use server-side rendering during development, or `ssr: false` to
+disable it in every mode.
+
+If `csr: false` is set and `ssr` is omitted, Primate enables SSR in development
+so the page is not blank. Setting both `csr: false` and `ssr: false` explicitly
+disables both rendering paths and therefore produces an empty app container.
+
+Development keeps packages external for fast rebuilds. Dependencies used by
+server-rendered views must therefore expose JavaScript that the runtime can
+load directly.
+
 ## Reactive frontends
 
 *Angular*, *React*, *Solid*, *Svelte*, *Vue*

@@ -110,7 +110,7 @@ export default ({ user, permissions }) => {
 | Option     | Type       | Default            | Description                  |
 | ---------- | ---------- | ------------------ | ---------------------------- |
 | extensions | `string[]` | `[".tsx", ".jsx"]` | Associated file extensions   |
-| ssr        | `boolean`  | `true`             | Enable server-side rendering |
+| ssr        | `boolean`  | *production*       | Enable server-side rendering |
 | csr        | `boolean`  | `true`             | Enable client-side rendering |
 
 ### Example

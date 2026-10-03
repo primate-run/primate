@@ -31,8 +31,17 @@ export type { Module };
 const base_schema = p({
   extensions: p.array(p.string).optional(),
   csr: p.boolean.default(true),
-  ssr: p.boolean.default(true),
+  ssr: p.boolean.optional(),
 });
+
+export function frontend_ssr(
+  configured: boolean | undefined,
+  mode: Mode,
+  client: boolean,
+  csr: boolean,
+) {
+  return configured ?? (mode !== "development" || !client || !csr);
+}
 
 type C = typeof base_schema.Complement;
 type Options<E extends C> = typeof base_schema.infer & E["infer"];
@@ -118,7 +127,7 @@ export default function frontend_module<
     let mode: Mode = "development";
 
     function ssr() {
-      return options.ssr && (mode !== "development" || !init.client);
+      return frontend_ssr(options.ssr, mode, init.client, csr);
     }
 
     function load(name: string, props: Dict, app: ServeApp) {
@@ -273,8 +282,12 @@ export default function frontend_module<
         onBuild(async app => {
           await init.onBuild?.(app, options as Options<E>);
 
-          const build_ssr = options.ssr &&
-            (app.mode !== "development" || !init.client);
+          const build_ssr = frontend_ssr(
+            options.ssr,
+            app.mode,
+            init.client,
+            csr,
+          );
           const compile_server = init.compile?.server;
           const compile_client = init.compile?.client;
 
@@ -322,7 +335,7 @@ export default function frontend_module<
                   build.onLoad({ filter }, async () => {
                     const contents = (await compile_client(root.create(
                       app.depth()),
-                      fs.ref("/tmp"), true, options.ssr, group.name)).js;
+                      fs.ref("/tmp"), true, build_ssr, group.name)).js;
                     return contents.length > 0 ? {
                       contents,
                       loader: "js",
@@ -406,7 +419,7 @@ export default function frontend_module<
                   const file = fs.ref(args.path);
                   // compile file to JavaScript and potentially CSS
                   const compiled = await compile_client(await file.text(), file
-                    , false, options.ssr, group.name);
+                    , false, build_ssr, group.name);
                   let contents = compiled.js;
 
                   if (init.css !== undefined

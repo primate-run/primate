@@ -56,6 +56,7 @@ export default function plugin_server_views(app: BuildApp): Plugin {
           contents,
           loader: "js",
           resolveDir: app.root.path,
+          watchDirs: [app.path.views.path, app.path.routes.path],
         };
       });
 
@@ -79,6 +80,7 @@ export default function plugin_server_views(app: BuildApp): Plugin {
           contents,
           loader: "js",
           resolveDir: app.root.path,
+          watchDirs: [app.path.routes.path],
         };
       });
     },

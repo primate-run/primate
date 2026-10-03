@@ -19,4 +19,16 @@ export default [
       },
     },
   },
+  {
+    files: [
+      "packages/marko/scripts/compile-tags.js",
+      "packages/marko/scripts/test-tags.js",
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ["packages/marko/tsconfig.scripts.json"],
+        projectService: false,
+      },
+    },
+  },
 ];

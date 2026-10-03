@@ -493,7 +493,7 @@ onMounted(() => {
 | Option     | Type       | Default    | Description                  |
 | ---------- | ---------- | ---------- | ---------------------------- |
 | extensions | `string[]` | `[".vue"]` | Associated file extensions   |
-| ssr        | `boolean`  | `true`     | Enable server-side rendering |
+| ssr        | `boolean`  | *production* | Enable server-side rendering |
 | csr        | `boolean`  | `true`     | Enable client-side rendering |
 
 ### Example

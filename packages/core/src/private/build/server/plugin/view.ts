@@ -75,7 +75,12 @@ export default function plugin_server_view(app: BuildApp): Plugin {
           build: { id: app.id },
         });
 
-        return { contents, loader: "js", resolveDir: file.directory.path };
+        return {
+          contents,
+          loader: "js",
+          resolveDir: file.directory.path,
+          watchFiles: [file.path],
+        };
       });
     },
   };
