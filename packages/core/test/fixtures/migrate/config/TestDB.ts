@@ -49,6 +49,8 @@ export default class TestDB {
 
   async close() {
     if (this.keepalive !== undefined) clearInterval(this.keepalive);
+    const close_file = process.env.PRIMATE_MIGRATION_TEST_CLOSE_FILE;
+    if (close_file !== undefined) await writeFile(close_file, "closed");
   }
 
   async create(as: { table: string }, record: Record<string, unknown>) {

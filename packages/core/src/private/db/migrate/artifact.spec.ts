@@ -16,14 +16,14 @@ type Result = {
   timed_out: boolean;
 };
 
-function run(
+function run_path(
   file: string,
   args: string[],
   env: Record<string, string>,
   timeout = 2_000,
 ) {
   return new Promise<Result>(resolve => {
-    const child = spawn(process.execPath, [build_path.join(file).path, ...args], {
+    const child = spawn(process.execPath, [file, ...args], {
       cwd: fixture.path,
       env: { ...process.env, ...env },
     });
@@ -43,6 +43,15 @@ function run(
   });
 }
 
+function run(
+  file: string,
+  args: string[],
+  env: Record<string, string>,
+  timeout = 2_000,
+) {
+  return run_path(build_path.join(file).path, args, env, timeout);
+}
+
 async function remove(name: string) {
   const file = fixture.join(name);
   if (await file.exists()) await file.remove();
@@ -53,11 +62,43 @@ test.ended(async () => {
     "ahead.db",
     "artifact.db",
     "build-config.db",
+    "development-close",
+    "development-failure.db",
     "failure.db",
   ]) {
     await remove(name);
   }
   if (await build_path.exists()) await build_path.remove();
+});
+
+test.case("development apply closes its database after failure", async (
+  assert,
+) => {
+  const database = fixture.join("development-failure.db");
+  const closed = fixture.join("development-close");
+  await remove("development-failure.db");
+  await remove("development-close");
+  const command = fixture
+    .join("../../../../primate/src/commands/migrate-apply.ts");
+  const source = `import command from ${JSON.stringify(command.path)};
+    await command();`;
+
+  const result = await run_path("--experimental-strip-types", [
+    "--conditions=@primate/source",
+    "--input-type=module",
+    "--eval",
+    source,
+  ], {
+    PRIMATE_MIGRATION_TEST_CLOSE_FILE: closed.path,
+    PRIMATE_MIGRATION_TEST_DB: database.path,
+    PRIMATE_MIGRATION_TEST_FAIL: "1",
+    PRIMATE_MIGRATION_TEST_KEEPALIVE: "1",
+  });
+
+  assert(result.timed_out).false();
+  assert(result.code).equals(1);
+  assert(result.stderr.includes("fixture migration failed")).true();
+  assert(await closed.exists()).true();
 });
 
 async function link_packages() {
