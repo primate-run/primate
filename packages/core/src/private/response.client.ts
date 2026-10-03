@@ -3,6 +3,7 @@ function server_only(name: string): never {
 }
 
 export default {
+  abort: () => server_only("abort"),
   binary: () => server_only("binary"),
   error: () => server_only("error"),
   json: () => server_only("json"),

@@ -17,6 +17,7 @@ aspects of the response.
 |—|[view](#view)|`200 text/html`|Serve frontend component|
 |—|[page](#page)|`200 text/html`|Serve collocated route page|
 |—|[error](#error)|`404 text/html`|Show error page|
+|—|[abort](#abort)|as given|Terminate processing outside normal return flow|
 |—|[ws](#websocket)|`101`|WebSocket upgrade|
 |—|[sse](#server-sent-events)|`200 text/event-stream`|Server‑sent events|
 |`null`|—|`204`|`new Response(null)`|
@@ -138,6 +139,36 @@ You can pass a custom status to this handler.
 As with `view`, you can pass a different `template` option to use another HTML template.
 
 [s=responses/error/other-template]
+
+## Abort
+
+Use `response.abort` when code outside a handler's normal return flow must stop
+request processing with an intentional HTTP response. This includes path or
+query derivations, hooks, nested helpers, and layouts.
+
+```ts
+import response from "primate/response";
+
+const project = await Project.first({ where: { name } });
+
+if (project === undefined) {
+  response.abort({
+    body: "Project not found",
+    headers: { "Content-Type": "text/plain" },
+    status: 404,
+  });
+}
+```
+
+`response.abort` throws internally and has return type `never`; do not write
+`throw response.abort(...)`. It accepts either an options object with a required
+HTTP status or a native `Response`.
+
+An abort is expected control flow. It bypasses `+error`, error logging, and
+`onError`, and does not cause the router to try a less-specific route. For an
+ordinary response from a route handler, continue to return a value such as
+`response.error({ status: 404 })`. Throw ordinary errors for unexpected failures
+that should remain observable.
 
 ## WebSocket
 

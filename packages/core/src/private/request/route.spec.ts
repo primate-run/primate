@@ -4,18 +4,24 @@ import config from "#config/index";
 import E from "#errors";
 import create from "#module/create";
 import type { RequestError } from "#module/RequestError";
+import type RequestHook from "#module/RequestHook";
 import handle from "#request/handle";
 import { observed } from "#request/observed";
 import parse from "#request/parse";
 import RouteFailure from "#request/RouteFailure";
 import route from "#request/route";
+import abort from "#response/abort";
 import fs from "@rcompat/fs";
 import test from "@rcompat/test";
+import p from "pema";
 
-const request = () => parse(new Request("http://localhost/users/42"));
+const request = (method = "GET") => parse(new Request(
+  "http://localhost/users/42",
+  { method },
+));
 
 type FakeApp = {
-  route_hooks: never[];
+  route_hooks: RequestHook[];
   handle_hooks: ((request: ReturnType<typeof parse>) => Promise<Response>)[];
   route(request: ReturnType<typeof parse>): Promise<any>;
   error_route(): { handler: () => Response; path: string } | undefined;
@@ -81,6 +87,158 @@ for (const phase of ["match", "handler", "layout", "render"] as const) {
     assert(events[0].route).equals("/users/[id]");
   });
 }
+
+for (const phase of [
+  "match",
+  "hook",
+  "handler",
+  "layout",
+  "render",
+] as const) {
+  test.case(`returns ${phase} aborts without observing them`, async assert => {
+    const events: RequestError[] = [];
+    let error_handled = false;
+    let rendered = false;
+    const stop = () => abort({
+      body: `stopped during ${phase}`,
+      headers: { "X-Abort-Phase": phase },
+      status: 404,
+    });
+    const app = fake(async () => {
+      if (phase === "match") {
+        try {
+          stop();
+        } catch (cause) {
+          throw new RouteFailure(cause, "/users/[id]");
+        }
+      }
+      return matched({
+        errors: [{
+          handler: () => {
+            error_handled = true;
+            return new Response("unexpected", { status: 500 });
+          },
+          path: "/+error",
+        }],
+        handler: phase === "handler"
+          ? stop
+          : phase === "render"
+            ? () => () => {
+              rendered = true;
+              stop();
+            }
+            : () => new Response("ok"),
+        layouts: phase === "layout"
+          ? [{ handler: stop, path: "/+layout" }]
+          : [],
+      });
+    }, events);
+    if (phase === "hook") app.route_hooks = [stop];
+
+    const response = await route(app as any, request());
+
+    assert(response.status).equals(404);
+    assert(await response.text()).equals(`stopped during ${phase}`);
+    assert(response.headers.get("x-abort-phase")).equals(phase);
+    assert(rendered).equals(phase === "render");
+    assert(error_handled).false();
+    assert(events).equals([]);
+  });
+}
+
+test.case("response abort accepts a native Response", async assert => {
+  const events: RequestError[] = [];
+  const app = fake(async () => matched({
+    handler: () => abort(new Response("gone", {
+      headers: { "X-Native": "true" },
+      status: 410,
+    })),
+  }), events);
+
+  const response = await route(app as any, request());
+
+  assert(response.status).equals(410);
+  assert(await response.text()).equals("gone");
+  assert(response.headers.get("x-native")).equals("true");
+  assert(events).equals([]);
+});
+
+test.case("response abort suppresses bodies for HEAD", async assert => {
+  const events: RequestError[] = [];
+  const app = fake(async () => matched({
+    handler: () => abort({
+      body: "missing",
+      headers: { "Content-Length": "7" },
+      status: 404,
+    }),
+    is_head: true,
+  }), events);
+
+  const response = await route(app as any, request("HEAD"));
+
+  assert(response.status).equals(404);
+  assert(await response.text()).equals("");
+  assert(response.headers.get("content-length")).equals("7");
+  assert(events).equals([]);
+});
+
+test.case("response abort escapes outer request hooks", async assert => {
+  const events: RequestError[] = [];
+  const app = fake(async () => matched(), events);
+  app.handle_hooks = [async () => abort({ body: "early", status: 401 })];
+
+  const response = await handle(app as any, request());
+
+  assert(response.status).equals(401);
+  assert(await response.text()).equals("early");
+  assert(events).equals([]);
+});
+
+test.case("response abort escapes error handlers without a second error", async assert => {
+  const cause = new Error("unexpected handler failure");
+  const events: RequestError[] = [];
+  let logs = 0;
+  const app = fake(async () => matched({
+    errors: [{
+      handler: () => abort({
+        body: "handled",
+        headers: { "Content-Length": "7" },
+        status: 409,
+      }),
+      path: "/+error",
+    }],
+    handler: () => { throw cause; },
+    is_head: true,
+  }), events);
+  app.log.error = () => { logs++; };
+
+  const response = await route(app as any, request("HEAD"));
+
+  assert(response.status).equals(409);
+  assert(await response.text()).equals("");
+  assert(response.headers.get("content-length")).equals("7");
+  assert(events.length).equals(1);
+  assert(events[0].cause === cause).true();
+  assert(events[0].phase).equals("handler");
+  assert(logs).equals(1);
+});
+
+test.case("schema parse failures remain bad requests", async assert => {
+  const events: RequestError[] = [];
+  const app = fake(async () => {
+    try {
+      p.string.parse(42);
+    } catch (cause) {
+      throw new RouteFailure(cause, "/users/[id]");
+    }
+    return matched();
+  }, events);
+
+  const response = await route(app as any, request());
+
+  assert(response.status).equals(400);
+  assert(events).equals([]);
+});
 
 test.case("observes error-handler failure and returns fallback", async assert => {
   const handler_cause = new Error("handler");

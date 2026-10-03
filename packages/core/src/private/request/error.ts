@@ -2,6 +2,7 @@ import type { RequestErrorPhase } from "#module/RequestError";
 import type RequestFacade from "#request/RequestFacade";
 import { original_cause } from "#request/observed";
 import request_storage from "#request/storage";
+import { resolve_abort } from "#response/abort";
 import respond from "#response/respond";
 import type RouteHandler from "#route/Handler";
 import type ServeApp from "#serve/App";
@@ -46,6 +47,8 @@ export default async function error(
         request,
       ) as Response;
     } catch (failure) {
+      const aborted = resolve_abort(failure, request);
+      if (aborted !== undefined) return aborted;
       await app.observe_error({
         cause: original_cause(failure),
         phase: "error-handler",

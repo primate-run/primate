@@ -1,3 +1,4 @@
+import abort from "#response/abort";
 import binary from "#response/binary";
 import error from "#response/error";
 import json from "#response/json";
@@ -10,6 +11,7 @@ import ws from "#response/ws";
 import $null from "#response/null";
 
 const response = {
+  abort,
   binary,
   error,
   json,
