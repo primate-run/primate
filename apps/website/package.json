@@ -5,7 +5,11 @@
     "start": "primate",
     "build": "primate build",
     "prebuild": "pnpm --dir ../.. -r --filter-prod @app/website^... build",
-    "serve": "primate serve"
+    "serve": "primate serve",
+    "test": "npm run test:ssr && npm run test:csr && npm run test:hydrate",
+    "test:csr": "SSR=0 CSR=1 proby test/test.spec.ts",
+    "test:hydrate": "SSR=1 CSR=1 proby test/test.spec.ts",
+    "test:ssr": "SSR=1 CSR=0 proby test/test.spec.ts"
   },
   "dependencies": {
     "@primate/core": "workspace:^",
@@ -34,7 +38,9 @@
     "@primate/solid": "workspace:^",
     "@primate/sqlite": "workspace:^",
     "@primate/svelte": "workspace:^",
+    "@primate/test": "workspace:^",
     "@primate/vue": "workspace:^",
+    "@rcompat/env": "^0.23.0",
     "@rcompat/fs": "^0.35.3",
     "marked": "^18.0.14",
     "pema": "workspace:^"

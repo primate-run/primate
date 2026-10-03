@@ -1,6 +1,7 @@
 import Icons from "@/components/Icons";
 import Icon from "@/components/Icon";
 import theme from "@/config/theme";
+import { Head } from "@primate/marko/tags";
 
 export interface Input {
   title: string;
@@ -8,20 +9,6 @@ export interface Input {
 
 static function part(link: string) {
   return link.split("/")[1];
-}
-
-static function setPageHead(title: string) {
-  document.title = "Primate — " + title;
-
-  let meta = document.querySelector('meta[name="description"]');
-
-  if (!meta) {
-    meta = document.createElement("meta");
-    meta.setAttribute("name", "description");
-    document.head.appendChild(meta);
-  }
-
-  meta.setAttribute("content", "The universal web framework — " + title);
 }
 
 <const/pageTitle=input.title>
@@ -33,8 +20,6 @@ static function setPageHead(title: string) {
   domController?: AbortController;
 }>
   onMount() {
-    setPageHead(pageTitle);
-
     this.onUpdated = () => {
       this.domController?.abort();
       this.domController = new AbortController();
@@ -116,10 +101,6 @@ static function setPageHead(title: string) {
     window.addEventListener("updated", this.onUpdated);
   }
 
-  onUpdate() {
-    setPageHead(pageTitle);
-  }
-
   onDestroy() {
     if (this.onUpdated) {
       window.removeEventListener("updated", this.onUpdated);
@@ -128,6 +109,14 @@ static function setPageHead(title: string) {
     this.domController?.abort();
   }
 >
+
+<Head>
+  <title>Primate — ${pageTitle}</title>
+  <meta
+    name="description"
+    content=`The universal web framework — ${pageTitle}`
+  >
+</Head>
 
 <Icons/>
 
