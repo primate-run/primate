@@ -60,6 +60,9 @@ const deroot = (pathname: string) => pathname.endsWith("/") && pathname !== "/"
   : pathname;
 // remove excess slashes
 const deslash = (url: string) => url.replaceAll(/\/{2,}/gu, _ => "/");
+const title_element = /<title(?:\s[^>]*)?>[\s\S]*?<\/title>/giu;
+const has_title_element = /<title(?:\s[^>]*)?>[\s\S]*?<\/title>/iu;
+const title_content = /^<title(?:\s[^>]*)?>([\s\S]*)<\/title>$/iu;
 
 const normalize = (pathname: string) => deroot(deslash(pathname));
 
@@ -325,7 +328,14 @@ export default class ServeApp extends App {
       head,
     );
 
-    return render_placeholders(this.template(template), {
+    const template_body = has_title_element.test(head ?? "")
+      ? this.template(template).replaceAll(title_element, title => {
+        const fallback = title.match(title_content)?.[1] ?? "";
+        return `<template data-primate-title-fallback>${fallback}</template>`;
+      })
+      : this.template(template);
+
+    return render_placeholders(template_body, {
       ...this.#entrypoints[partition],
       ...placeholders,
       body,

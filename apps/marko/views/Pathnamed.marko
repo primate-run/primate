@@ -1,4 +1,11 @@
 import { request } from "app:marko";
+import { Head } from "@primate/marko/tags";
+
+<Head>
+  <title>Pathnamed head</title>
+  <meta name="description" content="Pathnamed description">
+  <link rel="canonical" href="https://primate.run/pathnamed">
+</Head>
 
 <span id="pathname">${request.url.pathname}</span>
 <a id="previous" href="/pathname">previous</a>

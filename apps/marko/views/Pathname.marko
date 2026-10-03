@@ -1,4 +1,5 @@
 import { request } from "app:marko";
+import { Head } from "@primate/marko/tags";
 import client from "primate/client";
 
 static function refresh() {
@@ -6,6 +7,14 @@ static function refresh() {
     document.documentElement.dataset.refresh = String(result);
   });
 }
+
+<Head>
+  <title>Pathname head</title>
+  <meta name="description" content="Pathname description">
+  <meta name="pathname-only" content="remove on navigation">
+  <link rel="canonical" href="https://primate.run/pathname">
+  <html-script id="head-template-text">const end = "</template>";</html-script>
+</Head>
 
 <span id="pathname">${request.url.pathname}</span>
 <span id="query">${request.query.filter ?? ""}</span>

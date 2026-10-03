@@ -1,6 +1,8 @@
 import test from "@primate/test";
+import env from "@rcompat/env";
 
 const browser = test.frontend(import.meta.dirname);
+const csr = env.try("CSR") !== "0";
 
 test.frontend.style(browser);
 
@@ -11,4 +13,60 @@ test.case("style module", async assert => {
   assert(color).equals("red");
   const foo = tab.window.getComputedStyle(tab.get("#hello-foo").get()).color;
   assert(foo).equals("orange");
+});
+
+test.case("Head renders metadata outside the body", async assert => {
+  await using tab = await browser.open();
+  await tab.goto("/pathname");
+  const { document } = tab.window;
+
+  assert(document.title).equals("Pathname head");
+  assert(document.head.querySelectorAll("title").length).equals(1);
+  assert(document.head.querySelector('meta[name="description"]')?.getAttribute(
+    "content",
+  )).equals("Pathname description");
+  assert(document.head.querySelectorAll('meta[name="description"]').length)
+    .equals(1);
+  assert(document.body.querySelector('meta[name="description"]')).equals(null);
+  assert(document.head.querySelector('link[rel="canonical"]')?.getAttribute(
+    "href",
+  )).equals("https://primate.run/pathname");
+  assert(document.head.querySelectorAll('meta[name="layout"]').length)
+    .equals(1);
+  assert(document.head.querySelector("#head-template-text")?.textContent)
+    .equals('const end = "</template>";');
+  assert(document.body.querySelector("#head-template-text")).equals(null);
+});
+
+test.case("Head updates and removes stale metadata", async assert => {
+  if (!csr) return;
+
+  await using tab = await browser.open();
+  await tab.goto("/pathname");
+  const { document } = tab.window;
+  await tab.click("#next");
+  await tab.waitfor(() => document.title === "Pathnamed head");
+
+  assert(document.head.querySelector('meta[name="description"]')?.getAttribute(
+    "content",
+  )).equals("Pathnamed description");
+  assert(document.head.querySelector('link[rel="canonical"]')?.getAttribute(
+    "href",
+  )).equals("https://primate.run/pathnamed");
+  assert(document.head.querySelector('meta[name="pathname-only"]'))
+    .equals(null);
+
+  await tab.back();
+  await tab.waitfor(() => document.title === "Pathname head");
+  assert(document.head.querySelector('meta[name="pathname-only"]')).not.null();
+
+  await tab.click("#public-refresh");
+  await tab.waitfor(() => document.documentElement.dataset.refresh === "true");
+  assert(document.title).equals("Pathname head");
+  assert(document.head.querySelector('meta[name="description"]')).not.null();
+
+  await tab.click('a[href="/"]');
+  await tab.waitfor(() => document.title === "Primate app");
+  assert(document.head.querySelector('meta[name="description"]')).equals(null);
+  assert(document.head.querySelector('meta[name="layout"]')).not.null();
 });

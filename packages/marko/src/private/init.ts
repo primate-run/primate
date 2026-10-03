@@ -1,5 +1,6 @@
 import type { Init } from "@primate/core/frontend";
 import type { Template } from "marko/src/runtime/html/index.js";
+import extract_head from "#head-server";
 import runtime_id from "#runtime-id";
 
 const module: Init<Template> = {
@@ -10,7 +11,8 @@ const module: Init<Template> = {
   client: true,
   async render(component, props, { partition }) {
     const $global = { runtimeId: runtime_id(partition) };
-    return { body: (await component.render({ ...props, $global })).toString() };
+    const body = (await component.render({ ...props, $global })).toString();
+    return extract_head(body);
   },
 };
 

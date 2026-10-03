@@ -1,5 +1,6 @@
 import type Data from "#client/Data";
 import type Payload from "#client/Payload";
+import * as head from "#head";
 import root from "#client/root";
 import request from "#request/store";
 import runtime_id from "#runtime-id";
@@ -7,6 +8,8 @@ import type I18NModule from "#I18NModule";
 import client from "@primate/core/client";
 import type { Dict } from "@rcompat/type";
 import RootView from "marko:root";
+
+head.initialize();
 
 type Instance = {
   update?: (input: Dict) => void;
@@ -25,6 +28,7 @@ export default class MarkoApp {
     const key = (next: Data) => `${next.views.join("\0")}\0${next.request.url}`;
 
     const render = (next: Data, remount: boolean = false) => {
+      if (remount || instance === undefined) head.reset();
       current = next;
       const props = {
         ...root.toProps(next),

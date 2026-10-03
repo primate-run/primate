@@ -220,6 +220,27 @@ export default route({
 The `<Field>` tag automatically tracks loading states, captures validation
 errors, and posts updates on state changes.
 
+## Document head
+
+Use Primate's `<Head>` tag to declare page metadata from a Marko page or layout.
+It renders metadata into the document head during SSR and keeps it synchronized
+during client navigation.
+
+```marko
+import { Head } from "@primate/marko/tags";
+
+<Head>
+  <title>${input.title}</title>
+  <meta name="description" content=input.description>
+  <link rel="canonical" href=input.canonical>
+</Head>
+```
+
+`Head` accepts `title`, `meta`, `link`, `style`, `script`, and `base` elements.
+It removes metadata owned by a page when that page is replaced, without
+disturbing elements supplied by the application template. Only one `title` may
+be declared across the active page and its layouts.
+
 ## Forms
 
 Use Primate's `<Form>` tag from `@primate/marko/tags` to wire forms to backend

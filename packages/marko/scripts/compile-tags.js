@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const source = new URL("../src/private/tags/", import.meta.url);
 const output = new URL("../lib/private/tags/", import.meta.url);
-const tags = ["Field", "Form"];
+const tags = ["Field", "Form", "Head"];
 
 await mkdir(output, { recursive: true });
 
