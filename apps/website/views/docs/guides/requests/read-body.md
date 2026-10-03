@@ -29,6 +29,17 @@ Use `form()` to get the body as a form (`Record<string, string>`).
 
 [s=guides/requests/read-body/form-record]
 
+`form()` keeps the last value when a field name occurs more than once. Use
+`formEntries()` when repeated fields or their submission order matter. It
+returns a JSON-compatible array of `[name, value]` pairs.
+
+```ts
+const entries = await request.body.formEntries();
+const categoryIds = entries
+  .filter(([name]) => name === "categoryIds")
+  .map(([, value]) => value);
+```
+
 ---
 
 ### Multipart -> `Record<string, string | File>`

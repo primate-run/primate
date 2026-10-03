@@ -6,9 +6,11 @@ import type { Dict, JSONValue } from "@rcompat/type";
 import type { AsyncType, Parsed } from "pema";
 
 type Form = Dict<string>;
+type FormEntries = [string, string][];
 type Files = Dict<File>;
 type MIMES = typeof http.MIME;
 type MIME = MIMES[keyof MIMES];
+const form_mime = http.MIME.APPLICATION_X_WWW_FORM_URLENCODED;
 
 type BodyOptions = {
   contentType: MIME;
@@ -48,15 +50,24 @@ export default class RequestBody {
   }
 
   async form(): Promise<Form> {
-    this.#parse(http.MIME.APPLICATION_X_WWW_FORM_URLENCODED);
+    this.#parse(form_mime);
     const form: Form = Object.create(null);
     for (const [key, value] of (await this.#request.formData()).entries()) {
       form[key] = assert.string(value);
     }
     const raw = form;
-    return this.#options?.contentType === http.MIME.APPLICATION_X_WWW_FORM_URLENCODED
+    return this.#options?.contentType === form_mime
       ? await this.#options.schema.parse(raw) as Form
       : raw;
+  }
+
+  async formEntries(): Promise<FormEntries> {
+    this.#parse(form_mime);
+    const entries: FormEntries = [];
+    for (const [key, value] of (await this.#request.formData()).entries()) {
+      entries.push([key, assert.string(value)]);
+    }
+    return entries;
   }
 
   async multipart(): Promise<{ form: Form; files: Files }> {

@@ -44,10 +44,23 @@ If a client sends a `POST` request to `/identify` using the content type
 |-|-|
 |`text/plain`|`text()`|
 |`application/json`|`json()`|
-|`application/x-www-form-urlencoded`|`form()`|
-|`multipart/form-data`|`form()` — values are `FormDataEntryValue` (`string` or `File`)|
-|`application/octet-stream`|`binary()`|
-|no body|`none()`|
+|`application/x-www-form-urlencoded`|`form()` or `formEntries()`|
+|`multipart/form-data`|`multipart()`|
+|`application/octet-stream`|`blob()`|
+
+`form()` returns a `Record<string, string>`. If a field name occurs more
+than once, the record keeps its last value. Use `formEntries()` to preserve
+every value and the original submission order as `[name, value][]`:
+
+```ts
+const entries = await request.body.formEntries();
+const categoryIds = entries
+  .filter(([name]) => name === "categoryIds")
+  .map(([, value]) => value);
+```
+
+For direct access to the platform's WHATWG `FormData`, use
+`request.original.formData()` instead.
 
 ## `RequestBody` reference
 [s=request/reference/RequestBody]

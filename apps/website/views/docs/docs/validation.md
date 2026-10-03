@@ -51,6 +51,10 @@ response.
 Form submissions are received as `request.body.form`, which optionally
 accepts a schema. Values arrive as strings (or `File` for file inputs).
 
+`form()` keeps the last value for repeated field names. To validate repeated
+checkbox or multi-select values, read `request.body.formEntries()`, select the
+entries by name, and validate the resulting array.
+
 ```ts
 import p from "pema";
 import route from "primate/route";

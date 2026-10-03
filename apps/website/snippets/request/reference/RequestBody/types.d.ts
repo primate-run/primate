@@ -1,19 +1,17 @@
 import type JSONValue from "@rcompat/type/JSONValue";
 
 interface RequestBody {
-  type: "text" | "json" | "form" | "binary" | "none";
+  text(): Promise<string>;
 
-  text(): string;
+  json(): Promise<JSONValue>;
 
-  json(): JSONValue;
-  json<S>(schema: { parse(x: unknown): S }): S;
+  form(): Promise<Record<string, string>>;
+  formEntries(): Promise<[string, string][]>;
 
-  form(): Record<string, FormDataEntryValue>;
-  form<S>(schema: { parse(x: unknown): S }): S;
+  multipart(): Promise<{
+    form: Record<string, string>;
+    files: Record<string, File>;
+  }>;
 
-  binary(): Blob;
-
-  none(): null;
-
-  files(): Record<string, File>;
+  blob(): Promise<Blob>;
 }

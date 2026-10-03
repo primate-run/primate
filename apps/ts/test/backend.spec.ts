@@ -46,6 +46,25 @@ test.case("rest route handles failed dynamic subtree", async assert => {
     .equals("rest:2026/09/some-post");
 });
 
+test.case("form entries preserve repeated fields", async assert => {
+  await using tab = await browser.open();
+  const body = new URLSearchParams([
+    ["categoryIds", "a"],
+    ["other", "value"],
+    ["categoryIds", "b"],
+  ]);
+  const response = await tab.fetch("/body/form-entries", {
+    body,
+    method: "POST",
+  });
+
+  assert(await response.json()).equals([
+    ["categoryIds", "a"],
+    ["other", "value"],
+    ["categoryIds", "b"],
+  ]);
+});
+
 test.case("i18n with", async assert => {
   await using tab = await browser.open();
   // active locale on the server is en-US, but with("de") should override it
