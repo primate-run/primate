@@ -12,8 +12,8 @@ changes are committed only if your route succeeds.
 ## Configuration
 
 Sessions are configured in `config/session.ts`. By default Primate uses an
-in-memory store, but you may also use any store defined in `stores` or define
-one directly in `config/session.ts`.
+in-memory store that accepts JSON-compatible object data, but you may also use
+any store defined in `stores` or define one directly in `config/session.ts`.
 
 ### Session options
 
@@ -86,6 +86,11 @@ The session store. By default Primate uses a store managed in memory, but you
 can use any store defined in `stores` or define one directly in
 `config/session.ts`. The store will be used for both validating the data and
 persisting it to a database of your choice.
+
+The default store accepts JSON-compatible objects and resets whenever the app
+restarts. This makes it useful while developing an application. You can later
+switch to a custom store without changing route code; declare every session
+field in the custom store schema before switching.
 
 The store must include a `session_id` field of type UUID. Primate uses this to
 associate each stored record with the session cookie.
@@ -220,3 +225,10 @@ trigger validation.
 !!!
 
 This ensures your session store never contains malformed data.
+
+## Concurrent requests
+
+Each request loads a snapshot of its session and persists changes after the
+request completes successfully. Concurrent requests for the same session do
+not observe one another's in-flight changes, and a later write can overwrite
+overlapping state written by an earlier request.

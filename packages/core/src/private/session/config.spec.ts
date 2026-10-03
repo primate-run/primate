@@ -108,6 +108,49 @@ test.case("configuration accepts explicit cookie secure", assert => {
     .equals(false);
 });
 
+test.case("default store persists JSON session data", async assert => {
+  type DefaultData = {
+    name: string;
+    count?: number;
+    nested?: { active: boolean };
+  };
+  const default_store = schema.parse({}).store;
+
+  const created = await run(default_store, undefined, () => {
+    const s = session<DefaultData>();
+    s.create({ name: "Ada", nested: { active: true } });
+    assert(s.get()).equals({ name: "Ada", nested: { active: true } });
+  });
+  const cookie = created.headers.getAll("set-cookie")[0]!;
+  const session_id = cookie.split(";")[0]!.split("=")[1]!;
+
+  await run(default_store, session_id, () => {
+    const s = session<DefaultData>();
+    assert(s.get()).equals({ name: "Ada", nested: { active: true } });
+    s.set({ name: "Grace", count: 2 });
+  });
+
+  await run(default_store, session_id, () => {
+    assert(session().get()).equals({ name: "Grace", count: 2 });
+  });
+});
+
+test.case("default store rejects non-JSON session data", async assert => {
+  const default_store = schema.parse({}).store;
+  let cause: unknown;
+
+  try {
+    await run(default_store, undefined, () => {
+      session<{ created: Date }>().create({ created: new Date() });
+    });
+  } catch (error) {
+    cause = error;
+  }
+
+  assert(cause instanceof Error).true();
+  assert((await default_store.find()).length).equals(0);
+});
+
 test.case("types", async assert => {
   type X = { foo: string };
 

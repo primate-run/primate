@@ -327,7 +327,8 @@ proxy.
 
 ### `store`
 The store used to validate and persist sessions. By default, Primate uses an
-in-memory store that resets when the app restarts.
+in-memory store that accepts JSON-compatible object data and resets when the
+app restarts. A custom store validates data against its declared fields.
 
 ## `db/*.ts`
 

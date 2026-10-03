@@ -2,6 +2,7 @@ import E from "#errors";
 import create from "#module/create";
 import type Config from "#session/Config";
 import kSerialize from "#session/k-serialize";
+import { default_data, is_default_store } from "#session/schema";
 import SessionHandle from "#session/SessionHandle";
 import storage from "#session/storage";
 import type Store from "#store/Store";
@@ -30,6 +31,7 @@ function cookie(name: string, value: string, options: CookieOptions) {
 export default function session_module(config: Config) {
   let app_secure: boolean;
   const store: Store<StoreSchema> = config.store;
+  const uses_default_store = is_default_store(store);
 
   const props = store.schema.properties;
   if (!("session_id" in props)) throw E.session_missing_id();
@@ -64,11 +66,15 @@ export default function session_module(config: Config) {
         if (exists) {
           const record = existing[0];
           const { id: _id, session_id: _sid, ...rest } = record;
-          data = rest;
+          data = uses_default_store
+            ? default_data.parse(record.data)
+            : rest;
           db_id = _id as string;
         }
 
-        const session_type = p.omit(store.schema, "id", "session_id");
+        const session_type = uses_default_store
+          ? default_data
+          : p.omit(store.schema, "id", "session_id");
 
         const session = new SessionHandle<Dict>(
           exists ? sid : undefined,
@@ -106,7 +112,9 @@ export default function session_module(config: Config) {
           }
 
           // create new session
-          await store.insert({ session_id: snap.id!, ...snap.data! });
+          await store.insert(uses_default_store
+            ? { session_id: snap.id!, data: snap.data! }
+            : { session_id: snap.id!, ...snap.data! });
           response.headers.append("set-cookie", cookie(name, snap.id!, options));
           return response;
         }
@@ -128,13 +136,17 @@ export default function session_module(config: Config) {
         // session recreated in route -> destroy old, create new, set cookie
         if (snap.id !== sid) {
           await store.delete({ where: { session_id: sid! } });
-          await store.insert({ session_id: snap.id!, ...snap.data! });
+          await store.insert(uses_default_store
+            ? { session_id: snap.id!, data: snap.data! }
+            : { session_id: snap.id!, ...snap.data! });
           response.headers.append("set-cookie", cookie(name, snap.id!, options));
           return response;
         }
 
         // dirty -> replace session contents
-        await store.update(db_id!, { set: snap.data! });
+        await store.update(db_id!, {
+          set: uses_default_store ? { data: snap.data! } : snap.data!,
+        });
         return response;
       });
     },
