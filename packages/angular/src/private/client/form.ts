@@ -5,6 +5,8 @@ import type {
   FormActionArguments,
   FormActionResult,
   FormActionValues,
+  FormFieldName,
+  FormFieldValue,
   FormInit,
   MethodMeta,
 } from "@primate/core/client";
@@ -25,10 +27,12 @@ type FormView<Values extends Dict, Result = unknown> = {
   result: Signal<Result | null>;
   submit: (event?: Event) => Promise<void>;
   errors: Signal<string[]>;
-  field: <K extends keyof Values & string>(name: K) => Field<Values[K]>;
+  field: <Name extends FormFieldName<Values>>(
+    name: Name,
+  ) => Field<FormFieldValue<Values, Name>>;
 };
 
-type Initial<Values extends Dict> = FormInit & { initial?: Values };
+type Initial<Values extends Dict> = FormInit<Values> & { initial?: Values };
 
 function try_destroy_ref(): DestroyRef | null {
   try {
@@ -83,14 +87,21 @@ function form<Values extends Dict = Dict>(
   const submitted = computed(() => snap().submitted);
   const result = computed(() => snap().result);
   const errors = computed(() => snap().errors.form);
-  const cache = new Map<string, Field<any>>();
-  function field<K extends keyof Values & string>(name: K): Field<Values[K]> {
+  const cache = new Map<string, Field<unknown>>();
+  function field<Name extends FormFieldName<Values>>(
+    name: Name,
+  ): Field<FormFieldValue<Values, Name>> {
     const cached = cache.get(name);
-    if (cached) return cached as Field<Values[K]>;
-    const form_errors = computed(() => snap().errors.fields[name] ?? []);
-    const view: Field<Values[K]> = {
+    if (cached !== undefined) {
+      return cached as Field<FormFieldValue<Values, Name>>;
+    }
+    const form_errors = computed(() => {
+      const fields = snap().errors.fields;
+      return Object.hasOwn(fields, name) ? fields[name] : [];
+    });
+    const view: Field<FormFieldValue<Values, Name>> = {
       name,
-      value: values[name],
+      value: core.formFieldValue(values, name),
       errors: form_errors,
       error: computed(() => form_errors()[0] ?? null),
     };

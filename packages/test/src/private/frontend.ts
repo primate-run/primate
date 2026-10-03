@@ -793,6 +793,33 @@ function frontend(dirname: string) {
       await tab.waitfor(() => tab.get("#error").exists());
       assert(tab.get("#error").text()).equals("400");
     });
+
+    test.case("client forms serialize structured JSON", async assert => {
+      await using tab = await browser.open();
+      await tab.goto("/route-client/json");
+      await tab.click("#structured-send");
+      await tab.waitfor(() => tab.get("#structured-result").exists());
+      assert(tab.get("#structured-result").json()).equals({
+        label: "valid",
+        notifications: {
+          enabled: true,
+          channels: ["email", "push"],
+          preferences: { desktop: true, bell: false, mode: "quiet" },
+        },
+      });
+
+      await tab.set("#structured-label", "x");
+      await tab.click("#structured-send");
+      await tab.waitfor(() => tab.get("#structured-error").exists());
+      assert(tab.get("#structured-error").text()).equals("min 3 characters");
+
+      await tab.set("#structured-label", "valid");
+      await tab.set("#structured-mode", "x");
+      await tab.click("#structured-send");
+      await tab.waitfor(() => tab.get("#structured-nested-error").exists());
+      assert(tab.get("#structured-nested-error").text())
+        .equals("min 3 characters");
+    });
   }
 
   test.case("route client call works at top level", async assert => {

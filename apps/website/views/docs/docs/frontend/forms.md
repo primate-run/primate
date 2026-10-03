@@ -14,6 +14,7 @@ validation response format, and exposes reactive submission and error state.
 |-|-|
 | One browser mutation | `client.form(route.post)` |
 | Dynamic route | `client.form(route.post, { path })` |
+| Structured JSON body | `client.form(route.post, { serialize })` |
 | Field validation | `throw p.error(field, message)` and read `form.field(field).error` |
 | API or programmatic endpoint | Explicit `fetch` and HTTP responses |
 | Multiple actions | Separate forms or an explicit hidden intent field |
@@ -71,6 +72,58 @@ TypeScript requires the options argument for a dynamic route and checks the
 
 Path values identify the route; inputs inside `<form>` supply its body. Do not
 add a dynamic path value as a hidden field in place of the `path` option.
+
+## Structured JSON bodies
+
+By default, a JSON route receives a flat object created from the form's
+successful controls. Use `serialize` when the route expects nested objects,
+arrays, booleans, or another structure that HTML field names cannot represent
+unambiguously.
+
+```svelte
+<script lang="ts">
+  import route from "@/routes/account/preferences";
+  import client from "@primate/svelte/client";
+
+  const form = client.form(route.post, {
+    serialize(data) {
+      return {
+        notifications: {
+          enabled: data.has("notifications[enabled]"),
+          channels: data.getAll("notifications[channels]").map(String),
+          preferences: {
+            desktop: data.has("notifications[preferences][desktop]"),
+            bell: data.has("notifications[preferences][bell]"),
+          },
+        },
+      };
+    },
+  });
+</script>
+```
+
+The serializer receives the submitted `FormData`, including repeated controls
+and the initiating submit button. Its return type is checked against the
+imported route's declared body schema. It may also read component state instead
+of the `FormData` when that state is the authoritative value.
+
+The returned value enters the normal form lifecycle: submitting state, route
+interpolation, redirects, results, and Pema issue handling remain active. This
+option does not change URL-encoded or multipart forms.
+
+Pema JSON Pointer issue paths map to bracketed form field names. For example,
+`/notifications/preferences/desktop` maps to
+`notifications[preferences][desktop]`. Use matching `name` attributes when a
+nested input needs field-level error display, and read it with
+`form.field("notifications[preferences][desktop]").error` (or the adapter's
+reactive equivalent).
+
+Bracketed names are checked against the route body type. Object segments must
+name declared properties and array segments must be numeric indices. A
+`Record<string, T>` deliberately permits any key at that record segment while
+continuing to check paths inside `T`. The field's `value` follows the same path
+through `initial`, so `field("notifications[preferences][desktop]").value`
+returns the nested initial boolean rather than the top-level object.
 
 ## Field validation
 

@@ -3,6 +3,8 @@ import type {
   FormActionArguments,
   FormActionResult,
   FormActionValues,
+  FormFieldName,
+  FormFieldValue,
   FormInit,
   MethodMeta,
 } from "@primate/core/client";
@@ -17,15 +19,15 @@ type FormView<Values extends Dict, Result = unknown> = {
   result: Result | null;
   submit: (event?: Event) => Promise<void>;
   errors: string[];
-  field: <K extends keyof Values & string>(name: K) => {
+  field: <Name extends FormFieldName<Values>>(name: Name) => {
     name: string;
-    value: Values[K];
+    value: FormFieldValue<Values, Name>;
     error: string | null;
     errors: string[];
   };
 };
 
-type Initial<Values extends Dict> = FormInit & { initial?: Values };
+type Initial<Values extends Dict> = FormInit<Values> & { initial?: Values };
 
 /**
  * Creates a reactive form bound to a route action.
@@ -94,7 +96,7 @@ function form<Values extends Dict = Dict>(
       const errors = snapshot.value.errors.fields[key] ?? [];
       return {
         name: key,
-        value: values[name],
+        value: core.formFieldValue(values, name),
         error: errors[0] ?? null,
         errors,
       };

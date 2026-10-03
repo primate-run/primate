@@ -1,6 +1,25 @@
 import route from "@/routes/route-client/json";
+import { Form } from "@primate/marko/tags";
+
+static function serialize(data: FormData) {
+  return {
+    label: String(data.get("label")),
+    notifications: {
+      enabled: data.has("notifications[enabled]"),
+      channels: data.getAll("notifications[channels]").map(String),
+      preferences: {
+        desktop: data.has("notifications[preferences][desktop]"),
+        bell: data.has("notifications[preferences][bell]"),
+        mode: String(data.get("notifications[preferences][mode]")),
+      },
+    },
+  };
+}
 
 <let/result=null/>
+<Form/form action=route.post serialize=serialize />
+<const/label=form.field("label") />
+<const/mode=form.field("notifications[preferences][mode]") />
 
 <const/send=async () => {
   const response = await route.post({ body: { foo: "bar" } });
@@ -12,3 +31,31 @@ import route from "@/routes/route-client/json";
 <if=result !== null>
   <span id="result">${JSON.stringify(result)}</span>
 </if>
+
+<form id=form.id onSubmit=form.submit>
+  <input id="structured-label" name="label" value="valid">
+  <input type="hidden" name="notifications[channels]" value="email">
+  <input type="hidden" name="notifications[channels]" value="push">
+  <input type="checkbox" name="notifications[enabled]" checked>
+  <input
+    type="checkbox"
+    name="notifications[preferences][desktop]"
+    checked
+  >
+  <input type="checkbox" name="notifications[preferences][bell]">
+  <input
+    id="structured-mode"
+    name="notifications[preferences][mode]"
+    value="quiet"
+  >
+  <button id="structured-send" type="submit">Save</button>
+  <if=form.submitted>
+    <span id="structured-result">${JSON.stringify(form.result)}</span>
+  </if>
+  <if=label.error>
+    <span id="structured-error">${label.error}</span>
+  </if>
+  <if=mode.error>
+    <span id="structured-nested-error">${mode.error}</span>
+  </if>
+</form>

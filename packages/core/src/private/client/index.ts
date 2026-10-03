@@ -5,11 +5,13 @@ import type {
   FormActionArguments,
   FormActionResult,
   FormActionValues,
+  FormFieldName,
+  FormFieldValue,
   FormInit,
   FormView,
   MethodMeta,
 } from "#client/create-form";
-import createForm from "#client/create-form";
+import createForm, { form_field_value } from "#client/create-form";
 import type Data from "#client/Data";
 import navigate from "#client/navigate";
 import type { NavigateOptions } from "#client/navigate";
@@ -29,6 +31,7 @@ const client = {
   refresh: navigate.refresh,
   submit,
   createForm,
+  formFieldValue: form_field_value,
   validateField,
   toValidated,
 };
@@ -41,6 +44,8 @@ export type {
   FormActionArguments,
   FormActionResult,
   FormActionValues,
+  FormFieldName,
+  FormFieldValue,
   FormInit,
   FormView, MethodMeta, Publish,
   Render,

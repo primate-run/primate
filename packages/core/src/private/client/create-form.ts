@@ -70,7 +70,69 @@ type FormActionPath<Action extends FormAction> =
 export type FormActionResult<Action extends FormAction> =
   Action extends { _result?: infer Result } ? Result : unknown;
 
-type FormActionInit<Action extends FormAction> = FormInit & {
+type FormFieldPath<Value, Depth extends unknown[] = []> =
+  Depth["length"] extends 8
+    ? never
+    : NonNullable<Value> extends readonly (infer Item)[]
+      ? `[${number}]` | `[${number}]${FormFieldPath<Item, [...Depth, unknown]>}`
+      : NonNullable<Value> extends object
+        ? {
+          [Key in keyof NonNullable<Value> & string]:
+            | `[${Key}]`
+            | `[${Key}]${FormFieldPath<
+              NonNullable<Value>[Key],
+              [...Depth, unknown]
+            >}`;
+        }[keyof NonNullable<Value> & string]
+        : never;
+
+export type FormFieldName<Values extends Dict> = {
+  [Name in keyof Values & string]:
+    | Name
+    | `${Name}${FormFieldPath<Values[Name]>}`;
+}[keyof Values & string];
+
+type NestedFieldValue<Value, Path extends string> =
+  Path extends `[${infer Key}]${infer Rest}`
+    ? NonNullable<Value> extends readonly (infer Item)[]
+      ? Key extends `${number}`
+        ? Rest extends "" ? Item : NestedFieldValue<Item, Rest>
+        : never
+      : Key extends keyof NonNullable<Value>
+        ? Rest extends ""
+          ? NonNullable<Value>[Key]
+          : NestedFieldValue<NonNullable<Value>[Key], Rest>
+        : never
+    : Value;
+
+export type FormFieldValue<
+  Values extends Dict,
+  Name extends FormFieldName<Values>,
+> = Name extends keyof Values
+  ? Values[Name]
+  : Name extends `${infer Root}${infer Path}`
+    ? Root extends keyof Values
+      ? NestedFieldValue<Values[Root], Path>
+      : never
+    : never;
+
+export function form_field_value<
+  Values extends Dict,
+  Name extends FormFieldName<Values>,
+>(values: Values, name: Name): FormFieldValue<Values, Name> {
+  const parts = String(name).match(/^[^[]+|(?<=\[)[^\]]*(?=\])/gu) ?? [];
+  let value: unknown = values;
+  for (const part of parts) {
+    if (!is.dict(value) && !is.array(value)) return undefined as never;
+    value = value[part as keyof typeof value];
+  }
+  return value as FormFieldValue<Values, Name>;
+}
+
+type FormActionInit<Action extends FormAction> = Omit<
+  FormInit<FormActionValues<Action>>,
+  "action" | "contentType"
+> & {
   initial?: FormActionValues<Action>;
 };
 
@@ -79,18 +141,19 @@ export type FormActionArguments<Action extends FormAction> =
   ? [init?: FormActionInit<Action> & { path?: never }]
   : [init: FormActionInit<Action> & { path: FormActionPath<Action> }];
 
-export type FormInit = {
+export type FormInit<Values = unknown> = {
   id?: string;
   method?: "POST" | "PUT" | "PATCH" | "DELETE";
   url?: string;
   headers?: Dict<string>;
   action?: (args: {
-    body: unknown;
+    body: Values;
     path?: Dict<string>;
     headers?: HeadersInit;
   }) => Promise<Response>;
   contentType?: string;
   path?: Dict<string>;
+  serialize?: (form: FormData) => Values;
 };
 
 type FormController<Result = unknown> = {
@@ -130,14 +193,20 @@ function pointer_to_fieldname(path: string): string {
   return name;
 }
 
-function content_type_body(
+function content_type_body<Values>(
   contentType: string | undefined,
   form_data: FormData,
-): unknown {
-  if (contentType === "application/json") return Object.fromEntries(form_data);
-  if (contentType === "multipart/form-data") return form_data;
+  serialize?: (form: FormData) => Values,
+): Values {
+  if (serialize !== undefined) return serialize(form_data);
+  if (contentType === "application/json") {
+    return Object.fromEntries(form_data) as Values;
+  }
+  if (contentType === "multipart/form-data") return form_data as Values;
   // default: application/x-www-form-urlencoded
-  return new URLSearchParams(form_data as unknown as Record<string, string>);
+  return new URLSearchParams(
+    form_data as unknown as Record<string, string>,
+  ) as Values;
 }
 
 function form_data_body(form_data: FormData): FormData | URLSearchParams {
@@ -172,7 +241,9 @@ async function redirect(response: Response) {
   return true;
 }
 
-function createForm<Result = unknown>(init: FormInit): FormController<Result> {
+function createForm<Result = unknown, Values = unknown>(
+  init: FormInit<Values>,
+): FormController<Result> {
   const id = init.id ?? `form-${crypto.randomUUID()}`;
 
   let snapshot: FormSnapshot<Result> = {
@@ -258,7 +329,7 @@ function createForm<Result = unknown>(init: FormInit): FormController<Result> {
     try {
       const response = await (is.defined(init.action)
         ? init.action({
-          body: content_type_body(init.contentType, form_data),
+          body: content_type_body(init.contentType, form_data, init.serialize),
           path: init.path,
           headers: {
             Accept: http.MIME.APPLICATION_JSON,
