@@ -1,4 +1,5 @@
 import E from "#route/file-router-errors";
+import { is_route_group } from "#route/group";
 import type MatchedRoute from "#route/MatchedRoute";
 import type { Dict } from "@rcompat/type";
 
@@ -17,9 +18,11 @@ const CATCH = Symbol("catch");
 const OPTIONAL_CATCH = Symbol("optional-catch");
 const REST = Symbol("rest");
 const OPTIONAL_REST = Symbol("optional-rest");
+const GROUP = Symbol("group");
 
 const to_type = (segment: string) => {
   if (segment.startsWith("+")) return SPECIAL;
+  if (is_route_group(segment)) return GROUP;
   if (segment.startsWith("[[...")) return OPTIONAL_REST;
   if (segment.startsWith("[...")) return REST;
   if (segment.startsWith("[[")) return OPTIONAL_CATCH;
@@ -44,6 +47,7 @@ export default class FileRouterNode {
   static #config: NodeConfig;
   #statics: FileRouterNode[] = [];
   #dynamics: FileRouterNode[] = [];
+  #groups: FileRouterNode[] = [];
   #specials: FileRouterNode[] = [];
 
   static set config(config: NodeConfig) {
@@ -96,6 +100,7 @@ export default class FileRouterNode {
   get leaf() {
     return this.#statics.length
       + this.#dynamics.length
+      + this.#groups.length
       + this.#specials.length === 0;
   }
 
@@ -104,7 +109,12 @@ export default class FileRouterNode {
   }
 
   get #children() {
-    return [...this.#statics, ...this.#dynamics, ...this.#specials];
+    return [
+      ...this.#statics,
+      ...this.#dynamics,
+      ...this.#groups,
+      ...this.#specials,
+    ];
   }
 
   check(predicate: NodePredicate) {
@@ -123,6 +133,10 @@ export default class FileRouterNode {
 
   dynamics() {
     return this.#dynamics;
+  }
+
+  groups() {
+    return this.#groups;
   }
 
   #ranked_dynamics() {
@@ -162,18 +176,23 @@ export default class FileRouterNode {
   filed(segment: string, path: string) {
     const child = new FileRouterNode(this, segment, path);
     if (child.type === SPECIAL) this.#specials.push(child);
+    else if (child.type === GROUP) this.#groups.push(child);
     else if (child.dynamic) this.#dynamics.push(child);
     else this.#statics.push(child);
   }
 
   interim(segment: string) {
-    const children = to_type(segment) === STATIC
+    const type = to_type(segment);
+    const children = type === STATIC
       ? this.#statics
+      : type === GROUP
+      ? this.#groups
       : this.#dynamics;
     const existing = children.find(child => child.#segment === segment);
     if (existing !== undefined) return existing;
     const interim = new FileRouterNode(this, segment);
     if (interim.type === STATIC) this.#statics.push(interim);
+    else if (interim.type === GROUP) this.#groups.push(interim);
     else this.#dynamics.push(interim);
     return interim;
   }
@@ -182,9 +201,8 @@ export default class FileRouterNode {
     if (parts.length === 0) return undefined;
     const [first] = parts;
     const static_child = this.#statics.find(child => child.#segment === first);
-    const candidates = static_child === undefined
-      ? this.#ranked_dynamics()
-      : [static_child, ...this.#ranked_dynamics()];
+    const candidates = static_child === undefined ? [] : [static_child];
+    candidates.push(...this.#groups, ...this.#ranked_dynamics());
     for (const child of candidates) {
       const matched = child.match(parts, params, allow_index);
       if (matched !== undefined) return matched;
@@ -224,8 +242,25 @@ export default class FileRouterNode {
 
   #match_anchor(parts: string[], params: Params) {
     if (this.#path !== undefined) return this.return(parts, params);
+    for (const group of this.#groups) {
+      const matched = group.#match_empty(params);
+      if (matched !== undefined) return matched;
+    }
     const optional = this.#ranked_dynamics().find(child => child.optional);
     return optional?.return([], params, optional.#path);
+  }
+
+  #match_empty(params: Params): Match {
+    for (const group of this.#groups) {
+      const matched = group.#match_empty(params);
+      if (matched !== undefined) return matched;
+    }
+    const optional = this.#ranked_dynamics().find(child => child.optional);
+    if (optional !== undefined) {
+      return optional.return([], params, optional.#path);
+    }
+    const index = this.#statics.find(child => child.#segment === "index");
+    return index?.return(["index"], params);
   }
 
   #match_recurse(parts: string[], params: Params, allow_index: boolean) {
@@ -245,8 +280,17 @@ export default class FileRouterNode {
   }
 
   match(parts: string[], params: Params = {}, allow_index = true): Match {
+    if (this.#type === GROUP) {
+      return parts.length === 0
+        ? this.#match_empty(params)
+        : this.next(parts, params, allow_index);
+    }
     if (this.#type === ROOT) {
       if (parts.length === 0) {
+        for (const group of this.#groups) {
+          const matched = group.#match_empty(params);
+          if (matched !== undefined) return matched;
+        }
         const optional = this.#ranked_dynamics().find(child => child.optional);
         return optional?.return([], params, optional.#path);
       }

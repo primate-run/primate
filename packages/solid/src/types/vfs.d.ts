@@ -2,7 +2,7 @@ declare module "solid:views" {
   import type { Dict } from "@rcompat/type";
   import type { Component } from "solid-js";
 
-  const map: Dict<Component<any>>;
+  const map: Dict<Component<any>> & { registry: Dict<Component<any>> };
   export = map;
 }
 

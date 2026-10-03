@@ -2,7 +2,7 @@ declare module "vue:views" {
   import type { Component } from "vue";
   import type { Dict } from "@rcompat/type";
 
-  const map: Dict<Component>;
+  const map: Dict<Component> & { registry: Dict<Component> };
   export = map;
 }
 

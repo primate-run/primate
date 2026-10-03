@@ -8,6 +8,6 @@ type Props = {
 
 export default class WebComponentsApp {
   static mount(view: string, props: Props) {
-    globalThis.document.body.appendChild(new views[view](props.props));
+    globalThis.document.body.appendChild(new (views[view] ?? views.registry[view])(props.props));
   }
 }

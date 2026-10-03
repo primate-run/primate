@@ -15,7 +15,7 @@ export type RootProps = {
 
 function toProps(data: Data): RootProps {
   return {
-    views: data.views.map(name => Views[name]),
+    views: data.views.map(name => (Views[name] ?? Views.registry[name])),
     props: data.props,
     request: {
       ...data.request,

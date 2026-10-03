@@ -1,5 +1,6 @@
 import type BuildApp from "#build/App";
 import intercept from "#build/shared/intercept";
+import { route_path } from "#route/group";
 import fs from "@rcompat/fs";
 import type { Plugin } from "esbuild";
 
@@ -32,10 +33,11 @@ export default function plugin_client_routes(app: BuildApp): Plugin {
       build.onLoad({ filter: /.*/, namespace: "primate-client-route" }, async args => {
         const file = fs.ref(args.path);
         const rel = (args.pluginData as { rel: string }).rel;
+        const pathname = route_path(rel);
         return {
           contents: `
             import _mod from "app:route/${rel}";
-            export default _mod.connect(${JSON.stringify(`/${rel}`)});
+            export default _mod.connect(${JSON.stringify(`/${pathname}`)});
           `,
           loader: "js",
           resolveDir: app.root.path,

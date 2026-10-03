@@ -175,3 +175,88 @@ test.group("file router special files", () => {
     assert(router.depth("hook")).equals(1);
   });
 });
+
+test.group("virtual route groups", () => {
+  test.case("do not contribute URL segments", assert => {
+    const router = init(assert, [
+      "(reserved)/projects",
+      "[namespace]/(reserved)/settings",
+    ]);
+    router.expect("/projects").path("(reserved)/projects");
+    router.expect("/acme/settings")
+      .path("[namespace]/(reserved)/settings")
+      .params({ namespace: "acme" });
+    router.expect("/reserved/projects").fail();
+  });
+
+  test.case("scope special files to their subtree", assert => {
+    const router = init(assert, [
+      "index",
+      "(reserved)/+layout",
+      "(reserved)/+hook",
+      "(reserved)/projects",
+    ]);
+    router.expect("/").path("index").specials({});
+    router.expect("/projects").path("(reserved)/projects").specials({
+      hook: ["(reserved)/+hook"],
+      layout: ["(reserved)/+layout"],
+    });
+  });
+
+  test.case("supports nested virtual groups", assert => {
+    const router = init(assert, [
+      "(account)/+layout",
+      "(account)/(settings)/+layout",
+      "(account)/(settings)/profile",
+    ]);
+    router.expect("/profile").specials({
+      layout: [
+        "(account)/(settings)/+layout",
+        "(account)/+layout",
+      ],
+    });
+  });
+
+  test.case("rejects URL collisions with all source paths", assert => {
+    try {
+      init(assert, ["(a)/projects", "(b)/projects"]);
+      assert(false).true();
+    } catch (error) {
+      assert((error as Error).message.includes("/(a)/projects")).false();
+      assert((error as Error).message.includes("(a)/projects")).true();
+      assert((error as Error).message.includes("(b)/projects")).true();
+    }
+  });
+
+  test.case("rejects grouped dynamic overlaps", assert => {
+    for (const paths of [
+      ["index", "(a)/[[id]]"],
+      ["[id]", "(a)/[[slug]]"],
+      ["[...rest]", "(a)/[id]"],
+      ["(a)/[id]", "(b)/[[slug]]"],
+      ["shop/[id]", "shop/(a)/[[slug]]"],
+      ["shop", "shop/(a)/[[slug]]"],
+    ]) {
+      assert(() => init(assert, paths)).throws(Code.group_collision);
+    }
+  });
+
+  test.case("reports every overlapping grouped source path", assert => {
+    const paths = ["[id]", "(a)/[[slug]]", "(b)/[...rest]"];
+    try {
+      init(assert, paths);
+      assert(false).true();
+    } catch (error) {
+      for (const path of paths) {
+        assert((error as Error).message.includes(path)).true();
+      }
+    }
+  });
+
+  test.case("rejects invalid group names", assert => {
+    assert(() => init(assert, ["(not valid)/projects"]))
+      .throws(Code.invalid_group);
+    assert(() => init(assert, ["()/projects"]))
+      .throws(Code.invalid_group);
+  });
+});

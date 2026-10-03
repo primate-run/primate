@@ -2,7 +2,7 @@ declare module "angular:views" {
   import type { Type } from "@angular/core";
   import type { Dict } from "@rcompat/type";
 
-  const map: Dict<Type<unknown>>;
+  const map: Dict<Type<unknown>> & { registry: Dict<Type<unknown>> };
   export = map;
 }
 

@@ -119,6 +119,91 @@ function frontend(dirname: string) {
     }
   });
 
+  test.case("virtual route groups create shared-graph chunks", async assert => {
+    if (!dirname.includes("/react/")) return;
+    const files = await browser.clientFiles();
+    const app_files = files.filter(file => file.path.startsWith("/app-"));
+    const group_files = files.filter(file => file.path.startsWith("/group-"));
+
+    assert(group_files.some(file =>
+      file.text.includes("VIRTUAL_GROUP_CHUNK_MARKER"))).true();
+    assert(app_files.some(file =>
+      file.text.includes("VIRTUAL_GROUP_CHUNK_MARKER"))).false();
+    assert(group_files.every(file =>
+      !file.path.startsWith("/bundle-protected/"))).true();
+  });
+
+  test.case("virtual route groups preserve URLs and scoped layouts", async assert => {
+    if (!dirname.includes("/react/")) return;
+    await using tab = await browser.open();
+    await tab.goto("/grouped");
+    assert(tab.pathname()).equals("/grouped");
+    assert(tab.get("#virtual-group-layout").text()).equals("account");
+    assert(tab.get("#virtual-group-page").text())
+      .equals("VIRTUAL_GROUP_CHUNK_MARKERnext");
+    assert(["#070809", "rgb(7, 8, 9)"].includes(
+      tab.window.getComputedStyle(tab.get("#virtual-group-page").get()).color,
+    )).true();
+  });
+
+  test.case("client navigation traverses virtual group seams", async assert => {
+    if (!csr || !dirname.includes("/react/")) return;
+    await using tab = await browser.open();
+    await tab.goto("/");
+    const document = tab.window.document;
+    const append = document.head.append.bind(document.head);
+    let group_scripts = 0;
+    document.head.append = ((...nodes: Parameters<typeof append>) => {
+      group_scripts += nodes.filter(node => {
+        const script = node as unknown as { src?: string; tagName?: string };
+        return script.tagName === "SCRIPT" && script.src?.includes("/group-");
+      }).length;
+      append(...nodes);
+    }) as typeof append;
+
+    await tab.click("#virtual-group");
+    await tab.waitfor(() => tab.get("#virtual-group-page").exists(), 5000);
+    assert(tab.window.document === document).true();
+    assert(tab.pathname()).equals("/grouped");
+    assert(group_scripts).equals(1);
+
+    await tab.click("#virtual-group-next");
+    await tab.waitfor(() => tab.get("#virtual-group-next-page").exists());
+    assert(tab.window.document === document).true();
+    assert(tab.pathname()).equals("/grouped-next");
+    assert(group_scripts).equals(1);
+  });
+
+  test.case("failed virtual group chunks preserve the active app", async assert => {
+    if (!csr || !dirname.includes("/react/")) return;
+    await using tab = await browser.open();
+    await tab.goto("/");
+    const document = tab.window.document;
+    const append = document.head.append.bind(document.head);
+    document.head.append = ((...nodes: Parameters<typeof append>) => {
+      for (const node of nodes) {
+        const script = node as unknown as {
+          dispatchEvent: (event: unknown) => unknown;
+          src: string;
+          tagName: string;
+        };
+        if (script.tagName === "SCRIPT" && script.src.includes("/group-")) {
+          Promise.resolve().then(() => script.dispatchEvent(
+            new tab.window.Event("error"),
+          ));
+        } else {
+          append(node);
+        }
+      }
+    }) as typeof append;
+
+    await tab.click("#virtual-group");
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert(tab.window.document === document).true();
+    assert(tab.pathname()).equals("/");
+    assert(tab.get("h1").text()).equals("Hello");
+  });
+
   test.case("direct entries select their client bundle", async assert => {
     await using tab = await browser.open();
     const public_html = await tab.text("/bundle-public");

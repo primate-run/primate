@@ -1,7 +1,7 @@
 declare module "svelte:views" {
   import type { Dict } from "@rcompat/type";
   import type { Component } from "svelte";
-  const map: Dict<Component>;
+  const map: Dict<Component> & { registry: Dict<Component> };
   export = map;
 }
 

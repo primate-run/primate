@@ -23,6 +23,7 @@ import RequestBag from "#request/RequestBag";
 import { BodyPatch } from "#request/RequestBody";
 import type RequestFacade from "#request/RequestFacade";
 import FileRouter from "#route/FileRouter";
+import { group_entrypoint } from "#route/group";
 import RouteFailure from "#request/RouteFailure";
 import route from "#request/route";
 import request_storage from "#request/storage";
@@ -48,6 +49,7 @@ import ParseError from "pema/ParseError";
 
 interface FullViewOptions extends ViewOptions {
   body: string;
+  group?: string;
   partition?: string;
 }
 
@@ -300,6 +302,7 @@ export default class ServeApp extends App {
   render(content: Omit<FullViewOptions, keyof ResponseInit>) {
     const {
       body,
+      group,
       partition = this.client_partitions.resolve("/").name,
       head,
       template,
@@ -310,11 +313,14 @@ export default class ServeApp extends App {
     if (partial === true) return body;
 
     const entrypoint_names = Object.keys(this.config("entrypoints") ?? {});
+    const group_name = group === undefined ? undefined : group_entrypoint(group);
     const rendered_head = render_head(
       this.#assets.filter(asset =>
         asset.partition === partition
         && (asset.entrypoint === undefined
-          || !entrypoint_names.includes(asset.entrypoint)),
+          || asset.entrypoint === "app"
+          || asset.entrypoint === group_name)
+        && !entrypoint_names.includes(asset.entrypoint ?? ""),
       ),
       head,
     );
@@ -350,6 +356,7 @@ export default class ServeApp extends App {
 
   client_assets(
     partition: string,
+    group?: string,
     template_name?: string,
     overridden: string[] = [],
   ): ClientAsset[] {
@@ -357,16 +364,17 @@ export default class ServeApp extends App {
     const entrypoints = new Set(Object.keys(this.config("entrypoints") ?? {})
       .filter(name => !overridden.includes(name)
         && template.includes(`%${name}%`)));
+    const group_name = group === undefined ? undefined : group_entrypoint(group);
     return this.#assets
       .filter(asset => asset.partition === partition
         && is.defined(asset.src)
-        && ((asset.type === "style"
-          && (is.undefined(asset.entrypoint)
-            || asset.entrypoint === "app"
-            || entrypoints.has(asset.entrypoint)))
+        && ((asset.type === "style" && (is.undefined(asset.entrypoint)
+          || asset.entrypoint === "app"
+          || asset.entrypoint === group_name
+          || entrypoints.has(asset.entrypoint)))
           || client_app_asset(asset, partition)
-          || (is.defined(asset.entrypoint)
-            && entrypoints.has(asset.entrypoint))))
+          || asset.entrypoint === group_name
+          || (is.defined(asset.entrypoint) && entrypoints.has(asset.entrypoint))))
       .map(({ entrypoint, src, type }) => ({
         ...is.defined(entrypoint) ? { entrypoint } : {},
         src: src!,

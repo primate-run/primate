@@ -15,6 +15,7 @@ import type Mode from "#Mode";
 import type Module from "#Module";
 import type RequestFacade from "#request/RequestFacade";
 import { observed } from "#request/observed";
+import { route_group, route_path } from "#route/group";
 import type ResponseFunction from "#response/ResponseFunction";
 import type ServeApp from "#serve/App";
 import hash from "@rcompat/crypto/hash";
@@ -164,16 +165,21 @@ export default function frontend_module<
       const app_asset = app.assets.find(candidate =>
         client_app_asset(candidate, partition));
 
-      if (app_asset === undefined) throw E.frontend_missing_app_js();
+        if (app_asset === undefined) throw E.frontend_missing_app_js();
 
-      const app_script = `<script type="module" src="${app_asset.src}"></script>`;
+        const group_scripts = client.assets
+          .filter(asset => asset.type === "js"
+            && asset.entrypoint?.startsWith("group-"))
+          .map(asset => `<script type="module" src="${asset.src}"></script>`)
+          .join("");
+        const app_script = `<script type="module" src="${app_asset.src}"></script>`;
       const props = html_safe_json(client);
       const hydrated = await inline(props, http.MIME.APPLICATION_JSON, "hydration");
       const script_src = [hydrated.integrity];
 
       return {
-        body,
-        head: head.concat(app_script, hydrated.head),
+          body,
+          head: head.concat(group_scripts, app_script, hydrated.head),
         headers: app.headers({ "script-src": script_src }),
       };
     }
@@ -183,9 +189,11 @@ export default function frontend_module<
       props: Dict = {},
       options: ViewOptions = {},
     ): ResponseFunction {
-      return async (app, { as_layout, layouts = [] } = {}, request) => {
+      return async (app, transfer = {}, request) => {
+        const { as_layout, layouts = [], route } = transfer;
         if (as_layout) return load(view, props, app);
         const partition = app.client_partitions.resolve(request.url.pathname).name;
+        const group = typeof route === "string" ? route_group(route) : undefined;
         const views = (await fn.async.map(layouts as Layout[], layout =>
           Promise.resolve(layout(app, { as_layout: true }, request))))
           // set the actual page as the last view
@@ -202,10 +210,12 @@ export default function frontend_module<
         const client: ClientData = {
           assets: app.client_assets(
             partition,
+            group,
             options.template,
             Object.keys(options.placeholders ?? {}),
           ),
           frontend: init.name,
+          ...group === undefined ? {} : { group },
           partition,
           view: init.layouts ? "root" : await normalize(view),
           csr,
@@ -232,7 +242,13 @@ export default function frontend_module<
             client,
             app,
             partition);
-          return app.view({ body: "<div id=\"app\"></div>", head, ...options, partition });
+          return app.view({
+            body: "<div id=\"app\"></div>",
+            head,
+            ...options,
+            group,
+            partition,
+          });
         }
         try {
           const server = init.layouts
@@ -261,7 +277,15 @@ export default function frontend_module<
             await init.transform?.({ ...base, app, options, request })
             ?? { ...base, partial: undefined };
 
-          return app.view({ body, head, headers, partial, ...options, partition });
+          return app.view({
+            body,
+            head,
+            headers,
+            partial,
+            ...options,
+            group,
+            partition,
+          });
         } catch (error) {
           throw observed(
             E.view_error(`${location.views}/${view}`, error as Error),
@@ -355,29 +379,34 @@ export default function frontend_module<
                   });
                 }
 
-                const views_filter = new RegExp(`^${module_name}:views`);
+                const views_filter = new RegExp(`^${module_name}:views$`);
+                const groups_filter = new RegExp(`^${module_name}:group:`);
                 const views_base = app.root.join(location.views);
                 const pages_base = app.root.join(location.routes);
+                const registry_key = `__primate_${module_name}_views_${partition.name}`;
 
                 build.onResolve({ filter: views_filter }, ({ path }) => {
                   return { namespace: `${module_name}`, path };
                 });
-                build.onLoad({ filter: views_filter }, async () => {
-                  const views = await views_base.files({
-                    recursive: true,
-                    filter: c => extensions.some(ext => c.path.endsWith(ext)),
-                  });
+                build.onResolve({ filter: groups_filter }, ({ path }) => ({
+                  namespace: `${module_name}-group`,
+                  path: path.slice(`${module_name}:group:`.length),
+                }));
+
+                async function route_pages(group?: string) {
                   const all_pages = await pages_base.files({
                     recursive: true,
                     filter: c => extensions.some(ext => c.path.endsWith(ext)),
                   });
                   const own_pages = all_pages.filter(page => {
-                    const key = `/${app.basename(page, pages_base)}`;
+                    const relative = app.basename(page, pages_base);
+                    const key = `/${route_path(relative)}`;
                     return !key.endsWith("/+layout")
                       && key !== "/+layout"
+                      && route_group(relative) === group
                       && app.client_partitions.resolve(key).name === partition.name;
                   });
-                  const pages = all_pages.filter(page => {
+                  return all_pages.filter(page => {
                     const key = `/${app.basename(page, pages_base)}`;
                     if (!key.endsWith("/+layout") && key !== "/+layout") {
                       return own_pages.includes(page);
@@ -390,16 +419,42 @@ export default function frontend_module<
                         .replaceAll("\\", "/")
                         .startsWith(`/${directory}/`));
                   });
+                }
+
+                async function group_registry(files: FileRef[]) {
                   let contents = "";
+                  const entries: string[] = [];
+                  for (const [index, page] of files.entries()) {
+                    const { path } = page.debase(pages_base, "/");
+                    const name = await normalize(`$page/${path}`);
+                    contents += `import component${index} from "page:${path}";\n`;
+                    entries.push(`${JSON.stringify(name)}: component${index}`);
+                  }
+                  contents += `
+                    const key = ${JSON.stringify(registry_key)};
+                    const registry = globalThis[key] ??= {};
+                    Object.assign(registry, { ${entries.join(",")} });
+                  `;
+                  return contents;
+                }
+
+                build.onLoad({ filter: views_filter }, async () => {
+                  const views = await views_base.files({
+                    recursive: true,
+                    filter: c => extensions.some(ext => c.path.endsWith(ext)),
+                  });
+                  let contents = `
+                    const key = ${JSON.stringify(registry_key)};
+                    export const registry = globalThis[key] ??= {};
+                  `;
                   for (const view of views) {
                     const { path } = view.debase(views_base, "/");
-
                     contents += `export { default as ${await normalize(path)} }
                       from "view:${path}";\n`;
                   }
+                  const pages = await route_pages();
                   for (const page of pages) {
                     const { path } = page.debase(pages_base, "/");
-
                     contents += `export { default as ${await normalize(`$page/${path}`)} }
                       from "page:${path}";\n`;
                   }
@@ -407,9 +462,17 @@ export default function frontend_module<
                     contents,
                     resolveDir: app.root.path,
                     watchDirs: [views_base.path, pages_base.path],
-                    watchFiles: views.map(view => view.path).concat(pages.map(page => page.path)),
+                    watchFiles: views.map(view => view.path),
                   };
                 });
+                build.onLoad(
+                  { filter: /.*/, namespace: `${module_name}-group` },
+                  async args => ({
+                    contents: await group_registry(await route_pages(args.path)),
+                    resolveDir: app.root.path,
+                    watchDirs: [pages_base.path],
+                  }),
+                );
 
                 const filter = new RegExp(`(${extensions.map(e =>
                   e.replace(".", "\\.")).join("|")})$`);

@@ -131,6 +131,55 @@ Primate checks for ambiguities at startup and errors out if found.
 | `routes/user.ts` + `routes/user/[[id]].ts` | — | ✗ | Static shadows optional |
 | `routes/a.ts` + `routes/a/index.ts` | — | ✗ | Overlap |
 
+## Virtual route groups
+
+A directory wrapped in parentheses organizes routes without adding a URL
+segment. For example:
+
+```text
+routes/
+  (account)/
+    +layout.ts
+    projects.ts
+    settings.ts
+  [namespace]/
+    (reserved)/
+      +hook.ts
+      projects.ts
+```
+
+`routes/(account)/projects.ts` matches `/projects`, while
+`routes/[namespace]/(reserved)/projects.ts` matches `/:namespace/projects`.
+Groups may appear anywhere in the route tree and may be nested. Group names
+must contain only letters, numbers, `_`, or `-`.
+
+Special files remain scoped by the filesystem hierarchy. In the example,
+`(account)/+layout.ts` applies only to routes inside `(account)`, and the
+`(reserved)/+hook.ts` hook does not apply to sibling namespace routes. Because
+group directories are absent from URLs, Primate rejects collisions at startup
+and reports every source path. Two files such as `(a)/projects.ts` and
+`(b)/projects.ts` cannot both define `/projects`.
+
+For client-rendered route pages, a virtual group is also a lazy bundle seam.
+The application and framework runtime stay in the partition's shared build
+graph, while the group's collocated pages, layouts, CSS, and route-related
+dependencies are emitted behind a group entrypoint. Direct responses preload
+the active group. Client navigation loads its JavaScript and CSS before
+disposing the active page; a failed load leaves the current URL, page, and
+styles intact. Navigation inside an already loaded group continues with JSON
+responses and does not download the group JavaScript again.
+
+For nested groups, the deepest group containing a route owns its entrypoint;
+ancestor layouts become dependencies and esbuild may place common code in
+shared chunks. Traditional top-level `views/` remain in the application bundle
+because route handlers can select them dynamically.
+
+Virtual groups are performance and organization boundaries, **not**
+authorization boundaries. Their files may be publicly addressable and share
+chunks. Use [client partitions](/docs/configuration#client-partitions) when
+assets require independently built output trees, and continue authorizing
+every protected request on the server.
+
 ## Static routes
 Static routes have the highest priority in route resolution.
 

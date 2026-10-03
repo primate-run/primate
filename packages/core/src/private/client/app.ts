@@ -11,7 +11,7 @@ import assets from "#client/assets";
 import root from "#client/root";
 
 class ClientApp {
-  start() {
+  async start() {
     root.register(partition, async (data: Data) => {
       await frontends[data.frontend]?.mount(data.view, data);
     });
@@ -20,8 +20,9 @@ class ClientApp {
     if (hydration !== undefined) {
       const data = JSON.parse(hydration) as Data;
       if (data.partition === partition) {
-        assets.initial(data);
+        await assets.initial(data);
         root.partition(partition);
+        root.group(data.group);
         frontends[data.frontend]?.mount(data.view, data);
       }
     }

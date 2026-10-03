@@ -1,5 +1,12 @@
 import E from "#route/file-router-errors";
 import FileRouterNode from "#route/FileRouterNode";
+import {
+  is_route_group,
+  resembles_route_group,
+  route_group,
+  route_key,
+  route_path,
+} from "#route/group";
 import dict from "@rcompat/dict";
 import fs from "@rcompat/fs";
 
@@ -14,6 +21,71 @@ const defaults: Config = {
   extensions: [".js"],
   specials: {},
 };
+
+type RoutePattern = {
+  maximum: number;
+  minimum: number;
+  prefix: string[];
+};
+type RouteCandidate = {
+  grouped: boolean;
+  path: string;
+  pattern: RoutePattern;
+};
+
+function route_pattern(path: string): RoutePattern | undefined {
+  const segments = route_path(path).split("/").filter(Boolean);
+  if (segments.at(-1) === "index" && segments.at(-2) !== "index") {
+    segments.pop();
+  }
+  const terminal = segments.at(-1);
+  if (segments.slice(0, -1).some(segment => segment.startsWith("[[")
+    || segment.startsWith("[..."))) {
+    return undefined;
+  }
+  if (terminal?.startsWith("[[...") === true) {
+    return {
+      maximum: Infinity,
+      minimum: segments.length - 1,
+      prefix: segments.slice(0, -1),
+    };
+  }
+  if (terminal?.startsWith("[...") === true) {
+    return {
+      maximum: Infinity,
+      minimum: segments.length,
+      prefix: segments.slice(0, -1),
+    };
+  }
+  if (terminal?.startsWith("[[") === true) {
+    return {
+      maximum: segments.length,
+      minimum: segments.length - 1,
+      prefix: segments.slice(0, -1),
+    };
+  }
+  return {
+    maximum: segments.length,
+    minimum: segments.length,
+    prefix: segments,
+  };
+}
+
+const is_dynamic_segment = (segment: string) => segment.startsWith("[");
+
+function patterns_overlap(left: RoutePattern, right: RoutePattern) {
+  const length = Math.max(left.minimum, right.minimum);
+  if (length > Math.min(left.maximum, right.maximum)) return false;
+  for (let index = 0; index < length; index++) {
+    const a = left.prefix.at(index);
+    const b = right.prefix.at(index);
+    if (a !== undefined && b !== undefined
+      && !is_dynamic_segment(a) && !is_dynamic_segment(b) && a !== b) {
+      return false;
+    }
+  }
+  return true;
+}
 
 export default class FileRouter {
   #root: FileRouterNode;
@@ -58,6 +130,35 @@ export default class FileRouter {
   }
 
   init(objects: string[]) {
+    const routes: RouteCandidate[] = [];
+    for (const path of objects) {
+      const parts = fs.webpath(path).split("/");
+      for (const part of parts) {
+        if (resembles_route_group(part) && !is_route_group(part)) {
+          throw E.invalid_group(part);
+        }
+      }
+      if (parts.at(-1)?.startsWith("+") === true) continue;
+      const pattern = route_pattern(path);
+      if (pattern !== undefined) {
+        routes.push({
+          grouped: route_group(path) !== undefined,
+          path,
+          pattern,
+        });
+      }
+    }
+    for (let index = 0; index < routes.length; index++) {
+      const route = routes[index];
+      const conflicts = routes.filter((candidate, candidate_index) =>
+        candidate_index !== index
+        && (route.grouped || candidate.grouped)
+        && patterns_overlap(route.pattern, candidate.pattern));
+      if (conflicts.length > 0) {
+        const files = [route.path, ...conflicts.map(({ path }) => path)];
+        throw E.group_collision(route_key(route.path), files);
+      }
+    }
     for (const path of objects.toSorted((a, b) => a.localeCompare(b))) {
       this.#add(this.#root, fs.webpath(path).split("/"), path);
     }

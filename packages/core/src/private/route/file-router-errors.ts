@@ -18,11 +18,21 @@ function double_param(param: string) {
   return t`double param ${param}`;
 }
 
+function invalid_group(group: string) {
+  return t`invalid virtual route group ${group}`;
+}
+
+function group_collision(path: string, files: string[]) {
+  return t`virtual route group collision at ${path}: ${files.join(", ")}`;
+}
+
 const errors = error.coded({
   double_route,
   optional_route,
   rest_route,
   double_param,
+  invalid_group,
+  group_collision,
 });
 
 export default errors;

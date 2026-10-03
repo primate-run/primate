@@ -1,7 +1,7 @@
 declare module "react:views" {
   import type { Dict } from "@rcompat/type";
   import type { FunctionComponent } from "react";
-  const map: Dict<FunctionComponent>;
+  const map: Dict<FunctionComponent> & { registry: Dict<FunctionComponent> };
   export = map;
 }
 

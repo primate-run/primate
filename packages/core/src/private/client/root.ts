@@ -12,6 +12,7 @@ type RootState = {
   current?: Updater<any>;
   dispose?: () => void | Promise<void>;
   frontend?: string;
+  group?: string;
   partition?: string;
   mounts: Map<string, Mount>;
   shallow?: ShallowUpdater;
@@ -44,11 +45,15 @@ const root = {
   },
   same(data: ClientData) {
     return data.frontend === state.frontend
+      && data.group === state.group
       && data.partition === state.partition;
   },
   partition(name?: string) {
     if (is.defined(name)) state.partition = name;
     return state.partition!;
+  },
+  group(name?: string) {
+    state.group = name;
   },
   register(partition: string, mount: Mount) {
     state.mounts.set(partition, mount);
@@ -64,6 +69,7 @@ const root = {
     state.dispose = undefined;
   },
   async mount(data: ClientData) {
+    state.group = data.group;
     state.partition = data.partition;
     const mount = state.mounts.get(data.partition)!;
     await mount({ ...data, ssr: false });

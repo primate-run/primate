@@ -22,7 +22,50 @@ const state: AssetState = (globalThis as any)[key] ??= {
 
 const absolute = (src: string) => new URL(src, location.href).href;
 
-function initial(data: Data) {
+async function import_module(src: string) {
+  const url = absolute(src);
+  if (state.loaded.has(url)) return;
+  const failures = state.failures.get(url) ?? 0;
+  const import_url = new URL(url);
+  if (failures > 0) {
+    import_url.searchParams.set("primate-retry", String(failures));
+  }
+  try {
+    await import(import_url.href);
+  } catch (error) {
+    state.failures.set(url, failures + 1);
+    throw error;
+  }
+  state.failures.delete(url);
+  state.loaded.add(url);
+}
+
+async function load_script(src: string) {
+  const url = absolute(src);
+  if (state.loaded.has(url)) return;
+  const failures = state.failures.get(url) ?? 0;
+  const retry = new URL(url);
+  if (failures > 0) retry.searchParams.set("primate-retry", String(failures));
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const script = document.createElement("script");
+      script.type = "module";
+      script.src = retry.href;
+      script.addEventListener("load", () => resolve(), { once: true });
+      script.addEventListener("error", () => {
+        reject(new Error(`Failed to load client script ${src}`));
+      }, { once: true });
+      document.head.append(script);
+    });
+  } catch (error) {
+    state.failures.set(url, failures + 1);
+    throw error;
+  }
+  state.failures.delete(url);
+  state.loaded.add(url);
+}
+
+async function initial(data: Data) {
   data.assets
     .filter(asset => asset.type === "js")
     .forEach(asset => state.loaded.add(absolute(asset.src)));
@@ -68,22 +111,15 @@ async function prepare(data: Data): Promise<Prepared> {
     const app_url = absolute(app.src);
     if (!state.loaded.has(app_url)) {
       const ready = root.ready(data.partition);
-      const failures = state.failures.get(app_url) ?? 0;
-      const import_url = new URL(app_url);
-      if (failures > 0) {
-        import_url.searchParams.set("primate-retry", String(failures));
-      }
-      try {
-        await import(import_url.href);
-        await ready;
-      } catch (error) {
-        state.failures.set(app_url, failures + 1);
-        throw error;
-      }
-      state.failures.delete(app_url);
-      state.loaded.add(app_url);
+      await import_module(app_url);
+      await ready;
     }
-    for (const asset of scripts.filter(candidate => candidate !== app)) {
+    for (const group of scripts.filter(asset =>
+      asset.entrypoint?.startsWith("group-"))) {
+      await load_script(group.src);
+    }
+    for (const asset of scripts.filter(candidate => candidate !== app
+      && !candidate.entrypoint?.startsWith("group-"))) {
       const url = absolute(asset.src);
       if (state.loaded.has(url)) continue;
       const response = await fetch(url);
