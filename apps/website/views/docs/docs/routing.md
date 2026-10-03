@@ -252,6 +252,14 @@ For example, `routes/+layout.ts` can render `routes/+layout.tsx`,
 `routes/+layout.svelte`, `routes/+layout.vue`, or any other configured frontend
 extension.
 
+A layout handler for the request method takes precedence. If it is not defined,
+Primate falls back to the layout's `get` handler, so the usual GET-only layout
+also frames views returned from POST and other methods.
+
+Layout handlers run only when the route returns a frontend view that consumes
+them. They are not run for JSON, redirects, images, feeds, or other plain
+responses.
+
 !!!
 **Composition order**: the innermost layout (closest to the route) renders
 first; each parent layout wraps it.
@@ -328,6 +336,9 @@ Error files live in `+error.ts`. An error handler applies to its directory
 **and all subdirectories**, but handlers do **not** compose: when an error is
 thrown, the **nearest** `+error.ts` up the directory tree handles it. Only one
 error handler runs.
+
+An error handler for the request method takes precedence. If it is not defined,
+Primate falls back to the error file's `get` handler.
 
 This also includes failures in application request hooks that run before route
 dispatch, such as session or database lookup failures, when the request matches

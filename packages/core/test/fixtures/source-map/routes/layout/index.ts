@@ -1,7 +1,8 @@
+import response from "primate/response";
 import route from "primate/route";
 
 export default route({
   get() {
-    return new Response("not reached");
+    return response.view("Fail.svelte");
   },
 });

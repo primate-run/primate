@@ -26,6 +26,7 @@ import RouteFailure from "#request/RouteFailure";
 import route from "#request/route";
 import request_storage from "#request/storage";
 import type RouteHandler from "#route/Handler";
+import type RoutePath from "#route/Path";
 import router from "#route/router";
 import dev_module from "#serve/dev-module";
 import type ServeInit from "#serve/Init";
@@ -59,6 +60,10 @@ const deroot = (pathname: string) => pathname.endsWith("/") && pathname !== "/"
 const deslash = (url: string) => url.replaceAll(/\/{2,}/gu, _ => "/");
 
 const normalize = (pathname: string) => deroot(deslash(pathname));
+
+export function special_handler(methods: RoutePath, method: Method) {
+  return (methods[method] ?? methods.get)?.handler;
+}
 
 function query_input(url: URL, declared: string[]) {
   const names = new Map(declared.map(key => [key.toLowerCase(), key]));
@@ -563,12 +568,18 @@ export default class ServeApp extends App {
       const method = request.method.toLowerCase() as Method;
       const specials = matched.specials;
       const errors = (specials.error ?? [])
-        .map(v => ({ handler: router.get(v)[method]?.handler, path: v }))
-        .filter(({ handler }) => Boolean(handler))
+        .map(path => ({
+          handler: special_handler(router.get(path), method),
+          path,
+        }))
+        .filter(({ handler }) => is.defined(handler))
         .toReversed() as { handler: RouteHandler; path: string }[];
       const layouts = (specials.layout ?? [])
-        .map(v => ({ handler: router.get(v)[method]?.handler, path: v }))
-        .filter(({ handler }) => Boolean(handler))
+        .map(path => ({
+          handler: special_handler(router.get(path), method),
+          path,
+        }))
+        .filter(({ handler }) => is.defined(handler))
         .toReversed() as { handler: RouteHandler; path: string }[];
       const hooks = (specials.hook ?? [])
         .toReversed()
@@ -643,7 +654,10 @@ export default class ServeApp extends App {
     const method = request.method.toLowerCase() as Method;
     return (matched.specials.error ?? [])
       .toReversed()
-      .map(path => ({ handler: router.get(path)[method]?.handler, path }))
+      .map(path => ({
+        handler: special_handler(router.get(path), method),
+        path,
+      }))
       .find(({ handler }) => is.defined(handler)) as
         { handler: RouteHandler; path: string } | undefined;
   }

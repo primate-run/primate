@@ -13,7 +13,7 @@ import type RouteHandler from "#route/Handler";
 import type ServeApp from "#serve/App";
 import { CodeError } from "@rcompat/error";
 import http from "@rcompat/http";
-import type { MaybePromise } from "@rcompat/type";
+import type { Dict, MaybePromise } from "@rcompat/type";
 import ParseError from "pema/ParseError";
 
 type RouteResult = {
@@ -27,6 +27,14 @@ const result = (request: RequestFacade, response: ResponseLike): RouteResult =>
 type InternalNext = (r: RequestFacade) => MaybePromise<RouteResult>;
 type InternalHook = (r: RequestFacade, next: InternalNext) =>
   MaybePromise<RouteResult>;
+
+class LayoutFailure {
+  readonly cause: unknown;
+
+  constructor(cause: unknown) {
+    this.cause = cause;
+  }
+}
 
 function wrap_hook(h: RequestHook): InternalHook {
   return async (request, next) => {
@@ -100,13 +108,21 @@ export default async function(app: ServeApp, partial_request: RequestFacade) {
       route.request);
     request = route_result.request;
 
-    phase = "layout";
-    const rendered_layouts = await Promise.all(layouts.map(({ handler, path }) =>
-      Promise.resolve(handler(request)).then(response =>
-        typeof response === "function"
-          ? (app, transfer, request) => response(app, { ...transfer, route: path }, request)
-          : response,
-      )));
+    const rendered_layouts = layouts.map(({ handler, path }) => async (
+      render_app: ServeApp,
+      transfer: Dict,
+      layout_request: RequestFacade,
+    ) => {
+      let response: ResponseLike;
+      try {
+        response = await handler(layout_request);
+      } catch (cause) {
+        throw new LayoutFailure(cause);
+      }
+      return typeof response === "function"
+        ? response(render_app, { ...transfer, route: path }, layout_request)
+        : response;
+    });
 
     phase = "render";
     const full = await respond(route_result.response)(app, {
@@ -117,7 +133,9 @@ export default async function(app: ServeApp, partial_request: RequestFacade) {
     return is_head
       ? new Response(null, { headers: full.headers, status: full.status })
       : full;
-  } catch (failure) {
+  } catch (caught) {
+    const failure = caught instanceof LayoutFailure ? caught.cause : caught;
+    if (caught instanceof LayoutFailure) phase = "layout";
     const aborted = resolve_abort(failure, request);
     if (aborted !== undefined) return aborted;
     if (ParseError.is(failure)) {

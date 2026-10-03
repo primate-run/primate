@@ -11,6 +11,7 @@ import parse from "#request/parse";
 import RouteFailure from "#request/RouteFailure";
 import route from "#request/route";
 import abort from "#response/abort";
+import type ResponseFunction from "#response/ResponseFunction";
 import fs from "@rcompat/fs";
 import test from "@rcompat/test";
 import p from "pema";
@@ -63,6 +64,15 @@ function matched(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function view_response(): ResponseFunction {
+  return async (app, { layouts = [] }, route_request) => {
+    for (const layout of layouts as ResponseFunction[]) {
+      await layout(app, { as_layout: true }, route_request);
+    }
+    return new Response("view");
+  };
+}
+
 for (const phase of ["match", "handler", "layout", "render"] as const) {
   test.case(`observes ${phase} failures with route templates`, async assert => {
     const cause = new Error(phase);
@@ -72,6 +82,7 @@ for (const phase of ["match", "handler", "layout", "render"] as const) {
       if (phase === "handler") return matched({ handler: () => { throw cause; } });
       if (phase === "layout") {
         return matched({
+          handler: () => view_response(),
           layouts: [{ handler: () => { throw cause; }, path: "/+layout" }],
         });
       }
@@ -87,6 +98,66 @@ for (const phase of ["match", "handler", "layout", "render"] as const) {
     assert(events[0].route).equals("/users/[id]");
   });
 }
+
+test.case("does not run layouts for plain responses", async assert => {
+  let calls = 0;
+  const events: RequestError[] = [];
+  const app = fake(async () => matched({
+    layouts: [{
+      handler: () => {
+        calls++;
+        return new Response("layout");
+      },
+      path: "/+layout",
+    }],
+  }), events);
+
+  const response = await route(app as any, request());
+
+  assert(await response.text()).equals("ok");
+  assert(calls).equals(0);
+  assert(events).equals([]);
+});
+
+test.case("runs layouts lazily for view responses", async assert => {
+  let calls = 0;
+  const events: RequestError[] = [];
+  const app = fake(async () => matched({
+    handler: () => view_response(),
+    layouts: [{
+      handler: () => {
+        calls++;
+        return new Response("layout");
+      },
+      path: "/+layout",
+    }],
+  }), events);
+
+  const response = await route(app as any, request());
+
+  assert(await response.text()).equals("view");
+  assert(calls).equals(1);
+  assert(events).equals([]);
+});
+
+test.case("layout response failures remain render failures", async assert => {
+  const cause = new Error("layout render");
+  const events: RequestError[] = [];
+  const app = fake(async () => matched({
+    handler: () => view_response(),
+    layouts: [{
+      handler: () => () => { throw cause; },
+      path: "/+layout",
+    }],
+  }), events);
+
+  const response = await route(app as any, request());
+
+  assert(response.status).equals(500);
+  assert(events.length).equals(1);
+  assert(events[0].cause === cause).true();
+  assert(events[0].phase).equals("render");
+});
 
 for (const phase of [
   "match",
@@ -127,6 +198,8 @@ for (const phase of [
               rendered = true;
               stop();
             }
+            : phase === "layout"
+              ? () => view_response()
             : () => new Response("ok"),
         layouts: phase === "layout"
           ? [{ handler: stop, path: "/+layout" }]

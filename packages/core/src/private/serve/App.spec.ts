@@ -3,6 +3,7 @@ import {
   render_entrypoints,
   render_placeholders,
   server_timeout,
+  special_handler,
 } from "#serve/App";
 import test from "@rcompat/test";
 
@@ -63,4 +64,18 @@ test.case("only named unused placeholders are removed", assert => {
   assert(render_placeholders(template, {})).equals(
     "\n<style>width: 100%</style>\n50% off\n% not a name %",
   );
+});
+
+test.case("special routes fall back to GET handlers", assert => {
+  const get = () => new Response("get");
+  const post = () => new Response("post");
+
+  const routes = {
+    get: { handler: get, options: {} },
+    post: { handler: post, options: {} },
+  };
+
+  assert(special_handler({ get: routes.get }, "post") === get).true();
+  assert(special_handler(routes, "post") === post).true();
+  assert(special_handler({ post: routes.post }, "put")).equals(undefined);
 });
