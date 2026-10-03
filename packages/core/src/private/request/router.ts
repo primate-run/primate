@@ -1,6 +1,6 @@
 import E from "#errors";
+import FileRouter from "#route/FileRouter";
 import type { FileRef } from "@rcompat/fs";
-import FileRouter from "@rcompat/fs/FileRouter";
 
 const re = /^[a-zA-Z0-9\-_+[\].]+$/;
 const specials = ["error", "hook", "layout"];
