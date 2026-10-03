@@ -1,4 +1,3 @@
-import core from "@primate/core";
 import build from "@primate/core/build";
 import Flags from "@primate/core/Flags";
 import cli from "@rcompat/cli";
@@ -15,15 +14,13 @@ const command_build: Command = async mode => {
   cli.print(cli.fg.bold(orange((name.toUpperCase()))), orange(version), "\n\n");
   const root = await runtime.projectRoot();
 
-  core.try(async () => {
-    const flags = Flags.parse({
-      mode: mode,
-      target: runtime.flags.try("--target"),
-      outdir: runtime.flags.try("--outdir"),
-      log: runtime.flags.try("--log"),
-    });
-    await build(root, flags);
+  const flags = Flags.parse({
+    mode: mode,
+    target: runtime.flags.try("--target"),
+    outdir: runtime.flags.try("--outdir"),
+    log: runtime.flags.try("--log"),
   });
+  await build(root, flags);
 };
 
 export default command_build;
