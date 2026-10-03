@@ -14,7 +14,7 @@ export default function plugin_client_route_group(app: BuildApp): Plugin {
       build.onLoad(
         { filter: /.*/, namespace: "primate-client-route-group" },
         args => ({
-          contents: [...app.frontends().keys()]
+          contents: [...app.frontends({ client: true }).keys()]
             .map(name =>
               `import ${JSON.stringify(`${name}:group:${args.path}`)};`)
             .join("\n"),

@@ -38,4 +38,117 @@ test.case("website metadata renders and follows navigation", async assert => {
   );
   assert(document.head.querySelectorAll('meta[name="description"]').length)
     .equals(1);
+
+  await tab.click('a[href="/docs"]');
+  await tab.waitfor(() => document.title === "Primate — What is Primate?");
+  assert(tab.pathname()).equals("/docs");
+  assert(tab.get("main article").exists()).true();
+
+  await tab.click('a[href="/guides"]');
+  await tab.waitfor(() => tab.pathname() === "/guides");
+  assert(tab.get("main.guides").exists()).true();
+});
+
+test.case("grouped website sections preserve public URLs", async assert => {
+  await using tab = await browser.open();
+  const pages = [
+    ["/guides", "main.guides"],
+    ["/guides/requests/read-body", "h1.guide-title"],
+    ["/docs", "main article"],
+    ["/docs/routing", "main article"],
+    ["/blog", "main.blog"],
+    ["/blog/primate-042", "article.blog"],
+  ] as const;
+
+  for (const [pathname, selector] of pages) {
+    await tab.goto(pathname);
+    assert(tab.pathname()).equals(pathname);
+    assert(tab.get(selector).exists()).true();
+  }
+
+  const feed = await tab.fetch("/blog.rss");
+  assert(feed.status).equals(200);
+  assert(await feed.text()).includes("<title>Primate Blog</title>");
+});
+
+test.case("website route groups load once on demand", async assert => {
+  if (!csr) return;
+
+  const sections = ["blog", "docs", "guides"] as const;
+  const files = await browser.clientFiles();
+  const groupEntries = Object.fromEntries(sections.map(section => {
+    const entry = files.find(file => file.path.startsWith("/group-")
+      && file.path.endsWith(".js")
+      && file.text.includes(`routes/(${section})/`));
+    if (entry === undefined) throw new Error(`Missing ${section} group entry`);
+    return [section, entry];
+  })) as Record<typeof sections[number], typeof files[number]>;
+  const entries = Object.fromEntries(sections.map(section =>
+    [section, groupEntries[section].path])) as Record<
+      typeof sections[number],
+      string
+    >;
+  const shared = files.filter(file => file.path.startsWith("/chunk-")
+    && file.path.endsWith(".js"));
+  assert(shared.some(chunk => sections.filter(section =>
+    groupEntries[section].text.includes(chunk.path)).length > 1)).true();
+
+  await using tab = await browser.open();
+  await tab.goto("/");
+  const { document } = tab.window;
+  const scripts = () => [...document.querySelectorAll("script[src]")]
+    .map(script => new URL((script as HTMLScriptElement).src).pathname);
+
+  for (const entry of Object.values(entries)) {
+    assert(scripts().includes(entry)).false();
+  }
+
+  const loaded: string[] = [];
+  const append = document.head.append.bind(document.head);
+  document.head.append = ((...nodes: Parameters<typeof append>) => {
+    loaded.push(...nodes.flatMap(node => {
+      const script = node as unknown as { src?: string; tagName?: string };
+      return script.tagName === "SCRIPT" && script.src !== undefined
+        ? [new URL(script.src).pathname]
+        : [];
+    }));
+    append(...nodes);
+  }) as typeof append;
+  const loads = (section: typeof sections[number]) =>
+    loaded.filter(path => path === entries[section]).length;
+
+  await tab.click('a[href="/docs"]');
+  await tab.waitfor(() => tab.pathname() === "/docs");
+  assert(loads("docs")).equals(1);
+  assert(loads("guides")).equals(0);
+  assert(loads("blog")).equals(0);
+
+  await tab.click('a[href="/docs/routing"]');
+  await tab.waitfor(() => tab.pathname() === "/docs/routing");
+  assert(loads("docs")).equals(1);
+
+  await tab.click('a[href="/guides"]');
+  await tab.waitfor(() => tab.pathname() === "/guides");
+  assert(loads("docs")).equals(1);
+  assert(loads("guides")).equals(1);
+  assert(loads("blog")).equals(0);
+
+  await tab.click('a[href="/blog"]');
+  await tab.waitfor(() => tab.pathname() === "/blog");
+  assert(loads("docs")).equals(1);
+  assert(loads("guides")).equals(1);
+  assert(loads("blog")).equals(1);
+
+  await using direct = await browser.open();
+  for (const section of sections) {
+    await direct.goto(`/${section}`);
+    const directScripts = [
+      ...direct.window.document.querySelectorAll("script[src]"),
+    ]
+      .map(script => new URL((script as HTMLScriptElement).src).pathname);
+    for (const candidate of sections) {
+      assert(directScripts.includes(entries[candidate]))
+        .equals(candidate === section);
+    }
+  }
 });
