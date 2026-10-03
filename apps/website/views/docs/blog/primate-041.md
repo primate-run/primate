@@ -11,11 +11,16 @@ If you're new to Primate, we recommend reading the [quickstart] page to get
 started.
 !!!
 
-## Route-group client bundles
+## Client-partition bundles
 
 Primate applications can now split their browser code into isolated route
-groups. Each group gets its own JavaScript, CSS, dynamic imports, named
+partitions. Each partition gets its own JavaScript, CSS, dynamic imports, named
 entrypoints and file assets.
+
+!!!
+This feature shipped in 0.41 as `client.groups`. Starting with 0.42, configure
+it as `client.partitions`; `client.routes` remains unchanged.
+!!!
 
 ```ts
 // config/app.ts
@@ -23,7 +28,7 @@ import config from "primate/config";
 
 export default config({
   client: {
-    groups: {
+    partitions: {
       public: "/app/public/",
       account: "/app/account/",
       admin: "/admin/app/",
@@ -38,18 +43,18 @@ export default config({
 ```
 
 Routes are matched by longest URL prefix. The `/` mapping is required and acts
-as the fallback. Every route value must name a declared group, and Primate
+as the fallback. Every route value must name a declared partition, and Primate
 validates prefixes when the app starts.
 
 ### Independent build branches
 
-Each route group is an independent build branch, compiled into its own output
-file tree. A public visitor does not need to download the client pages, styles
-or dynamic imports used, for example, by an admin area. An admin deployment can
-use a different asset prefix and a specific cache policy.
+Each client partition is an independent build branch, compiled into its own
+output file tree. A public visitor does not need to download the client pages,
+styles or dynamic imports used, for example, by an admin area. An admin
+deployment can use a different asset prefix and a specific cache policy.
 
-Dependencies used by more than one group are deliberately emitted into each
-output tree. This makes the boundary complete: groups do not share generated
+Dependencies used by more than one partition are deliberately emitted into each
+output tree. This makes the boundary complete: partitions do not share generated
 chunks or imported file assets. Put assets that are intentionally public and
 shared in the `static` directory.
 
@@ -61,7 +66,7 @@ a reverse proxy.
 
 ### Same-document transitions
 
-Cross-route-group navigation stays in the current document. Primate loads the
+Cross-partition navigation stays in the current document. Primate loads the
 destination assets and inactive styles, then waits for the destination frontend
 to become ready while the outgoing frontend and styles remain active. Once the
 destination is ready, Primate disposes the outgoing frontend, replaces its
@@ -73,8 +78,8 @@ the boundary. A failed or denied destination leaves the current URL, frontend,
 styles and history state intact, so a login or network failure cannot produce a
 page whose address belongs to another app.
 
-See [Client groups][client-groups] for configuration details and deployment
-guidance.
+See [Client partitions][client-partitions] for configuration details and
+deployment guidance.
 
 ## Navigation as a public API
 
@@ -359,7 +364,7 @@ If you like Primate, consider [joining our Discord server][discord] or starring
 us on [GitHub].
 
 [quickstart]: /docs/quickstart
-[client-groups]: /docs/configuration#client-groups
+[client-partitions]: /docs/configuration#client-partitions
 [client-navigation]: /docs/frontend/navigation
 [migrations]: /docs/stores#migrations
 [validation]: /docs/validation

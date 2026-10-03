@@ -10,11 +10,11 @@ import type { ObjectType } from "pema";
 type ConfigInput<
   P extends EnvSchema,
   I extends I18NConfig | undefined,
-  G extends Record<string, string>,
+  T extends Record<string, string>,
 > = typeof schema.input & {
   client?: {
-    groups: G;
-    routes: Record<string, keyof NoInfer<G> & string>;
+    partitions: T;
+    routes: Record<string, keyof NoInfer<T> & string>;
   };
   db?: {
     migrations?: {
@@ -29,15 +29,19 @@ type ConfigInput<
 export default function config<
   P extends EnvSchema = EnvSchema,
   const I extends I18NConfig | undefined = undefined,
-  const G extends Record<string, string> = Record<string, string>,
+  const T extends Record<string, string> = Record<string, string>,
 >(
-  input: ConfigInput<P, I, G> = {} as ConfigInput<P, I, G>,
+  input: ConfigInput<P, I, T> = {} as ConfigInput<P, I, T>,
 ): AppFacade<P, I> {
   const migrations = (input as {
     db?: { migrations?: unknown };
   }).db?.migrations;
   if (is.dict(migrations) && "autoapply" in migrations) {
     throw E.config_migrations_autoapply_removed();
+  }
+  const client = (input as { client?: unknown }).client;
+  if (is.dict(client) && "groups" in client) {
+    throw E.config_client_groups_removed();
   }
   return new AppFacade<P, I>(schema.parse(input as typeof schema.input));
 }

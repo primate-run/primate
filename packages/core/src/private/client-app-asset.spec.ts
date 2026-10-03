@@ -4,7 +4,7 @@ import test from "@rcompat/test";
 
 function asset(src?: string): Asset {
   return {
-    code: "", group: "default", inline: false, integrity: "", src, type: "script",
+    code: "", partition: "default", inline: false, integrity: "", src, type: "script",
   };
 }
 
@@ -21,7 +21,7 @@ test.case("does not match non-app chunks containing app", assert => {
   assert(client_app_asset(asset(undefined))).false();
 });
 
-test.case("matches app entrypoint assets by group", assert => {
+test.case("matches app entrypoint assets by partition", assert => {
   assert(client_app_asset(asset("/app.js"), "default")).true();
   assert(client_app_asset(asset("/app.js"), "protected")).false();
 });

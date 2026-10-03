@@ -65,7 +65,7 @@ test.case("CSR-disabled development returns server HTML", async assert => {
   const app = {
     mode: "development",
     views: new Map([["Page.test", () => "<main>server HTML</main>"]]),
-    client_groups: { resolve: () => ({ name: "default" }) },
+    client_partitions: { resolve: () => ({ name: "default" }) },
     client_assets: () => [],
     frontend(_extension: string, response: ViewResponse) {
       view_response = response;

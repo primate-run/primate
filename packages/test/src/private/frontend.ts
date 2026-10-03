@@ -187,7 +187,7 @@ function frontend(dirname: string) {
     assert(tab.window.document === public_document).true();
   });
 
-  test.case("group app and styles avoid fetch preflights", async assert => {
+  test.case("partition app and styles avoid fetch preflights", async assert => {
     if (!csr) return;
     await using tab = await browser.open();
     await tab.goto("/bundle-public");
@@ -208,7 +208,7 @@ function frontend(dirname: string) {
     assert(preflights).equals(0);
   });
 
-  test.case("client bundle history switches groups", async assert => {
+  test.case("client bundle history switches partitions", async assert => {
     if (!csr) return;
     await using tab = await browser.open();
     await tab.goto("/bundle-public");
@@ -226,7 +226,7 @@ function frontend(dirname: string) {
       tab.get("#bundle-marker").text() === "PROTECTED_ONLY_JS_MARKER");
   });
 
-  test.case("form redirects switch client bundle groups", async assert => {
+  test.case("form redirects switch client partitions", async assert => {
     if (!csr) return;
     await using tab = await browser.open();
     await tab.goto("/bundle-public");
@@ -245,7 +245,7 @@ function frontend(dirname: string) {
     assert(tab.pathname()).equals("/bundle-protected");
   });
 
-  test.case("failed group assets preserve the active app", async assert => {
+  test.case("failed partition assets preserve the active app", async assert => {
     if (!csr) return;
     await using tab = await browser.open();
     await tab.goto("/bundle-public");
@@ -270,7 +270,7 @@ function frontend(dirname: string) {
     assert(["#010203", "rgb(1, 2, 3)"].includes(color)).true();
   });
 
-  test.case("failed group assets roll history back", async assert => {
+  test.case("failed partition assets roll history back", async assert => {
     if (!csr) return;
 
     await using back = await browser.open();

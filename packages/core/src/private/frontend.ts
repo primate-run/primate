@@ -65,7 +65,7 @@ export interface Init<
       file: FileRef,
       root: boolean,
       hydrate: boolean,
-      group: string,
+      partition: string,
     ) =>
       MaybePromise<{ css?: null | string; js: string }>;
     server?: (text: string, file: FileRef) => MaybePromise<string>;
@@ -140,16 +140,16 @@ export default function frontend_module<
       server: ServerData<S>,
       client: ClientData,
       app: ServeApp,
-      group: string,
+      partition: string,
     ) {
       const { body, head = "", headers = {} } = ssr()
-        ? await _render(server.view, server.props, { group })
+        ? await _render(server.view, server.props, { partition })
         : { body: "", head: "" };
 
       if (!init.client) {
         if (app.mode === "development") {
           const asset = app.assets.find(candidate =>
-            client_app_asset(candidate, group));
+            client_app_asset(candidate, partition));
           if (asset === undefined) throw E.frontend_missing_app_js();
           const app_script = `<script type="module" src="${asset.src}"></script>`;
           return { body, head: head.concat(app_script), headers };
@@ -162,7 +162,7 @@ export default function frontend_module<
       if (!interactive) return { body, head, headers };
 
       const app_asset = app.assets.find(candidate =>
-        client_app_asset(candidate, group));
+        client_app_asset(candidate, partition));
 
       if (app_asset === undefined) throw E.frontend_missing_app_js();
 
@@ -185,7 +185,7 @@ export default function frontend_module<
     ): ResponseFunction {
       return async (app, { as_layout, layouts = [] } = {}, request) => {
         if (as_layout) return load(view, props, app);
-        const group = app.client_groups.resolve(request.url.pathname).name;
+        const partition = app.client_partitions.resolve(request.url.pathname).name;
         const views = (await fn.async.map(layouts as Layout[], layout =>
           Promise.resolve(layout(app, { as_layout: true }, request))))
           // set the actual page as the last view
@@ -201,12 +201,12 @@ export default function frontend_module<
           : { props, request: $request };
         const client: ClientData = {
           assets: app.client_assets(
-            group,
+            partition,
             options.template,
             Object.keys(options.placeholders ?? {}),
           ),
           frontend: init.name,
-          group,
+          partition,
           view: init.layouts ? "root" : await normalize(view),
           csr,
           ssr: ssr(),
@@ -231,8 +231,8 @@ export default function frontend_module<
           const { head } = await render({ view: null as any, props: {} },
             client,
             app,
-            group);
-          return app.view({ body: "<div id=\"app\"></div>", head, ...options, group });
+            partition);
+          return app.view({ body: "<div id=\"app\"></div>", head, ...options, partition });
         }
         try {
           const server = init.layouts
@@ -250,7 +250,7 @@ export default function frontend_module<
               request: $request,
             };
 
-          const base = await render(server, client, app, group);
+          const base = await render(server, client, app, partition);
 
           const {
             body,
@@ -261,7 +261,7 @@ export default function frontend_module<
             await init.transform?.({ ...base, app, options, request })
             ?? { ...base, partial: undefined };
 
-          return app.view({ body, head, headers, partial, ...options, group });
+          return app.view({ body, head, headers, partial, ...options, partition });
         } catch (error) {
           throw observed(
             E.view_error(`${location.views}/${view}`, error as Error),
@@ -320,7 +320,7 @@ export default function frontend_module<
               conditions.forEach(c => app.conditions.add(c));
             }
 
-            app.plugin("client", group => ({
+            app.plugin("client", partition => ({
               name: module_name,
               setup(build) {
                 const resolveDir = app.root.path;
@@ -336,7 +336,7 @@ export default function frontend_module<
                   build.onLoad({ filter }, async () => {
                     const contents = (await compile_client(root.create(
                       app.depth()),
-                      fs.ref("/tmp"), true, build_ssr, group.name)).js;
+                      fs.ref("/tmp"), true, build_ssr, partition.name)).js;
                     return contents.length > 0 ? {
                       contents,
                       loader: "js",
@@ -375,7 +375,7 @@ export default function frontend_module<
                     const key = `/${app.basename(page, pages_base)}`;
                     return !key.endsWith("/+layout")
                       && key !== "/+layout"
-                      && app.client_groups.resolve(key).name === group.name;
+                      && app.client_partitions.resolve(key).name === partition.name;
                   });
                   const pages = all_pages.filter(page => {
                     const key = `/${app.basename(page, pages_base)}`;
@@ -420,7 +420,7 @@ export default function frontend_module<
                   const file = fs.ref(args.path);
                   // compile file to JavaScript and potentially CSS
                   const compiled = await compile_client(await file.text(), file
-                    , false, build_ssr, group.name);
+                    , false, build_ssr, partition.name);
                   let contents = compiled.js;
 
                   if (init.css !== undefined

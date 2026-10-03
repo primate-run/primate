@@ -28,7 +28,7 @@ export default class MarkoApp {
       current = next;
       const props = {
         ...root.toProps(next),
-        $global: { runtimeId: runtime_id(next.group) },
+        $global: { runtimeId: runtime_id(next.partition) },
       };
 
       if (!remount && instance !== undefined) {

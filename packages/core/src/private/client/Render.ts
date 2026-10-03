@@ -3,7 +3,7 @@ import type { Dict, MaybePromise } from "@rcompat/type";
 type Render<V = unknown> = (
   view: V,
   props: Dict,
-  context: { group: string },
+  context: { partition: string },
 ) => MaybePromise<{
   body: string;
   head?: string;

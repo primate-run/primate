@@ -48,7 +48,7 @@ import ParseError from "pema/ParseError";
 
 interface FullViewOptions extends ViewOptions {
   body: string;
-  group?: string;
+  partition?: string;
 }
 
 type Entry<T> = [keyof T, Required<T>[keyof T]];
@@ -300,7 +300,7 @@ export default class ServeApp extends App {
   render(content: Omit<FullViewOptions, keyof ResponseInit>) {
     const {
       body,
-      group = this.client_groups.resolve("/").name,
+      partition = this.client_partitions.resolve("/").name,
       head,
       template,
       partial,
@@ -312,7 +312,7 @@ export default class ServeApp extends App {
     const entrypoint_names = Object.keys(this.config("entrypoints") ?? {});
     const rendered_head = render_head(
       this.#assets.filter(asset =>
-        asset.group === group
+        asset.partition === partition
         && (asset.entrypoint === undefined
           || !entrypoint_names.includes(asset.entrypoint)),
       ),
@@ -320,7 +320,7 @@ export default class ServeApp extends App {
     );
 
     return render_placeholders(this.template(template), {
-      ...this.#entrypoints[group],
+      ...this.#entrypoints[partition],
       ...placeholders,
       body,
       head: rendered_head,
@@ -349,7 +349,7 @@ export default class ServeApp extends App {
   };
 
   client_assets(
-    group: string,
+    partition: string,
     template_name?: string,
     overridden: string[] = [],
   ): ClientAsset[] {
@@ -358,13 +358,13 @@ export default class ServeApp extends App {
       .filter(name => !overridden.includes(name)
         && template.includes(`%${name}%`)));
     return this.#assets
-      .filter(asset => asset.group === group
+      .filter(asset => asset.partition === partition
         && is.defined(asset.src)
         && ((asset.type === "style"
           && (is.undefined(asset.entrypoint)
             || asset.entrypoint === "app"
             || entrypoints.has(asset.entrypoint)))
-          || client_app_asset(asset, group)
+          || client_app_asset(asset, partition)
           || (is.defined(asset.entrypoint)
             && entrypoints.has(asset.entrypoint))))
       .map(({ entrypoint, src, type }) => ({
@@ -477,7 +477,7 @@ export default class ServeApp extends App {
             return {
               code,
               entrypoint: this.#serve_assets.entrypoints[src],
-              group: this.client_groups.resolve_asset(src).name,
+              partition: this.client_partitions.resolve_asset(src).name,
               inline: false,
               integrity: await hash(code),
               src,
@@ -503,7 +503,7 @@ export default class ServeApp extends App {
           return {
             code,
             entrypoint: this.#serve_assets.entrypoints[src],
-            group: this.client_groups.resolve_asset(src).name,
+            partition: this.client_partitions.resolve_asset(src).name,
             inline: false,
             integrity: await hash(code),
             src,
@@ -513,10 +513,10 @@ export default class ServeApp extends App {
     }
 
     const entrypoints = Object.keys(this.config("entrypoints") ?? {});
-    this.#entrypoints = Object.fromEntries(this.client_groups.values.map(group => [
-      group.name,
+    this.#entrypoints = Object.fromEntries(this.client_partitions.values.map(partition => [
+      partition.name,
       render_entrypoints(
-        this.#assets.filter(asset => asset.group === group.name),
+        this.#assets.filter(asset => asset.partition === partition.name),
         entrypoints,
       ),
     ]));

@@ -12,7 +12,7 @@ export default p({
   },
   conditions: p.array(p.string).unique().default([]),
   client: p.object({
-    groups: p.dict(p.string),
+    partitions: p.dict(p.string),
     routes: p.dict(p.string),
   }).optional(),
   http: {

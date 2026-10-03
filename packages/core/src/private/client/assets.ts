@@ -62,12 +62,12 @@ async function prepare(data: Data): Promise<Prepared> {
     const scripts = data.assets.filter(asset => asset.type === "js");
     const app = scripts.find(asset => asset.entrypoint === "app");
     if (is.undefined(app)) {
-      throw new Error(`Client app asset missing for group ${data.group}`);
+      throw new Error(`Client app asset missing for partition ${data.partition}`);
     }
 
     const app_url = absolute(app.src);
     if (!state.loaded.has(app_url)) {
-      const ready = root.ready(data.group);
+      const ready = root.ready(data.partition);
       const failures = state.failures.get(app_url) ?? 0;
       const import_url = new URL(app_url);
       if (failures > 0) {

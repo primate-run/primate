@@ -82,7 +82,7 @@ async function update(data: Data, valid: () => boolean = () => true) {
   }
   await root.dispose();
   assets.activate(prepared);
-  storage.group(data.group);
+  storage.partition(data.partition);
   await root.mount(data);
   return true;
 }

@@ -87,7 +87,7 @@ export default <T extends Dict>(
   if (!root.boot()) return;
 
   const { location, history } = globalThis;
-  storage.mark(root.group());
+  storage.mark(root.partition());
 
   if (document.contentType === "application/json") {
     location.reload();
@@ -124,7 +124,7 @@ export default <T extends Dict>(
         ? storage.back()
         : storage.forward();
       const scrollTop = restored?.scrollTop ?? 0;
-      if (movement.same_group && movement.same_view) {
+      if (movement.same_partition && movement.same_view) {
         navigate.shallow(globalThis.location);
         location.hash !== ""
           ? navigate.scroll_hash(location.hash)

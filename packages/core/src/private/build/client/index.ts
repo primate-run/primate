@@ -4,7 +4,7 @@ import plugin_alias from "#build/client/plugin/alias";
 import plugin_config from "#build/client/plugin/config";
 import plugin_entrypoint from "#build/client/plugin/entrypoint";
 import plugin_frontend from "#build/client/plugin/frontend";
-import plugin_group from "#build/client/plugin/group";
+import plugin_partition from "#build/client/plugin/partition";
 import plugin_route_module from "#build/client/plugin/route-module";
 import plugin_route_view from "#build/client/plugin/route-view";
 import plugin_routes from "#build/client/plugin/routes";
@@ -81,7 +81,7 @@ function user_entrypoints(app: BuildApp) {
 
 export default async function build_client(app: BuildApp) {
   app.plugin("client", plugin_frontend(app));
-  app.plugin("client", plugin_group);
+  app.plugin("client", plugin_partition);
   app.plugin("client", plugin_alias(app));
   app.plugin("client", plugin_config(app));
   app.plugin("client", plugin_view(app));
@@ -140,18 +140,18 @@ export default async function build_client(app: BuildApp) {
   try {
     const entrypoints: Record<string, string> = {};
     const client_dir = app.runpath(location.client);
-    const default_group = app.client_groups.resolve("/");
-    for (const group of app.client_groups.values) {
-      const relative = group.prefix.slice(1, -1);
+    const default_partition = app.client_partitions.resolve("/");
+    for (const partition of app.client_partitions.values) {
+      const relative = partition.prefix.slice(1, -1);
       const outdir = relative === ""
         ? client_dir
         : client_dir.join(relative);
       const options: esbuild.BuildOptions = {
         ...build_options,
         ...mode_options,
-        plugins: app.plugins("client", group),
+        plugins: app.plugins("client", partition),
         outdir: outdir.path,
-        publicPath: group.prefix,
+        publicPath: partition.prefix,
         entryPoints: {
           app: "app:client",
           ...user_entrypoints(app),
@@ -162,7 +162,7 @@ export default async function build_client(app: BuildApp) {
         const context = await esbuild.context(options);
         await context.watch();
         result = await context.rebuild();
-        if (group.name === default_group.name) {
+        if (partition.name === default_partition.name) {
           await context.serve({
             ...app.livereload,
             servedir: client_dir.path,

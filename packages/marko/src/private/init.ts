@@ -8,8 +8,8 @@ const module: Init<Template> = {
   conditions: ["marko"],
   layouts: true,
   client: true,
-  async render(component, props, { group }) {
-    const $global = { runtimeId: runtime_id(group) };
+  async render(component, props, { partition }) {
+    const $global = { runtimeId: runtime_id(partition) };
     return { body: (await component.render({ ...props, $global })).toString() };
   },
 };

@@ -9,7 +9,7 @@ const csr = env.try("CSR") !== "0";
 
 export default config({
   client: {
-    groups: {
+    partitions: {
       public: "/",
       protected: "/bundle-protected/app/",
     },

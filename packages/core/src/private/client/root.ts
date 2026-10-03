@@ -12,7 +12,7 @@ type RootState = {
   current?: Updater<any>;
   dispose?: () => void | Promise<void>;
   frontend?: string;
-  group?: string;
+  partition?: string;
   mounts: Map<string, Mount>;
   shallow?: ShallowUpdater;
   waiters: Map<string, () => void>;
@@ -43,28 +43,29 @@ const root = {
     state.dispose = dispose;
   },
   same(data: ClientData) {
-    return data.frontend === state.frontend && data.group === state.group;
+    return data.frontend === state.frontend
+      && data.partition === state.partition;
   },
-  group(name?: string) {
-    if (is.defined(name)) state.group = name;
-    return state.group!;
+  partition(name?: string) {
+    if (is.defined(name)) state.partition = name;
+    return state.partition!;
   },
-  register(group: string, mount: Mount) {
-    state.mounts.set(group, mount);
-    state.waiters.get(group)?.();
-    state.waiters.delete(group);
+  register(partition: string, mount: Mount) {
+    state.mounts.set(partition, mount);
+    state.waiters.get(partition)?.();
+    state.waiters.delete(partition);
   },
-  ready(group: string) {
-    if (state.mounts.has(group)) return Promise.resolve();
-    return new Promise<void>(resolve => state.waiters.set(group, resolve));
+  ready(partition: string) {
+    if (state.mounts.has(partition)) return Promise.resolve();
+    return new Promise<void>(resolve => state.waiters.set(partition, resolve));
   },
   async dispose() {
     await state.dispose?.();
     state.dispose = undefined;
   },
   async mount(data: ClientData) {
-    state.group = data.group;
-    const mount = state.mounts.get(data.group)!;
+    state.partition = data.partition;
+    const mount = state.mounts.get(data.partition)!;
     await mount({ ...data, ssr: false });
   },
   update(data: any, after?: () => void) {

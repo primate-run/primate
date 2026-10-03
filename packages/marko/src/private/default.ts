@@ -46,14 +46,14 @@ function compile(
   file: FileRef,
   output: "html" | "dom" | "hydrate",
   root = false,
-  group?: string,
+  partition?: string,
 ) {
   return compileSync(text, root || file.path.startsWith("root:")
     ? root_file
     : file.path, {
     output,
     resolveVirtualDependency,
-    ...group === undefined ? {} : { runtimeId: runtime_id(group) },
+    ...partition === undefined ? {} : { runtimeId: runtime_id(partition) },
   });
 }
 
@@ -113,19 +113,19 @@ export default frontend({
       file: FileRef,
       root: boolean,
       hydrate: boolean,
-      group: string,
+      partition: string,
     ) => {
       if (root && hydrate) {
-        root_dom = compile(text, file, "dom", true, group).code;
+        root_dom = compile(text, file, "dom", true, partition).code;
 
         return {
-          js: `${compile(text, file, "hydrate", true, group).code}
+          js: `${compile(text, file, "hydrate", true, partition).code}
            export { default } from "./root.marko";`,
         };
       }
 
       return {
-        js: compile(text, file, "dom", root, group).code,
+        js: compile(text, file, "dom", root, partition).code,
       };
     },
   },

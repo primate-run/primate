@@ -5,24 +5,32 @@ const global = globalThis;
 const last = -1;
 const scrollTop = () => global.document.scrollingElement!.scrollTop;
 const marker_key = "$$primate_navigation$$";
-type Marker = { group: string; path: string; position: number; view: number };
+type Marker = {
+  partition: string;
+  path: string;
+  position: number;
+  view: number;
+};
 type Movement = {
   direction: "back" | "forward";
-  same_group: boolean;
+  same_partition: boolean;
   same_view: boolean;
 };
 
 let path = "";
 let position = 0;
 let view = 0;
-let group = "";
+let partition = "";
 
 function marker(state: unknown): Marker | undefined {
   if (!is.dict(state)) return;
   const value = state[marker_key];
   if (
-    !is.dict(value) || !is.string(value.group) || !is.number(value.position) ||
-    !is.string(value.path) || !is.number(value.view)
+    !is.dict(value)
+    || !is.string(value.partition)
+    || !is.number(value.position)
+    || !is.string(value.path)
+    || !is.number(value.view)
   ) {
     return;
   }
@@ -30,7 +38,7 @@ function marker(state: unknown): Marker | undefined {
 }
 
 function state_with_marker(state: unknown) {
-  const navigation = { group, path, position, view };
+  const navigation = { partition, path, position, view };
   return is.dict(state)
     ? { ...state, [marker_key]: navigation }
     : { [marker_key]: navigation };
@@ -41,27 +49,27 @@ export default {
     const a = marker(first);
     const b = marker(second);
     return is.defined(a) && is.defined(b)
-      && a.group === b.group
+      && a.partition === b.partition
       && a.path === b.path
       && a.position === b.position
       && a.view === b.view;
   },
   matches(state: unknown, snapshot: {
-    group: string;
+    partition: string;
     path: string;
     position: number;
     view: number;
   }) {
     const value = marker(state);
     return is.defined(value)
-      && value.group === snapshot.group
+      && value.partition === snapshot.partition
       && value.path === snapshot.path
       && value.position === snapshot.position
       && value.view === snapshot.view;
   },
   snapshot() {
     return {
-      group,
+      partition,
       path,
       position,
       stored: this.get(),
@@ -69,23 +77,23 @@ export default {
     };
   },
   restore(snapshot: {
-    group: string;
+    partition: string;
     path: string;
     position: number;
     stored: unknown;
     view: number;
   }) {
-    group = snapshot.group;
+    partition = snapshot.partition;
     path = snapshot.path;
     position = snapshot.position;
     view = snapshot.view;
     this.set(snapshot.stored);
   },
-  group(name: string) {
-    group = name;
+  partition(name: string) {
+    partition = name;
   },
   mark(name: string) {
-    group = name;
+    partition = name;
     const current = marker(global.history.state);
     if (is.defined(current)) {
       path = current.path;
@@ -99,10 +107,12 @@ export default {
   move(state: unknown): Movement | undefined {
     const target = marker(state);
     if (is.undefined(target)
-      || (target.position === position && target.group === group)) return;
+      || (target.position === position && target.partition === partition)) {
+      return;
+    }
     const movement: Movement = {
       direction: target.position < position ? "back" : "forward",
-      same_group: target.group === group,
+      same_partition: target.partition === partition,
       same_view: target.view === view,
     };
     path = target.path;

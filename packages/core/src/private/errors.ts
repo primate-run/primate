@@ -111,27 +111,30 @@ function config_migrations_autoapply_removed() {
   ].join(" ");
   return t`${message}`;
 }
-function config_client_group_default_missing() {
-  return t`client route groups require a default ${"/"} route mapping`;
+function config_client_groups_removed() {
+  return t`${"client.groups"} was renamed to ${"client.partitions"} in 0.42`;
 }
-function config_client_group_unknown(route: string, group: string) {
-  return t`client route ${route} refers to unknown group ${group}`;
+function config_client_partition_default_missing() {
+  return t`client partitions require a default ${"/"} route mapping`;
 }
-function config_client_group_route_invalid(route: string) {
-  return t`invalid client group route prefix ${route}`;
+function config_client_partition_unknown(route: string, partition: string) {
+  return t`client route ${route} refers to unknown partition ${partition}`;
 }
-function config_client_group_route_conflict(first: string, second: string) {
-  return t`client group route prefixes ${first} and ${second} conflict`;
+function config_client_partition_route_invalid(route: string) {
+  return t`invalid client partition route prefix ${route}`;
 }
-function config_client_group_prefix_invalid(group: string, prefix: string) {
-  return t`invalid asset prefix ${prefix} for client group ${group}`;
+function config_client_partition_route_conflict(first: string, second: string) {
+  return t`client partition route prefixes ${first} and ${second} conflict`;
 }
-function config_client_group_prefix_conflict(
+function config_client_partition_prefix_invalid(partition: string, prefix: string) {
+  return t`invalid asset prefix ${prefix} for client partition ${partition}`;
+}
+function config_client_partition_prefix_conflict(
   first: string,
   second: string,
   prefix: string,
 ) {
-  return t`client groups ${first} and ${second} use the same asset prefix ${prefix}`;
+  return t`client partitions ${first} and ${second} use the same asset prefix ${prefix}`;
 }
 
 const CONFIG = error.coded({
@@ -141,12 +144,13 @@ const CONFIG = error.coded({
   config_file_error,
   config_failed_to_parse_tsconfig,
   config_migrations_autoapply_removed,
-  config_client_group_default_missing,
-  config_client_group_unknown,
-  config_client_group_route_invalid,
-  config_client_group_route_conflict,
-  config_client_group_prefix_invalid,
-  config_client_group_prefix_conflict,
+  config_client_groups_removed,
+  config_client_partition_default_missing,
+  config_client_partition_unknown,
+  config_client_partition_route_invalid,
+  config_client_partition_route_conflict,
+  config_client_partition_prefix_invalid,
+  config_client_partition_prefix_conflict,
 });
 
 function frontend_missing(view: string, module?: string) {

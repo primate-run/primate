@@ -1,7 +1,7 @@
 import App from "#App";
 import build from "#build/hook";
 import type { Loader } from "#build/Loader";
-import type { ClientGroup } from "#client/Groups";
+import type { ClientPartition } from "#client/Partitions";
 import E from "#errors";
 import resolve_paths from "#paths";
 import type ServeApp from "#serve/App";
@@ -12,7 +12,7 @@ import is from "@rcompat/is";
 import type { Plugin } from "esbuild";
 
 type PluginType = "server" | "client";
-type ClientPlugin = (group: ClientGroup) => Plugin;
+type ClientPlugin = (partition: ClientPartition) => Plugin;
 type ExtensionQuery = "backend" | "frontend" | "bundler";
 
 type Frontend = Loader<"frontend">;
@@ -119,12 +119,12 @@ export default class BuildApp extends App {
   }
 
   plugins(type: "server"): Plugin[];
-  plugins(type: "client", group: ClientGroup): Plugin[];
-  plugins(type: PluginType, group?: ClientGroup) {
+  plugins(type: "client", partition: ClientPartition): Plugin[];
+  plugins(type: PluginType, partition?: ClientPartition) {
     return this.#plugins
       .filter(plugin => plugin.type === type)
       .map(({ plugin }) => is.function(plugin)
-        ? (plugin as UnknownFunction)(group!)
+        ? (plugin as UnknownFunction)(partition!)
         : plugin);
   }
 

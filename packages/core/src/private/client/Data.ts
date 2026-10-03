@@ -11,7 +11,7 @@ export type ClientAsset = {
 type ClientData<T extends Dict = Dict> = {
   assets: ClientAsset[];
   frontend: string;
-  group: string;
+  partition: string;
   view: string;
   request: RequestView;
   csr: boolean;
