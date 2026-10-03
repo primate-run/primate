@@ -7,7 +7,6 @@ export default route({
     return response.view(Redirect);
   },
   post() {
-    return response.redirect("/redirected");
+    return response.redirect("/redirected#redirect-target");
   },
 });
-

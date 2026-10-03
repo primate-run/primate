@@ -16,7 +16,12 @@ const app = {
 const url = "https://primate.run/";
 
 test.case("guess URL", async assert => {
-  const response = await (respond(new URL(url)) as any)(app)!;
+  const request = { headers: { try: () => undefined } };
+  const response = await (respond(new URL(url)) as any)(
+    app,
+    undefined,
+    request,
+  )!;
   // assert(await response.text()).null();
   assert(response.status).equals(http.Status.FOUND);
   assert(response.headers.get("location")).equals(url);

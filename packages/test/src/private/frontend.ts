@@ -498,9 +498,20 @@ function frontend(dirname: string) {
   test.case("redirect navigates to new page", async assert => {
     await using tab = await browser.open();
     await tab.goto("/redirect");
+    const document = tab.window.document;
+    let scrolled = "";
+    tab.window.HTMLElement.prototype.scrollIntoView = function () {
+      scrolled = this.id;
+    };
     await tab.click("button");
     csr && await tab.waitfor(() => tab.get("h1").text() === "Redirected");
+    csr && await tab.waitfor(() => scrolled === "redirect-target");
     assert(tab.get("h1").text()).equals("Redirected");
+    assert(tab.window.location.hash).equals("#redirect-target");
+    if (csr) {
+      assert(scrolled).equals("redirect-target");
+      assert(tab.window.document === document).true();
+    }
   });
 
   test.case("back after redirected submit restores previous page", async assert => {
@@ -512,6 +523,7 @@ function frontend(dirname: string) {
     csr && await tab.waitfor(() => tab.pathname() === "/redirect");
     csr && await tab.waitfor(() => tab.get("form").exists());
     assert(tab.pathname()).equals("/redirect");
+    assert(tab.window.location.hash).equals("");
     assert(tab.get("form").exists()).true();
     assert(tab.get("h1").exists()).false();
   });
@@ -532,6 +544,7 @@ function frontend(dirname: string) {
       tab.pathname() === "/redirected" && tab.get("h1").text() === "Redirected",
     );
     assert(tab.pathname()).equals("/redirected");
+    assert(tab.window.location.hash).equals("#redirect-target");
     assert(tab.get("h1").text()).equals("Redirected");
   });
 
@@ -746,6 +759,30 @@ function frontend(dirname: string) {
     await tab.click("#navigation-redirect");
     await tab.waitfor(() => tab.pathname() === "/redirected");
     assert(tab.get("h1").text()).equals("Redirected");
+  });
+
+  test.case("client link preserves a route redirect fragment", async assert => {
+    if (!csr) return;
+
+    await using tab = await browser.open();
+    await tab.goto("/pathname");
+    const { document } = tab.window;
+    const link = document.createElement("a");
+    link.id = "navigation-fragment-redirect";
+    link.href = "/navigation-redirect";
+    document.body.append(link);
+    let scrolled = "";
+    tab.window.HTMLElement.prototype.scrollIntoView = function () {
+      scrolled = this.id;
+    };
+
+    await tab.click("#navigation-fragment-redirect");
+    await tab.waitfor(() =>
+      tab.pathname() === "/redirected" && scrolled === "redirect-target",
+    );
+    assert(tab.window.document === document).true();
+    assert(tab.window.location.hash).equals("#redirect-target");
+    assert(scrolled).equals("redirect-target");
   });
 
   test.case("client link loads non-OK HTML response", async assert => {

@@ -3,6 +3,6 @@ import route from "primate/route";
 
 export default route({
   get() {
-    return response.redirect("/redirected");
+    return response.redirect("/redirected#redirect-target");
   },
 });

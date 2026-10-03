@@ -5,43 +5,55 @@ const sameorigin = (url: URL) => url.origin === globalThis.location.origin;
 
 const get_location = (response: Response, base: string) => {
   if (response.type === "opaqueredirect") return null;
-  const location = response.headers.get("Location");
+  const location = response.headers.get("Primate-Redirect")
+    ?? response.headers.get("Location");
   return location !== null ? new URL(location, base) : null;
+};
+
+const redirect_status = (response: Response) => {
+  const protocol = response.headers.get("Primate-Redirect-Status");
+  return protocol === null ? response.status : Number(protocol);
 };
 
 async function refetch(
   input: string | URL,
   init: RequestInit = {},
   max_hops = 5,
-): Promise<{ requested: URL; response: Response }> {
+): Promise<{ redirected: boolean; requested: URL; response: Response }> {
   let url = new URL(input.toString(), globalThis.location.href);
 
-  const method = (init.method ?? "GET").toUpperCase();
+  let method = (init.method ?? "GET").toUpperCase();
+  let body = init.body;
   let hops = 0;
-
-  if (method !== "GET") {
-    const response = await fetch(url.pathname + url.search, {
-      ...init, redirect: "follow",
-    });
-    return { requested: new URL(response.url), response };
-  }
+  let redirected = false;
 
   while (hops < max_hops) {
     const response = await fetch(url.pathname + url.search, {
-      ...init, redirect: "manual",
+      ...init, body, method, redirect: "manual",
     });
 
-    if (response.type === "opaqueredirect") return { requested: url, response };
+    if (response.type === "opaqueredirect") {
+      return { redirected: true, requested: url, response };
+    }
 
     const location = get_location(response, url.toString());
-    if (location !== null && response.status >= 300 && response.status < 400) {
-      if (!sameorigin(location)) return { requested: url, response };
+    const status = redirect_status(response);
+    if (location !== null && status >= 300 && status < 400) {
+      if (!sameorigin(location)) {
+        return { redirected: true, requested: location, response };
+      }
+      if (status === 303 || ((status === 301 || status === 302)
+        && method === "POST")) {
+        method = "GET";
+        body = undefined;
+      }
       url = location;
       hops++;
+      redirected = true;
       continue;
     }
 
-    return { requested: url, response };
+    return { redirected, requested: url, response };
   }
   throw new Error("Too many redirects");
 }

@@ -1,1 +1,1 @@
-<h1>Redirected</h1>
+<h1 id="redirect-target">Redirected</h1>

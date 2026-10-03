@@ -1,3 +1,3 @@
 export default function Redirected() {
-  return <h1>Redirected</h1>;
+  return <h1 id="redirect-target">Redirected</h1>;
 }

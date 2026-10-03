@@ -8,6 +8,7 @@ import is from "@rcompat/is";
 
 const headers = {
   Accept: http.MIME.APPLICATION_JSON,
+  "Primate-Navigation": "true",
 };
 
 const get_by_id_or_name = (name: string): HTMLElement | undefined =>
@@ -21,7 +22,7 @@ const decode_fragment = (fragment: string) => {
   }
 };
 
-const scroll_hash = (hash: string) => {
+const scroll_hash = (hash: string, retry = true) => {
   if (hash === "") {
     globalThis.scrollTo(0, 0);
     return;
@@ -34,6 +35,21 @@ const scroll_hash = (hash: string) => {
     target.scrollIntoView();
   } else if (fragment.toLowerCase() === "top") {
     globalThis.scrollTo(0, 0);
+  } else if (retry) {
+    const observer = new MutationObserver(() => {
+      if (globalThis.location.hash !== hash) {
+        observer.disconnect();
+        globalThis.clearTimeout(timeout);
+        return;
+      }
+      if (!is.defined(get_by_id_or_name(fragment))
+        && !is.defined(get_by_id_or_name(decode_fragment(fragment)))) return;
+      observer.disconnect();
+      globalThis.clearTimeout(timeout);
+      scroll_hash(hash, false);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    const timeout = globalThis.setTimeout(() => observer.disconnect(), 1000);
   }
 };
 
@@ -74,7 +90,7 @@ async function update(data: Data, valid: () => boolean = () => true) {
 async function goto(
   target: Location,
   state = false,
-  after?: () => void,
+  after?: (destination: URL) => void,
   operation = supersede(),
   preserve_location = false,
 ): Promise<NavigationResult> {
@@ -82,7 +98,10 @@ async function goto(
     const { scrollTop } = globalThis.document.scrollingElement!;
     const { location } = globalThis;
     const path = target.pathname + target.search;
-    const { requested, response } = await transport.refetch(path, { headers });
+    const { requested, response } = await transport.refetch(
+      path + target.hash,
+      { headers },
+    );
     if (operation !== current) return "superseded";
     if (preserve_location
       && requested.pathname + requested.search !== path) return "failed";
@@ -94,16 +113,19 @@ async function goto(
       if (!await update(data, () => operation === current)) return "superseded";
       if (state) {
         storage.new({ hash: location.hash, pathname: location.pathname, scrollTop });
-        storage.push({}, `${path}${target.hash}`);
+        storage.push({}, requested.pathname + requested.search + requested.hash);
       }
-      after?.();
+      after?.(requested);
       return "completed";
     }
     // Let the browser render redirects and non-JSON error pages.
     if (preserve_location) return "failed";
     const dest = response.type !== "opaqueredirect"
-      ? requested.toString() + target.hash
-      : new URL(target.pathname + target.hash, location.href).toString();
+      ? requested.toString()
+      : new URL(
+        target.pathname + target.search + target.hash,
+        location.href,
+      ).toString();
     location.assign(dest);
     return "unloading";
   } catch (error) {
@@ -136,6 +158,7 @@ async function go(
   const { location } = globalThis;
   const url = new URL(href, location.href);
   const { hash, pathname, search } = url;
+  let destination_hash = hash;
 
   if (url.origin !== location.origin) {
     if (event === undefined) location.assign(url.toString());
@@ -162,18 +185,23 @@ async function go(
   }
 
   if (location.pathname !== pathname || location.search !== search) {
-    const completed = await goto(url, true, () => {
-      scroll_hash(hash);
+    const completed = await goto(url, true, destination => {
+      destination_hash = destination.hash;
+      scroll_hash(destination.hash);
       globalThis.dispatchEvent(new Event("updated"));
     }, operation);
     if (completed !== "completed") return;
   }
 
-  if (location.hash !== hash) {
+  if (location.hash !== destination_hash) {
     const { scrollTop } = globalThis.document.scrollingElement!;
     storage.new({ hash: location.hash, pathname: location.pathname, scrollTop, stop: true });
-    storage.push(null, `${location.pathname}${location.search}${hash}`, false);
-    scroll_hash(hash);
+    storage.push(
+      null,
+      `${location.pathname}${location.search}${destination_hash}`,
+      false,
+    );
+    scroll_hash(destination_hash);
   }
 }
 

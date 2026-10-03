@@ -124,6 +124,12 @@ Navigating to a different query string on the current route performs an SPA
 navigation. Navigating to a hash on the current route updates history and
 scrolls to the matching element.
 
+Same-origin route redirects preserve the complete destination, including its
+query string and fragment. Primate updates history with that destination and
+scrolls after the redirected view mounts. This applies to enhanced links and
+forms, including redirect chains. Cross-origin or opaque redirects are left to
+the browser.
+
 ## Shallow navigation
 
 Use `shallow` to update the query string without fetching, remounting the

@@ -99,11 +99,20 @@ function toNormalized(relative: string, base?: string | URL): string {
 */
 export default (location: string, status?: Redirection): ResponseFunction<never> =>
   // no body
-  app => app.respond(null, {
-    headers: {
-      "Content-Length": String(0),
-      Location: location,
-      "Cache-Control": "no-cache",
-    },
-    status: status ?? http.Status.FOUND,
-  });
+  (app, _transfer, request) => {
+    const redirect_status = status ?? http.Status.FOUND;
+    const client = request.headers.try("Primate-Navigation") === "true";
+    return app.respond(null, {
+      headers: {
+        "Content-Length": String(0),
+        ...client
+          ? {
+            "Primate-Redirect": location,
+            "Primate-Redirect-Status": String(redirect_status),
+          }
+          : { Location: location },
+        "Cache-Control": "no-cache",
+      },
+      status: client ? http.Status.NO_CONTENT : redirect_status,
+    });
+  };

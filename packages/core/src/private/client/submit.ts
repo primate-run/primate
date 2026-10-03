@@ -5,6 +5,7 @@ import http from "@rcompat/http";
 
 const headers = {
   Accept: http.MIME.APPLICATION_JSON,
+  "Primate-Navigation": "true",
 };
 
 async function submit(
@@ -12,12 +13,19 @@ async function submit(
   body: BodyInit | undefined,
   method: string,
 ): Promise<Response> {
-  const { requested, response } = await transport.refetch(target, {
-    body, headers, method,
-  });
+  const { redirected, requested, response } = await transport.refetch(
+    target,
+    { body, headers, method },
+  );
 
-  if (response.redirected) {
-    if (!response.ok || !transport.is_page(response)) return response;
+  if (redirected) {
+    if (!response.ok || !transport.is_page(response)) {
+      if (requested.origin !== globalThis.location.origin
+        || response.type === "opaqueredirect") {
+        globalThis.location.assign(requested.toString());
+      }
+      return response;
+    }
     const { location, document } = globalThis;
     const scrollTop = document.scrollingElement?.scrollTop ?? 0;
 
@@ -29,8 +37,8 @@ async function submit(
       scrollTop,
     });
 
-    const url = new URL(response.url);
-    storage.push({}, url.pathname + url.search);
+    storage.push({}, requested.pathname + requested.search + requested.hash);
+    navigate.scroll_hash(requested.hash);
     return response;
   }
 
