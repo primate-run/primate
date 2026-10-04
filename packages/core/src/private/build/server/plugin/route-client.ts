@@ -35,7 +35,6 @@ export default function plugin_server_route_client(app: BuildApp): Plugin {
       build.onLoad({ filter: /.*/, namespace: "primate-server-route-client" }, async args => {
         const contents = `
           import mod from "app:route/${args.path}";
-          import is from "@rcompat/is";
 
           function fake_body(contentType, body) {
             switch (contentType) {
@@ -72,8 +71,8 @@ export default function plugin_server_route_client(app: BuildApp): Plugin {
                   text: () => body,
                   form: () => body.form,
                   multipart: () => ({
-                    form: Object.fromEntries([...body.entries()].filter(([, v]) => !is.file(v))),
-                    files: Object.fromEntries([...body.entries()].filter(([, v]) => is.file(v))),
+                    form: Object.fromEntries([...body.entries()].filter(([, v]) => !(v instanceof File))),
+                    files: Object.fromEntries([...body.entries()].filter(([, v]) => v instanceof File)),
                   }),
                   blob: () => new Blob([]),
                 };
@@ -99,29 +98,29 @@ export default function plugin_server_route_client(app: BuildApp): Plugin {
           }
 
           function fake_request(contentType, body) {
-            return is.undefined(contentType)
+            return contentType === undefined
               ? {}
               : { body: fake_body(contentType, body) };
           }
 
           function to_response(result) {
-            if (is.response(result)) {
+            if (result instanceof Response) {
               return result;
             }
 
-            if (is.blob(result)) {
+            if (result instanceof Blob) {
               return new Response(result, {
                 headers: { "Content-Type": result.type || "application/octet-stream" },
               });
             }
 
-            if (is.string(result)) {
+            if (typeof result === "string") {
               return new Response(result, {
                 headers: { "Content-Type": "text/plain" },
               });
             }
 
-            if (is.nullish(result)) {
+            if (result === null || result === undefined) {
               return new Response(null, { status: 204 });
             }
 

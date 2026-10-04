@@ -7,6 +7,7 @@ function is_bare(path: string) {
 }
 
 function is_npm_package(path: string, resolve_dir: string) {
+  if (path.startsWith("@/")) return false;
   if (!path.startsWith("@")) return false;
   const parts = path.split("/");
   if (parts.length < 2) return false;

@@ -2,7 +2,7 @@ export default (depth: number) => {
   const n = depth;
   const body = Array.from({ length: n }, (_, i) => i - 1)
     .reduceRight((child, _, i) => `
-      {#if is.defined(p.views[${i + 1}])}
+      {#if p.views[${i + 1}] !== undefined}
         <svelte:component this={p.views[${i}]} {...p.props[${i}]}>
           ${child}
         </svelte:component>
@@ -20,7 +20,6 @@ export default (depth: number) => {
       import { afterUpdate, setContext } from "svelte";
       import context_name from "@primate/svelte/context-name";
       import { request } from "@primate/svelte/app";
-      import is from "@rcompat/is";
 
       export let p;
 

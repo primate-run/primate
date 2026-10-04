@@ -21,11 +21,13 @@
     "build": "nub run clean && tsc && cp src/types/{app,index}.d.ts lib",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "nub run build"
+    "prepublishOnly": "nub run build",
+    "test": "npx proby"
   },
   "devDependencies": {
     "@rcompat/type": "^0.18.0",
-    "@types/babel__core": "^7.20.5"
+    "@types/babel__core": "^7.20.5",
+    "esbuild": "^0.28.2"
   },
   "dependencies": {
     "@babel/core": "^7.29.7",
