@@ -13,7 +13,7 @@ import type RouteHandler from "#route/Handler";
 import type ServeApp from "#serve/App";
 import { CodeError } from "@rcompat/error";
 import http from "@rcompat/http";
-import type { Dict, MaybePromise } from "@rcompat/type";
+import type { Dict, MaybePromise, UnknownFunction } from "@rcompat/type";
 import ParseError from "pema/ParseError";
 import is from "@rcompat/is";
 
@@ -70,7 +70,7 @@ async function run(hooks: InternalHook[], request: RequestFacade): Promise<Route
   return first(request, r => run(rest, r));
 }
 
-export default async function(app: ServeApp, partial_request: RequestFacade) {
+export default async function (app: ServeApp, partial_request: RequestFacade) {
   let errorRoute: { handler: RouteHandler; path: string } | undefined;
   let phase: RequestErrorPhase = "match";
   let route_path: string | undefined;
@@ -121,7 +121,7 @@ export default async function(app: ServeApp, partial_request: RequestFacade) {
         throw new LayoutFailure(cause);
       }
       return is.function(response)
-        ? response(render_app, { ...transfer, route: path }, layout_request)
+        ? (response as UnknownFunction)(render_app, { ...transfer, route: path }, layout_request)
         : response;
     });
 

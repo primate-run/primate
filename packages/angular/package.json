@@ -18,10 +18,10 @@
   ],
   "types": "lib/index.d.ts",
   "scripts": {
-    "build": "pnpm run clean && tsc && cp src/types/{app,index}.d.ts lib",
+    "build": "nub run clean && tsc && cp src/types/{app,index}.d.ts lib",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "pnpm run build"
+    "prepublishOnly": "nub run build"
   },
   "dependencies": {
     "@angular/common": "^22.2.1",

@@ -4,7 +4,7 @@
   "scripts": {
     "start": "primate",
     "build": "primate build",
-    "prebuild": "pnpm --dir ../.. -r --filter-prod @app/website^... build",
+    "prebuild": "nub run --cwd ../.. -r --filter @app/website^... build",
     "serve": "primate serve",
     "test": "npm run test:ssr && npm run test:csr && npm run test:hydrate",
     "test:csr": "SSR=0 CSR=1 proby test/test.spec.ts",

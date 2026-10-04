@@ -17,11 +17,11 @@
     "!/**/*.spec.*"
   ],
   "scripts": {
-    "build": "pnpm run clean && tsc",
+    "build": "nub run clean && tsc",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "pnpm run build",
-    "test": "pnpm run build && npx proby"
+    "prepublishOnly": "nub run build",
+    "test": "nub run build && npx proby"
   },
   "dependencies": {
     "@primate/core": "workspace:^",

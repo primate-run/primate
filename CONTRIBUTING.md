@@ -13,17 +13,17 @@ All packages under the `@primate` namespace are officially supported.
 ## Setup
 
 * Join our Discord server at https://primate.run/chat to coordinate development
-* Install `pnpm` for the Primate monorepo
+* Install `nub` for the Primate monorepo
 
 ## Development cycle
 
-Run `pnpm run build` in the root directory to build the packages. To test the
-packages and the example apps under `apps` run `pnpm run test`.
+Run `nub run build` in the root directory to build the packages. To test the
+packages and the example apps under `apps` run `nub run test`.
 
 You can also run the same command for individual packages in their respective
 directories.
 
-To test apps individually run `npm run test` in their respective directories.
+To test apps individually run `nub run test` in their respective directories.
 
 ## Coding style
 

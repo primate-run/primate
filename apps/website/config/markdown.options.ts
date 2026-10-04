@@ -6,6 +6,7 @@ import is from "@rcompat/is";
 const sorting = [
   "npm",
   "pnpm",
+  "nub",
   "Yarn",
   "Node",
   "Deno",

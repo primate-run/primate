@@ -3,7 +3,7 @@
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "pnpm --dir ../.. -r --filter-prod @app/go^... build",
+    "prebuild": "nub run --cwd ../.. -r --filter @app/go^... build",
     "build": "primate build",
     "serve": "primate serve",
     "pretest": "go mod download github.com/primate-run/go",

@@ -55,7 +55,7 @@ async function check_version(app: BuildApp) {
     const version_match = version.match(/^v?(\d+)\.(\d+)\.(\d+)/);
     if (is.nullish(version_match)) throw E.invalid_version_format(version);
 
-    const [, major, minor] = version_match.map(Number);
+    const [, major, minor] = (version_match as RegExpMatchArray).map(Number);
 
     if (major !== MAJOR || minor !== MINOR) {
       throw E.version_not_in_range(version, server.TAG);

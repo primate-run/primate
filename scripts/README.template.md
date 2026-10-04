@@ -12,6 +12,9 @@ pnpm install
 # yarn
 yarn install
 
+# nub
+nub install
+
 # Deno
 deno install
 

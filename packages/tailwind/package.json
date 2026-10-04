@@ -17,10 +17,10 @@
     "!/**/*.spec.*"
   ],
   "scripts": {
-    "build": "pnpm run clean && tsc",
+    "build": "nub run clean && tsc",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "pnpm run build",
+    "prepublishOnly": "nub run build",
     "test": "npx proby"
   },
   "dependencies": {

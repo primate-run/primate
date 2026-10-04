@@ -5,7 +5,7 @@
   "scripts": {
     "start": "primate",
     "build": "primate build",
-    "prebuild": "pnpm --dir ../.. -r --filter-prod @app/eta^... build",
+    "prebuild": "nub run --cwd ../.. -r --filter @app/eta^... build",
     "serve": "primate serve",
     "test": "proby",
     "test:deno": "deno run -A npm:proby",

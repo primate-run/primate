@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "pnpm --dir ../.. -r --filter-prod @app/tailwind^... build",
+    "prebuild": "nub run --cwd ../.. -r --filter @app/tailwind^... build",
     "build": "primate build",
     "serve": "primate serve",
     "test:deno": "deno run -A npm:primate test",

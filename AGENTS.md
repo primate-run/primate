@@ -19,14 +19,18 @@
 
 ## Package manager and commands
 
-- This is a pnpm workspace.
+- This is a `pnpm` workspace.
+- Use `nub` as the drop-in replacement for `pnpm`.
+- Keep `pnpm-workspace.yml` in order to preserve compatibility with `pnpm`.
 - Common root commands:
-  - `pnpm -r build`
-  - `pnpm -r test`
-  - `pnpm --filter @primate/core test`
-  - `pnpm --filter @primate/core build`
+  - `nub --no-color run build:packages`
+  - `nub --no-color run test:packages`
+  - `nub --no-color run --filter @primate/core build`
+  - `nub --no-color run --filter @primate/core test`
+  - `nub --no-color run build:apps`
+  - `nub --no-color run test:apps`
 - Prefer focused package tests/builds for the files you changed, then mention exact verification commands in the task submission.
-- Use `pnpm install --lockfile-only` when a package manifest change may require lockfile updates.
+- Use `nub --no-color install --lockfile-only` when a package manifest change may require lockfile updates.
 
 ## Code conventions
 
@@ -68,7 +72,7 @@
   not implicit approval for a new dependency.
 - When adding an allowed Core dependency or a new import from one, run the
   focused Core build, tests, and lint. Refresh dependency metadata with
-  `pnpm install --lockfile-only` for manifest changes. Also exercise affected
+  `nub --no-color install --lockfile-only` for manifest changes. Also exercise affected
   server paths on Node, Bun, and Deno, and verify a browser/client build when
   the import can reach browser code. For build-system changes, verify a
   production application build and inspect it for unintended external runtime

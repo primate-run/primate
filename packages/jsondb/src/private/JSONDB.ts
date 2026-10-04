@@ -79,11 +79,11 @@ function match(record: Dict, where: Dict) {
 
           case "$ne": {
             if (is.date(value) && is.date(op_val)) {
-              if (value.getTime() === op_val.getTime()) return false;
+              if ((value as Date).getTime() === op_val.getTime()) return false;
               break;
             }
             if (is.url(value) && is.url(op_val)) {
-              if (value.href === op_val.href) return false;
+              if ((value as URL).href === op_val.href) return false;
               break;
             }
             if (value === op_val) return false;

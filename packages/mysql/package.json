@@ -17,15 +17,15 @@
     "!/**/*.spec.*"
   ],
   "scripts": {
-    "build": "pnpm run clean && tsc",
+    "build": "nub run clean && tsc",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "pnpm run build",
+    "prepublishOnly": "nub run build",
     "mysql": "scripts/mysql.sh",
     "mariadb": "scripts/mariadb.sh",
-    "test:mysql": "pnpm run mysql && npx proby",
-    "test:mariadb": "pnpm run mariadb && npx proby",
-    "test": "pnpm run test:mysql"
+    "test:mysql": "nub run mysql && npx proby",
+    "test:mariadb": "nub run mariadb && npx proby",
+    "test": "nub run test:mysql"
   },
   "devDependencies": {
     "@rcompat/type": "^0.18.0"

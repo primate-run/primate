@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "pnpm --dir ../.. -r --filter-prod @app/ts^... build",
+    "prebuild": "nub run --cwd ../.. -r --filter @app/ts^... build",
     "build": "primate build",
     "serve": "primate serve",
     "test": "proby",

@@ -19,7 +19,7 @@ async function run(command: string, options?: RunOptions) {
 }
 
 const get_npm_version = async (name: string) =>
-  (await run(`pnpm view ${name} version`)).split("\n")[0];
+  (await run(`nub view ${name} version`)).split("\n")[0];
 const has_changes = async (cwd: string) => {
   const status = await run("git status --porcelain", { cwd });
   console.log("status", status);

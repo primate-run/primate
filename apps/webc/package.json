@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "pnpm --dir ../.. -r --filter-prod @app/webc^... build",
+    "prebuild": "nub run --cwd ../.. -r --filter @app/webc^... build",
     "build": "primate build",
     "serve": "primate serve"
   },

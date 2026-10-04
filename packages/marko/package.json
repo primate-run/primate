@@ -18,11 +18,11 @@
     "!/**/*.spec.*"
   ],
   "scripts": {
-    "build": "pnpm run clean && tsc && node scripts/compile-tags.js",
+    "build": "nub run clean && tsc && node scripts/compile-tags.js",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "pnpm run build",
-    "test": "pnpm run build && node scripts/test-tags.js && npx proby"
+    "prepublishOnly": "nub run build",
+    "test": "nub run build && node scripts/test-tags.js && npx proby"
   },
   "dependencies": {
     "@marko/compiler": "^5.42.10",
