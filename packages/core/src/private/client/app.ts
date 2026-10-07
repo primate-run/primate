@@ -8,6 +8,7 @@ import * as frontends from "app:frontends";
 import partition from "app:partition";
 import type Data from "#client/Data";
 import assets from "#client/assets";
+import { set as set_modules } from "#client/modules";
 import root from "#client/root";
 import is from "@rcompat/is";
 
@@ -21,6 +22,7 @@ class ClientApp {
     if (is.defined(hydration)) {
       const data = JSON.parse(hydration) as Data;
       if (data.partition === partition) {
+        set_modules(data.modules);
         await assets.initial(data);
         root.partition(partition);
         root.group(data.group);

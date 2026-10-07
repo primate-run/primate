@@ -7,6 +7,7 @@ import type ServerData from "#client/ServerData";
 import type ServerView from "#client/ServerView";
 import type View from "#client/View";
 import type ViewOptions from "#client/ViewOptions";
+import type ContextData from "#i18n/ContextData";
 import E from "#errors";
 import html_safe_json from "#html-safe-json";
 import inline from "#inline";
@@ -201,6 +202,7 @@ export default function frontend_module<
           .concat(load(view, props, app));
 
         const $request = request.toJSON();
+        const i18n = request.try<ContextData>("i18n");
         const $props = init.layouts
           ? {
             views: await fn.async.map(views, ({ name }) => normalize(name)),
@@ -217,6 +219,11 @@ export default function frontend_module<
           ),
           frontend: init.name,
           ...is.undefined(group) ? {} : { group },
+          modules: {
+            ...is.undefined(i18n) ? {} : {
+              i18n: { locale: i18n.locale },
+            },
+          },
           partition,
           view: init.layouts ? "root" : await normalize(view),
           csr,

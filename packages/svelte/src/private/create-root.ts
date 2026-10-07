@@ -26,7 +26,7 @@ export default (depth: number) => {
       setContext(context_name, p.context);
 
       function sync(next) {
-        const { context, path, ...public_request } = next.request;
+        const { path, ...public_request } = next.request;
         request.set(public_request);
       }
 

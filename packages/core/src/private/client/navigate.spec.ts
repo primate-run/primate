@@ -19,11 +19,9 @@ const data = {
   csr: true,
   frontend: "test",
   mode: "production",
+  modules: {},
   partition: "next",
   request: {
-    context: {},
-    cookies: {},
-    headers: {},
     path: {},
     query: {},
     url: new URL("https://primate.run/next"),

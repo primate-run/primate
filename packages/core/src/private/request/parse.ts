@@ -100,9 +100,6 @@ function parse(request: Request): RequestFacade {
 
     toJSON() {
       return {
-        context: this[sContext].toJSON(),
-        cookies: this.cookies.toJSON(),
-        headers: this.headers.toJSON(),
         path: this.path.toJSON(),
         query: this.query.toJSON(),
         url: this.url,

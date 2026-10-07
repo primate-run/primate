@@ -170,6 +170,11 @@ locale, feature flags, request IDs). For client input, use `body`, `path`,
 
 Context is most commonly set in [hooks](/docs/routing#hooks).
 
+Request context is server-only. It is not included in hydration or client
+navigation data, so hooks and route handlers can use it for sensitive or
+non-serializable request-scoped values. Incoming request headers and cookies
+are likewise server-only.
+
 ### API
 
 |Method|Description|

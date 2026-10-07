@@ -1,14 +1,11 @@
-import {
-  get as get_request,
-  subscribe as subscribe_request,
-} from "#request/store";
 import type {
   BridgedTranslator,
   HeadlessTranslator,
   LocaleOf,
-  RestoreRequest,
+  RestoreState,
   SetLocaleOf,
 } from "@primate/core/i18n";
+import { getModules, subscribeModules } from "@primate/core/client";
 import { useSyncExternalStore } from "react";
 
 type Unsubscribe = () => void;
@@ -37,10 +34,10 @@ function i18n<const T extends HeadlessTranslator>(
     useSyncExternalStore(subscribe, snapshot, snapshot);
   };
 
-  const restore = (request?: RestoreRequest) => {
+  const restore = (state?: RestoreState) => {
     const before = source.locale.get();
 
-    source.restore(request);
+    source.restore(state);
 
     if (source.locale.get() !== before) notify();
   };
@@ -70,10 +67,10 @@ function i18n<const T extends HeadlessTranslator>(
   value.locale = { get, set };
   value.restore = restore;
 
-  restore(get_request() as RestoreRequest | undefined);
+  restore(getModules().i18n);
 
-  subscribe_request(() => {
-    restore(get_request() as RestoreRequest | undefined);
+  subscribeModules(modules => {
+    restore(modules.i18n);
   });
 
   return value;

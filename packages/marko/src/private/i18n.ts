@@ -1,12 +1,12 @@
 import type I18NModule from "#I18NModule";
-import request from "#request/store";
 import type {
   BridgedTranslator,
   HeadlessTranslator,
   LocaleOf,
-  RestoreRequest,
+  RestoreState,
   SetLocaleOf,
 } from "@primate/core/i18n";
+import { getModules, subscribeModules } from "@primate/core/client";
 import is from "@rcompat/is";
 
 export default function i18n<const T extends HeadlessTranslator>(
@@ -23,7 +23,7 @@ export default function i18n<const T extends HeadlessTranslator>(
     invalidate();
   };
 
-  const restore = (next?: RestoreRequest) => {
+  const restore = (next?: RestoreState) => {
     const before = source.locale.get();
     source.restore(next);
 
@@ -47,11 +47,9 @@ export default function i18n<const T extends HeadlessTranslator>(
   value.restore = restore;
   value.invalidate = (fn: () => void) => { invalidate = fn; };
 
-  source.restore();
+  source.restore(getModules().i18n);
 
-  request.subscribe(next => {
-    restore(next as RestoreRequest | undefined);
-  });
+  subscribeModules(modules => { restore(modules.i18n); });
 
   ((globalThis as any).__primate_i18n__ ??= []).push(value);
 

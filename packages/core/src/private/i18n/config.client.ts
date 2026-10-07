@@ -3,7 +3,6 @@ import type { Args, Result, TFn } from "#i18n/API";
 import type Catalog from "#i18n/Catalog";
 import type Catalogs from "#i18n/Catalogs";
 import type Config from "#i18n/Config";
-import COOKIE_NAME from "#i18n/constant/COOKIE_NAME";
 import DEFAULT_PERSIST_MODE from "#i18n/constant/DEFAULT_PERSIST_MODE";
 import PERSIST_HEADER from "#i18n/constant/PERSIST_HEADER";
 import PERSIST_METHOD from "#i18n/constant/PERSIST_METHOD";
@@ -15,8 +14,8 @@ import validate from "#i18n/validate";
 import is from "@rcompat/is";
 import type { Dict } from "@rcompat/type";
 
-type RestoreRequest = {
-  cookies?: Record<string, string | undefined>;
+type RestoreState = {
+  locale?: string;
 };
 
 export default function i18n<const C extends Catalogs>(config: Config<C>) {
@@ -41,8 +40,8 @@ export default function i18n<const C extends Catalogs>(config: Config<C>) {
     return active_locale;
   }
 
-  function restore_cookie(request?: RestoreRequest) {
-    const saved = request?.cookies?.[COOKIE_NAME] as Locale | undefined;
+  function restore_state(state?: RestoreState) {
+    const saved = state?.locale as Locale | undefined;
     if (is.defined(saved) && saved in catalogs) active_locale = saved;
   };
 
@@ -56,10 +55,10 @@ export default function i18n<const C extends Catalogs>(config: Config<C>) {
     }
   };
 
-  function restore(request?: RestoreRequest) {
+  function restore(state?: RestoreState) {
     if (persist === false) return;
     if (persist === "cookie") {
-      restore_cookie(request);
+      restore_state(state);
       return;
     }
     restore_storage(persist);

@@ -7,8 +7,8 @@ import type {
   PathValue,
 } from "#i18n/types";
 
-type RestoreRequest = {
-  cookies?: Record<string, string | undefined>;
+type RestoreState = {
+  locale?: string;
 };
 
 export type Schema<C extends Catalogs> = C[keyof C] extends Catalog
@@ -50,6 +50,6 @@ export default interface API<C extends Catalogs> {
     get(): keyof C & string;
     set(locale: keyof C & string): void;
   };
-  restore(request?: RestoreRequest): void;
+  restore(state?: RestoreState): void;
   with(locale: keyof C & string): TFn<C>;
 }

@@ -5,8 +5,8 @@ export type { default as API } from "#i18n/API";
 export type { default as Catalogs } from "#i18n/Catalogs";
 export type { default as ContextData } from "#i18n/ContextData";
 
-export type RestoreRequest = {
-  cookies?: Dict<string | undefined>;
+export type RestoreState = {
+  locale?: string;
 };
 
 export type HeadlessTranslator = {
@@ -21,7 +21,7 @@ export type HeadlessTranslator = {
     set(locale: any): void;
   };
 
-  restore(request?: RestoreRequest): void;
+  restore(state?: RestoreState): void;
 };
 
 export type LocaleOf<T extends HeadlessTranslator> =
@@ -36,7 +36,7 @@ export type BridgedTranslator<T extends HeadlessTranslator> = T & {
     set(locale: SetLocaleOf<T>): void;
   };
 
-  restore(request?: RestoreRequest): void;
+  restore(state?: RestoreState): void;
 };
 
 const i18n = {

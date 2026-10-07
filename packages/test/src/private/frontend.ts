@@ -136,6 +136,43 @@ function frontend(dirname: string) {
     }
   });
 
+  test.case("client payloads exclude request credentials", async assert => {
+    if (!csr) return;
+    await using tab = await browser.open();
+    const session = "00000000-0000-4000-8000-000000000001";
+    const secrets = [
+      session,
+      "authorization-secret",
+      "cookie-secret",
+      "proxy-secret",
+    ];
+    const headers = {
+      Authorization: "Bearer authorization-secret",
+      Cookie: `session_id=${session}; private=cookie-secret`,
+      "X-Proxy-Token": "proxy-secret",
+    };
+
+    const html = await tab.text("/", { headers });
+    for (const secret of secrets) assert(html.includes(secret)).false();
+
+    const response = await tab.fetch("/", {
+      headers: {
+        ...headers,
+        Accept: "application/json",
+        "Primate-Navigation": "true",
+      },
+    });
+    const data = await response.json() as any;
+    const serialized = JSON.stringify(data);
+
+    assert(response.ok).true();
+    assert("headers" in data.request).false();
+    assert("cookies" in data.request).false();
+    assert("context" in data.request).false();
+    assert(data.modules.i18n.locale).equals("en-US");
+    for (const secret of secrets) assert(serialized.includes(secret)).false();
+  });
+
   test.case("virtual route groups create shared-graph chunks", async assert => {
     const files = await browser.clientFiles();
     const app_files = files.filter(file => file.path.startsWith("/app-"));

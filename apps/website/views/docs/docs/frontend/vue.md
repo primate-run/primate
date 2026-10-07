@@ -155,8 +155,6 @@ The `useRequest` composable returns a `RequestPublic` object.
 | --------- | -------------- | ----------------------- |
 | `url`     | `URL`          | current request URL     |
 | `query`   | `Dict<string>` | query string parameters |
-| `headers` | `Dict<string>` | request headers         |
-| `cookies` | `Dict<string>` | request cookies         |
 
 ## Reactivity with Composition API
 

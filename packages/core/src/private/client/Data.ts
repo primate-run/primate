@@ -2,6 +2,12 @@ import type Mode from "#Mode";
 import type RequestView from "#request/RequestView";
 import type { Dict } from "@rcompat/type";
 
+export type ClientModules = {
+  i18n?: {
+    locale: string;
+  };
+};
+
 export type ClientAsset = {
   entrypoint?: string;
   src: string;
@@ -12,6 +18,7 @@ type ClientData<T extends Dict = Dict> = {
   assets: ClientAsset[];
   frontend: string;
   group?: string;
+  modules: ClientModules;
   partition: string;
   view: string;
   request: RequestView;

@@ -20,7 +20,7 @@ export default (depth: number) => {
     );
 
   return `import { request } from "@primate/marko/app";
-<const/{ context, path, ...public_request }=input.request/>
+<const/{ path, ...public_request }=input.request/>
 <const/_request=request.set(public_request)/>
 ${body}`;
 };

@@ -1,11 +1,11 @@
-import { request } from "#request/store";
 import type {
   BridgedTranslator,
   HeadlessTranslator,
   LocaleOf,
-  RestoreRequest,
+  RestoreState,
   SetLocaleOf,
 } from "@primate/core/i18n";
+import { getModules, subscribeModules } from "@primate/core/client";
 import { createSignal } from "solid-js";
 
 export default function i18n<const T extends HeadlessTranslator>(
@@ -14,30 +14,30 @@ export default function i18n<const T extends HeadlessTranslator>(
   const [version, setVersion] = createSignal(0);
 
   let restored = false;
-  let restored_request: RestoreRequest | undefined;
+  let restored_state: RestoreState | undefined;
 
-  const current_request = () => request() as RestoreRequest | undefined;
+  const current_state = () => getModules().i18n;
 
-  const restore_from_request = () => {
-    const next = current_request();
+  const restore_from_state = () => {
+    const next = current_state();
 
-    if (restored && next === restored_request) return;
+    if (restored && next === restored_state) return;
 
     restored = true;
-    restored_request = next;
+    restored_state = next;
     source.restore(next);
   };
 
   const depend = () => {
     version();
-    restore_from_request();
+    restore_from_state();
   };
 
-  const restore = (next: RestoreRequest | undefined = current_request()) => {
+  const restore = (next: RestoreState | undefined = current_state()) => {
     const before = source.locale.get();
 
     restored = true;
-    restored_request = next;
+    restored_state = next;
     source.restore(next);
 
     if (source.locale.get() !== before) setVersion(v => v + 1);
@@ -69,6 +69,7 @@ export default function i18n<const T extends HeadlessTranslator>(
   value.restore = restore;
 
   restore();
+  subscribeModules(modules => { restore(modules.i18n); });
 
   return value;
 }
