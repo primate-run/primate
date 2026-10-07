@@ -3,11 +3,13 @@ import root from "#client/root";
 import is from "@rcompat/is";
 
 type Prepared = {
+  added: HTMLLinkElement[];
   scripts: HTMLScriptElement[];
   styles: HTMLLinkElement[];
 };
 
 type AssetState = {
+  cached_styles: Map<string, HTMLLinkElement>;
   failures: Map<string, number>;
   loaded: Set<string>;
   styles: HTMLLinkElement[];
@@ -15,6 +17,7 @@ type AssetState = {
 
 const key = "__primate_client_assets__";
 const state: AssetState = (globalThis as any)[key] ??= {
+  cached_styles: new Map(),
   failures: new Map(),
   loaded: new Set(),
   styles: [],
@@ -75,6 +78,7 @@ async function initial(data: Data) {
   state.styles = [...document.querySelectorAll<HTMLLinkElement>(
     'link[rel="stylesheet"]',
   )].filter(link => sources.has(link.href));
+  state.styles.forEach(style => state.cached_styles.set(style.href, style));
 }
 
 function stylesheet(src: string) {
@@ -94,12 +98,21 @@ function stylesheet(src: string) {
 
 async function prepare(data: Data): Promise<Prepared> {
   const pending_scripts: HTMLScriptElement[] = [];
+  const added: HTMLLinkElement[] = [];
   const styles: HTMLLinkElement[] = [];
   try {
-    const stylesheets = data.assets
-      .filter(asset => asset.type === "style")
-      .map(asset => stylesheet(asset.src));
-    styles.push(...stylesheets.map(({ link }) => link));
+    const stylesheets = data.assets.filter(asset => asset.type === "style")
+      .flatMap(asset => {
+        const existing = state.cached_styles.get(absolute(asset.src));
+        if (!is.undefined(existing)) {
+          styles.push(existing);
+          return [];
+        }
+        const created = stylesheet(asset.src);
+        added.push(created.link);
+        styles.push(created.link);
+        return [created];
+      });
     await Promise.all(stylesheets.map(({ loaded }) => loaded));
 
     const scripts = data.assets.filter(asset => asset.type === "js");
@@ -133,18 +146,21 @@ async function prepare(data: Data): Promise<Prepared> {
       pending_scripts.push(element);
     }
     return {
+      added,
       scripts: pending_scripts,
       styles,
     };
   } catch (error) {
-    styles.forEach(style => style.remove());
+    added.forEach(style => style.remove());
     throw error;
   }
 }
 
 function activate(prepared: Prepared) {
-  state.styles.forEach(style => style.remove());
+  state.styles.filter(style => !prepared.styles.includes(style))
+    .forEach(style => style.media = "not all");
   prepared.styles.forEach(style => {
+    state.cached_styles.set(style.href, style);
     style.media = "";
     if (!style.isConnected) document.head.append(style);
   });
@@ -156,7 +172,7 @@ function activate(prepared: Prepared) {
 }
 
 function discard(prepared: Prepared) {
-  prepared.styles.forEach(style => style.remove());
+  prepared.added.forEach(style => style.remove());
 }
 
 const assets = { activate, discard, initial, prepare };

@@ -105,7 +105,11 @@ test.case("website route groups load once on demand", async assert => {
     new URL(link.href).pathname.startsWith("/chunk-"))).true();
   assert([...document.querySelectorAll<HTMLLinkElement>(
     'link[rel="stylesheet"]',
-  )].some(link => new URL(link.href).pathname.startsWith("/group-"))).false();
+  )].some(link => new URL(link.href).pathname.startsWith("/group-")
+    && link.media !== "not all")).false();
+  const shared_styles = new Map([...document.querySelectorAll<HTMLLinkElement>(
+    'link[rel="stylesheet"]',
+  )].map(link => [new URL(link.href).pathname, link]));
   const scripts = () => [...document.querySelectorAll("script[src]")]
     .map(script => new URL((script as HTMLScriptElement).src).pathname);
 
@@ -135,6 +139,18 @@ test.case("website route groups load once on demand", async assert => {
   assert([...document.querySelectorAll<HTMLLinkElement>(
     'link[rel="stylesheet"]',
   )].some(link => new URL(link.href).pathname.startsWith("/group-"))).true();
+  for (const link of document.querySelectorAll<HTMLLinkElement>(
+    'link[rel="stylesheet"]',
+  )) {
+    const pathname = new URL(link.href).pathname;
+    if (shared_styles.has(pathname)) {
+      assert(link === shared_styles.get(pathname)).true();
+    }
+  }
+  const docs_style = [...document.querySelectorAll<HTMLLinkElement>(
+    'link[rel="stylesheet"]',
+  )].find(link => new URL(link.href).pathname.startsWith("/group-")
+    && link.media !== "not all")!;
 
   await tab.click('a[href="/docs/routing"]');
   await tab.waitfor(() => tab.pathname() === "/docs/routing");
@@ -145,12 +161,20 @@ test.case("website route groups load once on demand", async assert => {
   assert(loads("docs")).equals(1);
   assert(loads("guides")).equals(1);
   assert(loads("blog")).equals(0);
+  assert(docs_style.isConnected).true();
+  assert(docs_style.media).equals("not all");
 
   await tab.click('a[href="/blog"]');
   await tab.waitfor(() => tab.pathname() === "/blog");
   assert(loads("docs")).equals(1);
   assert(loads("guides")).equals(1);
   assert(loads("blog")).equals(1);
+
+  await tab.click('a[href="/docs"]');
+  await tab.waitfor(() => tab.pathname() === "/docs");
+  assert([...document.querySelectorAll<HTMLLinkElement>(
+    'link[rel="stylesheet"]',
+  )].find(link => link === docs_style)?.media).equals("");
 
   await using direct = await browser.open();
   for (const section of sections) {
