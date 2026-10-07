@@ -20,7 +20,8 @@
     "build": "nub run clean && tsc",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "nub run build"
+    "prepublishOnly": "nub run build",
+    "test": "proby"
   },
   "dependencies": {
     "@primate/core": "workspace:^",

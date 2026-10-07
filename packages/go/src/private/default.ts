@@ -28,9 +28,35 @@ const ENV = {
 const REPO = "github.com/primate-run/go";
 const [MAJOR, MINOR] = server.TAG.split(".").map(Number);
 
-function run(wasm: FileRef, go: FileRef) {
-  return `${COMMAND} build -o ${wasm.name} ${go.name}`;
+async function staging(directory: FileRef): Promise<FileRef> {
+  for (;;) {
+    const candidate = directory.join(`.primate-${crypto.randomUUID()}`);
+    try {
+      await candidate.create({ recursive: false });
+      return candidate;
+    } catch (error) {
+      if (!await candidate.exists()) throw error;
+    }
+  }
 }
+
+async function compile(wasm: FileRef, go: FileRef) {
+  const stage = await staging(go.directory);
+  const source = stage.join("route.go");
+  const output = stage.join("route.wasm");
+  try {
+    await go.copy(source);
+    await execute(`${COMMAND} build -o ${output.name} ${source.name}`, {
+      cwd: stage.path,
+      env: ENV,
+    });
+    await output.copy(wasm);
+  } finally {
+    await stage.remove({ recursive: true });
+  }
+}
+
+export { compile };
 
 function postlude(app: BuildApp, code: string, route_id: string) {
   if (!code.includes(`${REPO}/route`)) {
@@ -105,11 +131,9 @@ export default function default_module(input: Input = {}): Module {
 
             const wasm = app.runpath("wasm", `${route_id}.wasm`);
             try {
-              app.log.info`compiling ${(route.debase(app.root))} to WebAssembly`;
-              await execute(run(wasm, build_file), {
-                cwd: build_file.directory.path,
-                env: ENV,
-              });
+              const path = route.debase(app.root);
+              app.log.info`compiling ${path} to WebAssembly`;
+              await compile(wasm, build_file);
             } catch (error) {
               throw E.backend_error(route, error as Error);
             }
