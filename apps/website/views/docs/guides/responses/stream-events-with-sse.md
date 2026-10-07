@@ -40,4 +40,8 @@ cleanup function to clear timers or unsubscribe from event channels when the
 client disconnects. Call `source.close()` when the server needs to end the
 stream; the same cleanup function runs exactly once in either case.
 
+Event names must be non-empty single-line strings without control characters.
+For an unnamed default `message` event, call `source.send(data)` with one string
+argument.
+
 For keyed in-memory pub/sub, see [`primate/events`](/docs/events).

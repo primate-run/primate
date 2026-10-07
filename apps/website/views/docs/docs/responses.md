@@ -201,6 +201,10 @@ return response.sse(source => {
 });
 ```
 
+Named events must use a non-empty, single-line name without control characters.
+Call `source.send(data)` with one string argument to send a default `message`
+event without a custom event name.
+
 Call `source.close()` to end the stream from the server. This closes the
 response cleanly and runs the returned cleanup function. Cleanup runs exactly
 once whether the server closes the stream or the client disconnects.
