@@ -20,6 +20,17 @@ import fs from "@rcompat/fs";
 import * as esbuild from "esbuild";
 import is from "@rcompat/is";
 
+export function client_conditions(app: BuildApp) {
+  return [
+    "style",
+    "browser",
+    "default",
+    "module",
+    ...app.conditions,
+    ...app.config("conditions"),
+  ];
+}
+
 const write_bootstrap = async (app: BuildApp) => {
   const build_start_script = `
     import serve from "primate/serve";
@@ -99,9 +110,8 @@ export default async function build_client(app: BuildApp) {
   app.entrypoint("import \"primate/client/app\";");
 
   const tsconfig = app.root.join("tsconfig.json");
-  const conditions = app.conditions.values();
   const build_options: esbuild.BuildOptions = {
-    conditions: ["style", "browser", "default", "module", ...conditions],
+    conditions: client_conditions(app),
     resolveExtensions: [".ts", ".js", ...app.extensions("frontend", { client: true })],
     ...await tsconfig.exists() ? { tsconfig: tsconfig.path } : {},
     bundle: true,

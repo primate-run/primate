@@ -6,6 +6,13 @@ import type { Plugin } from "esbuild";
 
 const core = await runtime.projectRoot(import.meta.dirname);
 
+export function default_templates(app: BuildApp) {
+  const root = app.config("conditions").includes("@primate/source")
+    ? "src"
+    : "lib";
+  return core.join(root, "private", "defaults");
+}
+
 export default function plugin_server_virtual_templates(app: BuildApp): Plugin {
   return {
     name: "primate/server/virtual/templates",
@@ -14,9 +21,12 @@ export default function plugin_server_virtual_templates(app: BuildApp): Plugin {
         return { path: "templates-virtual", namespace: "primate-templates" };
       });
 
-      build.onLoad({ filter: /.*/, namespace: "primate-templates" }, async () => {
+      build.onLoad({
+        filter: /.*/,
+        namespace: "primate-templates",
+      }, async () => {
         const filter = /^.*\.html$/ui;
-        const defaults = core.join("lib", "private", "defaults");
+        const defaults = default_templates(app);
         const templates: Dict<FileRef> = {};
 
         for (const file of await defaults.files({ filter })) {

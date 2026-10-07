@@ -1,0 +1,14 @@
+{
+  "name": "source-conditional",
+  "type": "module",
+  "exports": {
+    "./source-only": {
+      "@primate/source": "./src/source-only.ts",
+      "default": "./lib/missing.js"
+    },
+    "./default": {
+      "@primate/source": "./src/source.ts",
+      "default": "./compiled/default.js"
+    }
+  }
+}
