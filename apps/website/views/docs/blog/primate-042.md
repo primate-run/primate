@@ -164,10 +164,13 @@ lifecycle hooks for behavior local to a view.
 
 See [Navigation completion][navigation-completion].
 
-## Observable request failures
+## Production diagnostics
 
-Modules can register `onError` to observe unexpected request failures before
-Primate renders the application's error route.
+Production bundles normally report stack positions in the generated server
+bundle. Primate 0.42 maps unexpected request failures back to
+application-relative source locations before modules observe them. Register
+`onError` to send those diagnostics to an error tracker before Primate renders
+the application's error route.
 
 ```ts
 setup({ onError }) {
@@ -183,10 +186,9 @@ processing phase and mapped application frames. They run inside request context,
 so an observer can attach a safe incident ID for `+error` without exposing the
 exception to the client.
 
-Production builds now include a linked private `build/server.js.map`. Primate
-uses it to map bundled stack positions back to application-relative source
-locations before invoking observers. Source content is not embedded, and the
-map is neither a client asset nor served by Primate.
+The mapping is powered by a linked private `build/server.js.map`. Source
+content is not embedded, and the map is neither a client asset nor served by
+Primate.
 
 The error context distinguishes matching, handlers, layouts, rendering, error
 handlers and handle middleware. Observer failures are isolated, logged and do
