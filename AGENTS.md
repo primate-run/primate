@@ -19,9 +19,8 @@
 
 ## Package manager and commands
 
-- This is a `pnpm` workspace.
-- Use `nub` as the drop-in replacement for `pnpm`.
-- Keep `pnpm-workspace.yml` in order to preserve compatibility with `pnpm`.
+- This is a Nub workspace. Use `nub` for dependency and workspace commands.
+- Keep `nub.lock` synchronized with package manifest changes.
 - Common root commands:
   - `nub --no-color run build:packages`
   - `nub --no-color run test:packages`

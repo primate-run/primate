@@ -1,0 +1,6 @@
+{
+  "$schema": "https://nubjs.com/schema/v0.9.json",
+  "install": {
+    "minimumReleaseAge": "0s"
+  }
+}

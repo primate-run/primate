@@ -30,7 +30,8 @@ and files used in a Primate app.
 | `.gitignore`        | add `build`, `node_modules` and any other transients |
 | `tsconfig.json`     | extend `primate/tsconfig`                            |
 | `package-lock.json` | lock file if using npm                               |
-| `pnpm-lock.yaml`    | lock file if using pnpm or nub                       |
+| `pnpm-lock.yaml`    | lock file if using pnpm                              |
+| `nub.lock`          | lock file if using Nub                               |
 | `bun.lockb`         | lock file if using Bun                               |
 | `yarn.lock`         | lock file if using Yarn                              |
 

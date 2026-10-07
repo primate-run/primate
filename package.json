@@ -3,8 +3,25 @@
   "type": "module",
   "license": "MIT",
   "private": true,
+  "packageManager": "nub@0.9.6",
+  "devEngines": {
+    "packageManager": {
+      "name": "nub",
+      "version": "^0.9.6",
+      "onFail": "ignore"
+    }
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "scripts"
+  ],
+  "allowScripts": {
+    "esbuild": true,
+    "oracledb": true
+  },
   "scripts": {
-    "build": "nub run -r  --filter='./{packages,apps}/**' build",
+    "build": "nub run -r --filter='./{packages,apps}/**' build",
     "build:packages": "nub run -r --filter='./packages/**' build",
     "build:apps": "nub run -r --filter='./apps/**' build",
     "eject": "node scripts/eject.js",
@@ -17,7 +34,7 @@
     "test:backend": "nub run --filter='./apps/**' test:backend",
     "test:frontend": "nub run --filter='./apps/**' test:frontend",
     "test:packages": "nub run --filter='./packages/**' test",
-    "sweep": "rm -rf node_modules pnpm-lock.yaml {app,package}s/*/node_modules apps/*/build"
+    "sweep": "rm -rf node_modules {app,package}s/*/node_modules apps/*/build"
   },
   "devDependencies": {
     "@rcompat/test": "^0.20.1",
