@@ -61,3 +61,33 @@ test.case("records entrypoint CSS and internal output imports", assert => {
   assert(metadata.imports["/app-AAAA.js"]).equals(["/chunk-CCCC.js"]);
   assert(metadata.imports["/group-test-BBBB.js"]).equals(["/chunk-CCCC.js"]);
 });
+
+test.case("preserves hexadecimal development entrypoint names", assert => {
+  const outputs = {
+    "out/group-28646f637329.js": {
+      bytes: 1,
+      entryPoint: "app:route-group/(docs)",
+      exports: [],
+      inputs: {},
+      imports: [],
+      cssBundle: "out/group-28646f637329.css",
+    },
+    "out/group-28646f637329.css": {
+      bytes: 1,
+      exports: [],
+      inputs: {},
+      imports: [],
+    },
+  } satisfies Metafile["outputs"];
+
+  const metadata = client_metadata(
+    outputs,
+    output => output.replace("out", ""),
+    false,
+  );
+
+  assert(metadata.entrypoints).equals({
+    "/group-28646f637329.css": "group-28646f637329",
+    "/group-28646f637329.js": "group-28646f637329",
+  });
+});

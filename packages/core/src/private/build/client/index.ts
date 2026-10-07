@@ -208,7 +208,11 @@ export default async function build_client(app: BuildApp) {
           ? relative_output
           : `/${relative_output}`;
       };
-      const metadata = client_metadata(result.metafile!.outputs, pathname);
+      const metadata = client_metadata(
+        result.metafile!.outputs,
+        pathname,
+        app.mode !== "development",
+      );
       Object.assign(entrypoints, metadata.entrypoints);
       Object.assign(imports, metadata.imports);
     }

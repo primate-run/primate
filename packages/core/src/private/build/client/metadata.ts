@@ -11,6 +11,7 @@ type ClientMetadata = {
 export default function client_metadata(
   outputs: Metafile["outputs"],
   pathname: (output: string) => string,
+  hashed = true,
 ): ClientMetadata {
   const entrypoints: Dict<string> = {};
   const imports: Dict<string[]> = {};
@@ -23,7 +24,7 @@ export default function client_metadata(
         : [pathname(candidate.path)]);
 
     if (is.undefined(metadata.entryPoint)) continue;
-    const name = entrypoint_name(output);
+    const name = entrypoint_name(output, hashed);
     entrypoints[src] = name;
     if (is.defined(metadata.cssBundle)) {
       entrypoints[pathname(metadata.cssBundle)] = name;
