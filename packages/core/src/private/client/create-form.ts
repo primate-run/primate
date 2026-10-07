@@ -40,7 +40,7 @@ export type MethodMeta = {
 export type ClientMethod<
   Values extends Dict = Dict,
   Path extends Dict = Dict,
-  Result = unknown,
+  _Result = unknown,
 > = MethodMeta &
   ((args: {
     body: Values;
@@ -217,6 +217,27 @@ function form_data_body(form_data: FormData): FormData | URLSearchParams {
   return new URLSearchParams(form_data as unknown as Record<string, string>);
 }
 
+function submission_body<Values>(
+  init: FormInit<Values>,
+  form_data: FormData,
+): BodyInit {
+  if (is.undefined(init.contentType)) return form_data_body(form_data);
+  const body = content_type_body(init.contentType, form_data, init.serialize);
+  if (init.contentType === "application/json") return JSON.stringify(body);
+  if (init.contentType === "application/x-www-form-urlencoded") {
+    return body instanceof URLSearchParams
+      ? body
+      : new URLSearchParams(body as Dict<string>);
+  }
+  return body as BodyInit;
+}
+
+function submission_headers(contentType: string | undefined): HeadersInit {
+  return is.undefined(contentType) || contentType === "multipart/form-data"
+    ? {}
+    : { "Content-Type": contentType };
+}
+
 async function redirect(response: Response, operation: number) {
   if (!response.redirected) return false;
 
@@ -342,11 +363,17 @@ function createForm<Result = unknown, Values = unknown>(
             ...(init.headers ?? {}),
           },
         })
-        : submit(url, form_data_body(form_data), method)
+        : submit(
+          url,
+          submission_body(init, form_data),
+          method,
+          submission_headers(init.contentType),
+        )
       );
 
       if (is.defined(operation) && !navigate.active(operation)) return;
-      if (!is.defined(operation) && response.redirected) return;
+      if (!is.defined(operation)
+        && (response.redirected || transport.is_page(response))) return;
       if (is.defined(operation) && await redirect(response, operation)) return;
 
       if (response.ok) {

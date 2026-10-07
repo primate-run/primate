@@ -45,23 +45,9 @@ import client from "@primate/core/client";
 <const/create_controller=() => {
   if (controller !== undefined) return controller;
 
-  const fallback_action = action === undefined && method !== undefined
-    ? ({ body }) => fetch(globalThis.location.pathname, {
-      method,
-      headers: contentType === undefined || contentType === "multipart/form-data"
-        ? {}
-        : { "Content-Type": contentType },
-      body: contentType === "application/json"
-        ? JSON.stringify(body)
-        : contentType === "application/x-www-form-urlencoded"
-          ? new URLSearchParams(body)
-          : body,
-    })
-    : undefined;
-
   controller = client.createForm({
     id,
-    action: action ?? fallback_action,
+    action,
     contentType,
     method,
     path: input.path,

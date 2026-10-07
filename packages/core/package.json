@@ -78,18 +78,27 @@
   "exports": {
     "./route": {
       "types": "./lib/public/route.client.js",
+      "browser": {
+        "@primate/source": "./src/public/route.client.ts",
+        "default": "./lib/public/route.client.js"
+      },
       "@primate/source": "./src/public/route.ts",
-      "browser": "./lib/public/route.client.js",
       "default": "./lib/public/route.js"
     },
     "./response": {
+      "browser": {
+        "@primate/source": "./src/private/response.client.ts",
+        "default": "./lib/private/response.client.js"
+      },
       "@primate/source": "./src/public/response.ts",
-      "browser": "./lib/private/response.client.js",
       "default": "./lib/public/response.js"
     },
     "./store": {
+      "browser": {
+        "@primate/source": "./src/private/store.client.ts",
+        "default": "./lib/private/store.client.js"
+      },
       "@primate/source": "./src/public/store.ts",
-      "browser": "./lib/private/store.client.js",
       "default": "./lib/public/store.js"
     },
     "./*": {

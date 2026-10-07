@@ -13,11 +13,16 @@ async function submit(
   target: string,
   body: BodyInit | undefined,
   method: string,
+  request_headers: HeadersInit = {},
 ): Promise<Response> {
   const operation = navigate.begin();
+  const merged_headers = new Headers(headers);
+  new Headers(request_headers).forEach((value, name) => {
+    merged_headers.set(name, value);
+  });
   const { redirected, requested, response } = await transport.refetch(
     target,
-    { body, headers, method },
+    { body, headers: merged_headers, method },
   );
   if (!navigate.active(operation)) return response;
 

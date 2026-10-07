@@ -4,12 +4,13 @@ import is from "@rcompat/is";
 
 type Prepared = {
   added: HTMLLinkElement[];
+  reusable_styles: HTMLLinkElement[];
   scripts: HTMLScriptElement[];
   styles: HTMLLinkElement[];
 };
 
 type AssetState = {
-  cached_styles: Map<string, HTMLLinkElement>;
+  reusable_styles: Map<string, HTMLLinkElement>;
   failures: Map<string, number>;
   loaded: Set<string>;
   styles: HTMLLinkElement[];
@@ -17,7 +18,7 @@ type AssetState = {
 
 const key = "__primate_client_assets__";
 const state: AssetState = (globalThis as any)[key] ??= {
-  cached_styles: new Map(),
+  reusable_styles: new Map(),
   failures: new Map(),
   loaded: new Set(),
   styles: [],
@@ -78,7 +79,12 @@ async function initial(data: Data) {
   state.styles = [...document.querySelectorAll<HTMLLinkElement>(
     'link[rel="stylesheet"]',
   )].filter(link => sources.has(link.href));
-  state.styles.forEach(style => state.cached_styles.set(style.href, style));
+  const reusable = new Set(data.assets.filter(asset =>
+    asset.type === "style"
+    && asset.entrypoint?.startsWith("group-") === true)
+    .map(asset => absolute(asset.src)));
+  state.styles.filter(style => reusable.has(style.href))
+    .forEach(style => state.reusable_styles.set(style.href, style));
 }
 
 function stylesheet(src: string) {
@@ -99,17 +105,24 @@ function stylesheet(src: string) {
 async function prepare(data: Data): Promise<Prepared> {
   const pending_scripts: HTMLScriptElement[] = [];
   const added: HTMLLinkElement[] = [];
+  const reusable_styles: HTMLLinkElement[] = [];
   const styles: HTMLLinkElement[] = [];
   try {
+    const active = new Map(state.styles.map(style => [style.href, style]));
     const stylesheets = data.assets.filter(asset => asset.type === "style")
       .flatMap(asset => {
-        const existing = state.cached_styles.get(absolute(asset.src));
+        const reusable = asset.entrypoint?.startsWith("group-") === true;
+        const src = absolute(asset.src);
+        const existing = active.get(src)
+          ?? (reusable ? state.reusable_styles.get(src) : undefined);
         if (!is.undefined(existing)) {
           styles.push(existing);
+          if (reusable) reusable_styles.push(existing);
           return [];
         }
         const created = stylesheet(asset.src);
         added.push(created.link);
+        if (reusable) reusable_styles.push(created.link);
         styles.push(created.link);
         return [created];
       });
@@ -118,7 +131,9 @@ async function prepare(data: Data): Promise<Prepared> {
     const scripts = data.assets.filter(asset => asset.type === "js");
     const app = scripts.find(asset => asset.entrypoint === "app");
     if (is.undefined(app)) {
-      throw new Error(`Client app asset missing for partition ${data.partition}`);
+      throw new Error(
+        `Client app asset missing for partition ${data.partition}`,
+      );
     }
 
     const app_url = absolute(app.src);
@@ -128,11 +143,11 @@ async function prepare(data: Data): Promise<Prepared> {
       await ready;
     }
     for (const group of scripts.filter(asset =>
-      asset.entrypoint?.startsWith("group-"))) {
+      asset.entrypoint?.startsWith("group-") === true)) {
       await load_script(group.src);
     }
     for (const asset of scripts.filter(candidate => candidate !== app
-      && !candidate.entrypoint?.startsWith("group-"))) {
+      && candidate.entrypoint?.startsWith("group-") !== true)) {
       const url = absolute(asset.src);
       if (state.loaded.has(url)) continue;
       const response = await fetch(url);
@@ -147,6 +162,7 @@ async function prepare(data: Data): Promise<Prepared> {
     }
     return {
       added,
+      reusable_styles,
       scripts: pending_scripts,
       styles,
     };
@@ -158,11 +174,16 @@ async function prepare(data: Data): Promise<Prepared> {
 
 function activate(prepared: Prepared) {
   state.styles.filter(style => !prepared.styles.includes(style))
-    .forEach(style => style.media = "not all");
+    .forEach(style => {
+      if (state.reusable_styles.has(style.href)) style.media = "not all";
+      else style.remove();
+    });
   prepared.styles.forEach(style => {
-    state.cached_styles.set(style.href, style);
     style.media = "";
     if (!style.isConnected) document.head.append(style);
+  });
+  prepared.reusable_styles.forEach(style => {
+    state.reusable_styles.set(style.href, style);
   });
   prepared.scripts.forEach(script => {
     state.loaded.add(script.dataset.src!);
