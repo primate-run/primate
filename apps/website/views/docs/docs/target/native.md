@@ -20,6 +20,34 @@ Install the native module:
 npm install @primate/native
 ```
 
+### Platform prerequisites
+
+Linux x64 uses the WebKitGTK 6.0 sidecar from `@rcompat/webview`. Running a
+native app locally, in CI, or in a container requires GTK 4, WebKitGTK 6.0,
+and libsoup 3 from the host distribution:
+
+```bash
+# Arch Linux
+sudo pacman -S webkitgtk-6.0
+
+# Debian and Ubuntu
+sudo apt install libgtk-4-1 libwebkitgtk-6.0-4
+
+# Fedora
+sudo dnf install gtk4 webkitgtk6.0
+```
+
+For a Debian or Ubuntu container, install `libgtk-4-1` and
+`libwebkitgtk-6.0-4` in the image before launching the executable. Building or
+cross-compiling alone does not load these libraries, but a launch smoke test
+does.
+
+GTK 3, WebKitGTK 4.0, and libsoup 2 are not ABI-compatible substitutes. Do
+not work around a missing library with a compatibility symlink.
+
+macOS uses the system WebKit framework. Windows uses the system WebView2
+runtime; the Linux packages above are not required on either platform.
+
 Configure your application:
 
 ```ts
@@ -130,7 +158,8 @@ Shipping native apps usually involves platform packaging and signing:
 
 * **Windows**: package/sign your `app.exe` as needed for distribution.
 * **macOS**: wrap the executable into an `.app` bundle, then notarize/sign.
-* **Linux**: distribute the binary directly or via a package format of choice.
+* **Linux**: distribute the binary directly or via a package format of choice,
+  and declare GTK 4, WebKitGTK 6.0, and libsoup 3 as host dependencies.
 
 These steps depend on your release tooling; integrate them after
 `primate build` completes.
