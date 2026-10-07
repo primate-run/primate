@@ -3,9 +3,11 @@ import type { Input } from "#module";
 import module from "#module";
 import type { BuildApp, Module } from "@primate/core";
 import server from "@primate/core/server";
+import env from "@rcompat/env";
 import type { FileRef } from "@rcompat/fs";
 import http from "@rcompat/http";
 import io from "@rcompat/io";
+import type { RunOptions } from "@rcompat/io";
 import is from "@rcompat/is";
 
 const GEM = "primate-run";
@@ -20,13 +22,19 @@ function detect_routes(code: string): string[] {
   return found;
 }
 
-async function gem_version(root: FileRef): Promise<string | void> {
+async function gem_version(
+  root: FileRef,
+  environment: NonNullable<RunOptions["env"]> = env.toJSON(),
+): Promise<string | void> {
   const gemfile = root.join("Gemfile").path;
   const cmd =
-    `BUNDLE_GEMFILE="${gemfile}" ` +
-    `bundle exec ruby -e 'begin; puts Gem::Specification.find_by_name("${GEM}").version; rescue Gem::LoadError; exit 2; end'`;
+    "bundle exec ruby -e 'begin; "
+    + `puts Gem::Specification.find_by_name("${GEM}").version; `
+    + "rescue Gem::LoadError; exit 2; end'";
   try {
-    const result = await io.run(cmd);
+    const result = await io.run(cmd, {
+      env: { ...environment, BUNDLE_GEMFILE: gemfile },
+    });
     if (!result.success) return;
     const out = result.stdout.trim();
     if (out !== "") return out;
@@ -34,6 +42,8 @@ async function gem_version(root: FileRef): Promise<string | void> {
     return;
   }
 }
+
+export { gem_version };
 
 async function check_version(app: BuildApp) {
   const version = await gem_version(app.root);
