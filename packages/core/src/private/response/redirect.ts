@@ -26,7 +26,7 @@ type RedirectTarget = RedirectObject | string;
 type RedirectOptions = {
   // allow absolute external redirects. Default: false (same-origin only)
   allowExternal?: boolean;
-  // base URL used to normalize relative paths & compare origins, default `request.url`
+  // base for relative paths and origin comparison; default request.url
   base?: string | URL;
   // max allowed Location header size (bytes), default 2048
   maxLocationBytes?: number;
@@ -34,85 +34,111 @@ type RedirectOptions = {
 
 type RedirectInit = {
   headers?: HeadersInit;
-  status?: 301 | 302 | 303 | 307 | 308;
+  status?: Redirection;
 } & Omit<ResponseInit, "headers" | "status"> & RedirectOptions;
 
-function hasCRLF(s: string): boolean {
-  return /[\r\n]/.test(s);
-}
-
-function isAbsoluteUrl(s: string): boolean {
-  try {
-    new URL(s);
-    return true;
-  } catch {
-    return false;
+function encode_pathname(pathname: string): string {
+  if (!pathname.startsWith("/")
+    || pathname.startsWith("//")
+    || pathname.includes("\\")) {
+    throw new TypeError("redirect pathname must be an origin-form path");
   }
+  return pathname.split("/")
+    .map((segment, index) => index === 0 ? "" : encodeURIComponent(segment))
+    .join("/");
 }
 
-function encodePathname(s: string): string {
-  // expect strict origin-form path ("/..."), disallow protocol-relative and
-  // backslashes
-  if (!s.startsWith("/") || s.startsWith("//") || s.includes("\\")) {
-    throw new Error("invalid pathname");
+function search(query?: RedirectObject["query"]): string {
+  if (is.undefined(query)) return "";
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (!is.nullish(value)) params.append(key, String(value));
   }
-  // encode per segment to avoid double-encoding present percent-escapes
-  return s.split("/")
-    .map((each, i) => i === 0 ? "" : encodeURIComponent(each)).join("/");
+  const value = params.toString();
+  return value === "" ? "" : `?${value}`;
 }
 
-function toSearch(query?: RedirectObject["query"]) {
-  if (!query) return "";
-
-  const search = Object.entries(query)
-    .filter(([, v]) => !is.nullish(v))
-    .reduce((params, [k, v]) => {
-      params.append(k, String(v));
-      return params;
-    }, new URLSearchParams())
-    .toString()
-    ;
-
-  return is.text(search) ? "?" + search : "";
+function stringify(target: RedirectTarget): string {
+  return is.text(target)
+    ? target
+    : encode_pathname(target.pathname) + search(target.query);
 }
 
-function toNormalized(relative: string, base?: string | URL): string {
-  // base -> URL resolution
-  if (is.defined(base)) {
-    const url = new URL(relative, new URL(String(base)));
-    return url.pathname + url.search;
+function normalize(
+  target: RedirectTarget,
+  request_url: URL,
+  options: RedirectOptions,
+): string {
+  const location = stringify(target);
+  if (/\r|\n/.test(location)) {
+    throw new TypeError("redirect location must fit on one line");
   }
-  // no base -> enforce strict single-slash path and strip fragment
-  if (!relative.startsWith("/") || relative.startsWith("//")) {
-    throw new Error("bad relative");
+  if (location.includes("\\")) {
+    throw new TypeError("redirect location must not contain backslashes");
   }
 
-  const i = relative.indexOf("#");
-  return i === -1 ? relative : relative.slice(0, i);
+  const base = new URL(String(options.base ?? request_url));
+  const url = new URL(location, base);
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new TypeError("redirect location must use HTTP or HTTPS");
+  }
+  if (options.allowExternal !== true && url.origin !== base.origin) {
+    throw new TypeError("external redirects require allowExternal");
+  }
+
+  const absolute = /^[a-z][a-z\d+.-]*:/i.test(location)
+    || location.startsWith("//");
+  const normalized = options.allowExternal === true && absolute
+    ? url.toString()
+    : url.pathname + url.search + url.hash;
+  const max = options.maxLocationBytes ?? 2048;
+  if (!is.safeint(max) || max < 0) {
+    throw new TypeError("maxLocationBytes must be a non-negative integer");
+  }
+  if (new TextEncoder().encode(normalized).byteLength > max) {
+    throw new TypeError("redirect location exceeds maxLocationBytes");
+  }
+  return normalized;
 }
 
-/**
-* Redirect request
-* @param location location to redirect to
-* @param status redirection 3xx code
-* @return Response rendering function
-*/
-export default (location: string, status?: Redirection): ResponseFunction<never> =>
-  // no body
-  (app, _transfer, request) => {
-    const redirect_status = status ?? http.Status.FOUND;
+/** Redirect a request to a same-origin location by default. */
+export default function redirect(
+  target: RedirectTarget,
+  status_or_init: Redirection | RedirectInit = {},
+): ResponseFunction<never> {
+  const init = is.number(status_or_init)
+    ? { status: status_or_init }
+    : status_or_init;
+
+  return (app, _transfer, request) => {
+    const location = normalize(target, request.url, init);
+    const {
+      allowExternal: _allow_external,
+      base: _base,
+      headers: initial_headers,
+      maxLocationBytes: _max_location_bytes,
+      status = http.Status.FOUND,
+      ...response_init
+    } = init;
     const client = request.headers.try("Primate-Navigation") === "true";
+    const headers = new Headers(initial_headers);
+    headers.delete("Location");
+    headers.delete("Primate-Redirect");
+    headers.delete("Primate-Redirect-Status");
+    headers.set("Content-Length", "0");
+    headers.set("Cache-Control", "no-cache");
+    if (client) {
+      headers.set("Primate-Redirect", location);
+      headers.set("Primate-Redirect-Status", String(status));
+    } else {
+      headers.set("Location", location);
+    }
     return app.respond(null, {
-      headers: {
-        "Content-Length": String(0),
-        ...client
-          ? {
-            "Primate-Redirect": location,
-            "Primate-Redirect-Status": String(redirect_status),
-          }
-          : { Location: location },
-        "Cache-Control": "no-cache",
-      },
-      status: client ? http.Status.NO_CONTENT : redirect_status,
+      ...response_init,
+      headers: Object.fromEntries(headers),
+      status: client ? http.Status.NO_CONTENT : status,
     });
   };
+}
+
+export type { RedirectInit, RedirectOptions, RedirectTarget };

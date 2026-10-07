@@ -63,6 +63,9 @@ Return a `URL` to redirect to another address.
 [s=responses/redirect/implicit]
 
 Use the explicit `redirect` handler to vary the status or for local redirects.
+String redirects are restricted to the current origin by default. Set
+`allowExternal: true` explicitly for a trusted external destination; never pass
+an unvalidated return URL from a request.
 
 [s=responses/redirect/explicit]
 

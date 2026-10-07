@@ -31,7 +31,7 @@ function match<T extends ReadonlyFunctions>(m: MatchResult<T>): MatchResult<T> {
 // [if, then]
 const guesses = match([
   [is.null, $null],
-  [is.url, value => redirect(value.toString())],
+  [is.url, value => redirect(value.toString(), { allowExternal: true })],
   [fs.isStream, value => binary(value)],
   [is.response, value => _ => value],
   [is.dict, json],

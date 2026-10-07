@@ -5,9 +5,7 @@ import test from "@rcompat/test";
 const app = {
   respond(body: any, { headers = {}, status = http.Status.OK } = {}) {
     return new Response(body, {
-      headers: {
-        "content-type": http.MIME.TEXT_HTML, ...headers,
-      },
+      headers: new Headers(headers),
       status,
     });
   },
@@ -16,7 +14,7 @@ const app = {
 const url = "https://primate.run/";
 
 test.case("guess URL", async assert => {
-  const request = { headers: { try: () => undefined } };
+  const request = { headers: { try: () => undefined }, url: new URL(url) };
   const response = await (respond(new URL(url)) as any)(
     app,
     undefined,
