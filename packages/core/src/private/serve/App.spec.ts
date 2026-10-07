@@ -3,6 +3,7 @@ import {
   render_entrypoints,
   render_modulepreloads,
   render_placeholders,
+  select_client_assets,
   server_timeout,
   special_handler,
 } from "#serve/App";
@@ -46,6 +47,42 @@ test.case("modulepreloads flatten transitive entrypoint imports", assert => {
   ].join("\n"));
   assert(rendered.includes("group-test")).false();
   assert(rendered.includes(".css")).false();
+});
+
+test.case("hydration excludes unrelated chunks without a group", assert => {
+  const assets = [
+    asset("/server-stamp.js", "js"),
+    asset("/chunk-AAAA.js", "js"),
+    asset("/global-BBBB.css", "style"),
+    asset("/app-CCCC.css", "style", "app"),
+    asset("/app-DDDD.js", "js", "app"),
+    asset("/group-account-EEEE.css", "style", "group-account"),
+    asset("/group-account-FFFF.js", "js", "group-account"),
+    asset("/custom-GGGG.js", "js", "custom"),
+    { ...asset("/admin/app-HHHH.js", "js", "app"), partition: "admin" },
+  ];
+  const entrypoints = new Set(["custom"]);
+
+  assert(select_client_assets(assets, "default", undefined, entrypoints)
+    .map(candidate => candidate.src)).equals([
+      "/global-BBBB.css",
+      "/app-CCCC.css",
+      "/app-DDDD.js",
+      "/custom-GGGG.js",
+    ]);
+  assert(select_client_assets(
+    assets,
+    "default",
+    "group-account",
+    entrypoints,
+  ).map(candidate => candidate.src)).equals([
+    "/global-BBBB.css",
+    "/app-CCCC.css",
+    "/app-DDDD.js",
+    "/group-account-EEEE.css",
+    "/group-account-FFFF.js",
+    "/custom-GGGG.js",
+  ]);
 });
 
 test.case("server timeout respects mode and configuration", assert => {

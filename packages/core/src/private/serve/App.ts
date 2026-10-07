@@ -180,6 +180,29 @@ export function render_entrypoints(assets: Asset[], names: string[]) {
   }));
 }
 
+export function select_client_assets(
+  assets: Asset[],
+  partition: string,
+  group_name: string | undefined,
+  entrypoints: ReadonlySet<string>,
+): ClientAsset[] {
+  return assets
+    .filter(asset => asset.partition === partition
+      && is.defined(asset.src)
+      && ((asset.type === "style" && (is.undefined(asset.entrypoint)
+        || asset.entrypoint === "app"
+        || (is.defined(group_name) && asset.entrypoint === group_name)
+        || entrypoints.has(asset.entrypoint)))
+        || client_app_asset(asset, partition)
+        || (is.defined(group_name) && asset.entrypoint === group_name)
+        || (is.defined(asset.entrypoint) && entrypoints.has(asset.entrypoint))))
+    .map(({ entrypoint, src, type }) => ({
+      ...is.defined(entrypoint) ? { entrypoint } : {},
+      src: src!,
+      type: type as "js" | "style",
+    }));
+}
+
 const placeholder = /%([A-Za-z_][\w-]*)%/gu;
 
 export function render_placeholders(template: string, placeholders: Dict) {
@@ -417,21 +440,12 @@ export default class ServeApp extends App {
       .filter(name => !overridden.includes(name)
         && template.includes(`%${name}%`)));
     const group_name = is.undefined(group) ? undefined : group_entrypoint(group);
-    return this.#assets
-      .filter(asset => asset.partition === partition
-        && is.defined(asset.src)
-        && ((asset.type === "style" && (is.undefined(asset.entrypoint)
-          || asset.entrypoint === "app"
-          || asset.entrypoint === group_name
-          || entrypoints.has(asset.entrypoint)))
-          || client_app_asset(asset, partition)
-          || asset.entrypoint === group_name
-          || (is.defined(asset.entrypoint) && entrypoints.has(asset.entrypoint))))
-      .map(({ entrypoint, src, type }) => ({
-        ...is.defined(entrypoint) ? { entrypoint } : {},
-        src: src!,
-        type: type as "js" | "style",
-      }));
+    return select_client_assets(
+      this.#assets,
+      partition,
+      group_name,
+      entrypoints,
+    );
   }
 
   view(options: FullViewOptions) {
