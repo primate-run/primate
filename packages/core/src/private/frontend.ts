@@ -9,6 +9,7 @@ import type View from "#client/View";
 import type ViewOptions from "#client/ViewOptions";
 import type ContextData from "#i18n/ContextData";
 import E from "#errors";
+import merge_headers from "#headers";
 import html_safe_json from "#html-safe-json";
 import inline from "#inline";
 import location from "#location";
@@ -247,24 +248,28 @@ export default function frontend_module<
         };
 
         if (navigation) {
-          const headers = {
-            ...app.headers(),
-            "Cache-Control": "no-store",
-            "Primate-Response": "view",
-          };
+          const headers = merge_headers(
+            app.headers(),
+            options.headers,
+            {
+              "Cache-Control": "no-store",
+              "Primate-Response": "view",
+            },
+          );
           if (prepared.pending.length > 0) {
             return deferred_stream(client, prepared.pending, {
-              headers: { ...headers, "Content-Type": DEFERRED_MIME },
+              headers: merge_headers(headers, {
+                "Content-Type": DEFERRED_MIME,
+              }),
               status: options.status ?? http.Status.OK,
             });
           }
           const json_body = JSON.stringify(client);
           return new Response(json_body, {
-            headers: {
-              ...headers,
+            headers: merge_headers(headers, {
               "Content-Type": http.MIME.APPLICATION_JSON,
               "Content-Length": String(app.body_length(json_body)),
-            },
+            }),
             status: options.status ?? http.Status.OK,
           });
         }

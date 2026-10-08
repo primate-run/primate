@@ -299,8 +299,8 @@ importers:
         specifier: workspace:^
         version: link:../../packages/svelte
       '@rcompat/http':
-        specifier: ^0.32.3
-        version: 0.32.3
+        specifier: ^0.32.4
+        version: 0.32.4
       pema:
         specifier: workspace:^
         version: link:../../packages/pema
@@ -433,8 +433,8 @@ importers:
   apps/routing:
     dependencies:
       '@rcompat/http':
-        specifier: ^0.32.3
-        version: 0.32.3
+        specifier: ^0.32.4
+        version: 0.32.4
       pema:
         specifier: workspace:^
         version: link:../../packages/pema
@@ -593,8 +593,8 @@ importers:
         specifier: ^0.35.3
         version: 0.35.3
       '@rcompat/http':
-        specifier: ^0.32.3
-        version: 0.32.3
+        specifier: ^0.32.4
+        version: 0.32.4
       pema:
         specifier: workspace:^
         version: link:../../packages/pema
@@ -680,8 +680,8 @@ importers:
         specifier: workspace:^
         version: link:../../packages/marko
       '@rcompat/http':
-        specifier: ^0.32.3
-        version: 0.32.3
+        specifier: ^0.32.4
+        version: 0.32.4
       '@rcompat/is':
         specifier: ^0.12.2
         version: 0.12.2
@@ -823,8 +823,8 @@ importers:
         specifier: ^0.35.3
         version: 0.35.3
       '@rcompat/http':
-        specifier: ^0.32.3
-        version: 0.32.3
+        specifier: ^0.32.4
+        version: 0.32.4
       '@rcompat/io':
         specifier: ^0.13.0
         version: 0.13.0
@@ -1229,8 +1229,8 @@ importers:
         specifier: ^0.35.3
         version: 0.35.3
       '@rcompat/http':
-        specifier: ~0.32.3
-        version: 0.32.3
+        specifier: ~0.32.4
+        version: 0.32.4
       '@rcompat/is':
         specifier: ^0.12.2
         version: 0.12.2
@@ -1328,8 +1328,8 @@ importers:
         specifier: ^0.35.3
         version: 0.35.3
       '@rcompat/http':
-        specifier: ^0.32.3
-        version: 0.32.3
+        specifier: ^0.32.4
+        version: 0.32.4
       '@rcompat/io':
         specifier: ^0.13.0
         version: 0.13.0
@@ -1485,8 +1485,8 @@ importers:
         specifier: ^0.35.3
         version: 0.35.3
       '@rcompat/http':
-        specifier: ^0.32.3
-        version: 0.32.3
+        specifier: ^0.32.4
+        version: 0.32.4
       '@rcompat/is':
         specifier: ^0.12.2
         version: 0.12.2
@@ -2070,8 +2070,8 @@ packages:
   '@rcompat/html@0.17.0':
     resolution: {integrity: sha512-9/a3GTxO9K0DrgOoKc5BtsDrYAXiZsDttLPv+wXqAB8QU6yVqr+BAaAWhqIdp4r+C7p25Q6e0etzYaphnETswg==}
 
-  '@rcompat/http@0.32.3':
-    resolution: {integrity: sha512-tT+CrJE1P2FkaxSNt1AAe14DEgZDkMcsE+Nqhn2HnXNGxmNaOwZvWJPSXqt8fCPbSYrrU4uIuOH2rYgefCqanA==}
+  '@rcompat/http@0.32.4':
+    resolution: {integrity: sha512-YqwDRqTj6vaUUpMUx49KHJoH1EWGYKaE+nAHbPFOgzm2WMjDisz+CqfxvGFczoJZD2xHlxNPWKPLX/Jn7R5x8Q==}
 
   '@rcompat/io@0.13.0':
     resolution: {integrity: sha512-369iBcSkp7NlQ8PeAToTHgIowxLtRg31hrN9h2uxgE0lgwbVfNwQIIOVJZmchzhqxnQK5tn5251SqHlHwu99tQ==}
@@ -4370,7 +4370,7 @@ snapshots:
 
   '@rcompat/html@0.17.0': {}
 
-  '@rcompat/http@0.32.3':
+  '@rcompat/http@0.32.4':
     dependencies:
       '@rcompat/assert': 0.14.0
       '@rcompat/dict': 0.11.0

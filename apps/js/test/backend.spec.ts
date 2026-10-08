@@ -41,6 +41,25 @@ test.case("i18n with-unknown-locale", async assert => {
   assert(response.status).equals(http.Status.NOT_FOUND);
 });
 
+test.case("responses preserve repeated Set-Cookie headers", async assert => {
+  await using tab = await browser.open();
+  const expected = [
+    "first=one; Path=/",
+    "second=two; Path=/",
+  ];
+
+  const direct = await tab.fetch("/response/cookies");
+  assert(direct.headers.getSetCookie()).equals(expected);
+
+  const view = await tab.fetch("/response/view-cookies");
+  assert(view.headers.getSetCookie()).equals(expected);
+
+  const navigation = await tab.fetch("/response/view-cookies", {
+    headers: { Accept: http.MIME.APPLICATION_JSON },
+  });
+  assert(navigation.headers.getSetCookie()).equals(expected);
+});
+
 test.ended(async () => {
   await browser.close();
 });

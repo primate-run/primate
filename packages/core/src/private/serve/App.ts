@@ -13,6 +13,7 @@ import type ViewResponse from "#client/ViewResponse";
 import type CSP from "#CSP";
 import E from "#errors";
 import hash from "#hash";
+import merge_headers from "#headers";
 import i18n_module from "#i18n/module";
 import location from "#location";
 import type Mode from "#Mode";
@@ -413,19 +414,19 @@ export default class ServeApp extends App {
   }
 
   respond(body: BodyInit | null, init?: ResponseInit) {
-    const { headers, status } = p({
-      headers: p.dict(),
-      status: p.uint.values(http.Status).default(http.Status.OK),
-    }).parse(init);
+    const status = p.uint.values(http.Status).default(http.Status.OK)
+      .parse(init?.status);
     const body_length = this.body_length(body);
     return new Response(body, {
-      headers: {
-        "Content-Type": http.MIME.TEXT_HTML,
-        ...this.headers(),
-        ...body_length ? {
-          ...headers, "Content-Length": String(body_length),
-        } : headers,
-      }, status,
+      headers: merge_headers(
+        { "Content-Type": http.MIME.TEXT_HTML },
+        this.headers(),
+        init?.headers,
+        body_length
+          ? { "Content-Length": String(body_length) }
+          : undefined,
+      ),
+      status,
     });
   };
 

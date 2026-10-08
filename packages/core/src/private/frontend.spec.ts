@@ -97,6 +97,7 @@ test.case("CSR navigation streams deferred props", async assert => {
   const hooks = create(module).hooks;
   const app = {
     mode: "production",
+    body_length: () => 0,
     client_partitions: { resolve: () => ({ name: "default" }) },
     client_assets: () => [],
     frontend(_extension: string, response: ViewResponse) {
@@ -110,15 +111,34 @@ test.case("CSR navigation streams deferred props", async assert => {
   const request = parse(new Request("http://localhost/page", {
     headers: { Accept: "application/json" },
   }));
+  const headers: [string, string][] = [
+    ["Set-Cookie", "first=one; Path=/"],
+    ["Set-Cookie", "second=two; Path=/"],
+  ];
+  const immediate = await view_response!("Page.test", {}, { headers })(
+    app as never,
+    {},
+    request,
+  ) as Response;
+  assert(immediate.headers.get("content-type")).equals("application/json");
+  assert(immediate.headers.getSetCookie()).equals([
+    "first=one; Path=/",
+    "second=two; Path=/",
+  ]);
+
   const render = view_response!("Page.test", {
     immediate: 1,
     later: defer(later),
-  });
+  }, { headers });
   const response = await render(app as never, {}, request) as Response;
   const page = await read_deferred(response);
   const props = page.props as Record<string, unknown>;
 
   assert(response.headers.get("content-type")).equals("application/x-ndjson");
+  assert(response.headers.getSetCookie()).equals([
+    "first=one; Path=/",
+    "second=two; Path=/",
+  ]);
   assert(props.immediate).equals(1);
   resolve(2);
   assert(await props.later as number).equals(2);
