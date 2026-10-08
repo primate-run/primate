@@ -16,6 +16,10 @@ npm install @primate/mongodb
 
 You need a running MongoDB server.
 
+Atomic array insertion with `Store.insert([...])` uses a MongoDB transaction,
+so the server must be a replica-set member or a `mongos`. Single-record inserts
+do not require transaction support.
+
 ### Configure
 
 ```ts

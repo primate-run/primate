@@ -55,9 +55,6 @@ root_login_ready() {
     mongosh --quiet \
       --host 127.0.0.1 \
       --port 27017 \
-      --username "$ROOT_USER" \
-      --password "$ROOT_PASSWORD" \
-      --authenticationDatabase admin \
       admin \
       --eval 'db.runCommand({ ping: 1 })' \
       >/dev/null 2>&1
@@ -73,6 +70,13 @@ app_login_ready() {
       --authenticationDatabase "$APP_DB" \
       "$APP_DB" \
       --eval 'db.runCommand({ ping: 1 })' \
+      >/dev/null 2>&1
+}
+
+replica_ready() {
+  podman exec -i "$CONTAINER" \
+    mongosh --quiet --host 127.0.0.1 --port 27017 admin \
+      --eval 'const h = db.hello(); quit(h.setName === "rs0" && h.isWritablePrimary ? 0 : 1)' \
       >/dev/null 2>&1
 }
 
@@ -119,9 +123,6 @@ ensure_app_user() {
     mongosh --quiet \
       --host 127.0.0.1 \
       --port 27017 \
-      --username "$ROOT_USER" \
-      --password "$ROOT_PASSWORD" \
-      --authenticationDatabase admin \
       admin <<'JS'
 const dbName = process.env.APP_DB;
 const username = process.env.APP_USER;
@@ -156,6 +157,21 @@ targetDb.getCollection('__primate_init__').updateOne(
 JS
 }
 
+ensure_replica_set() {
+  log 'ensuring single-node replica set is writable...'
+  podman exec -i "$CONTAINER" mongosh --quiet --host 127.0.0.1 admin \
+    --eval 'try { rs.status() } catch { rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "127.0.0.1:27017" }] }) }' \
+    >/dev/null
+
+  local deadline
+  deadline=$((SECONDS + STARTUP_TIMEOUT_SECS))
+  until podman exec -i "$CONTAINER" mongosh --quiet --host 127.0.0.1 admin \
+    --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)' >/dev/null 2>&1; do
+    (( SECONDS < deadline )) || die 'timed out waiting for MongoDB replica set'
+    sleep 1
+  done
+}
+
 verify_app_user() {
   log "verifying ${APP_USER} can connect..."
   app_login_ready || die "${APP_USER} could not connect to ${APP_DB} after provisioning"
@@ -173,10 +189,8 @@ start_fresh_container() {
   podman run -d \
     --name "$CONTAINER" \
     -p "${HOST_PORT}:27017" \
-    -e MONGO_INITDB_ROOT_USERNAME="$ROOT_USER" \
-    -e MONGO_INITDB_ROOT_PASSWORD="$ROOT_PASSWORD" \
     "$IMAGE" \
-    --bind_ip_all >/dev/null
+    --bind_ip_all --replSet rs0 >/dev/null
 }
 
 main() {
@@ -186,12 +200,12 @@ main() {
   if container_exists && container_running; then
     log "found running container $CONTAINER"
 
-    if app_login_ready; then
+    if app_login_ready && replica_ready; then
       log "${APP_USER}@${APP_DB} is already ready for tests"
       exit 0
     fi
 
-    if root_login_ready; then
+    if root_login_ready && replica_ready; then
       log "container is healthy enough to reuse; provisioning app user"
       ensure_app_user
       verify_app_user
@@ -207,6 +221,7 @@ main() {
 
   start_fresh_container
   wait_for_root_login
+  ensure_replica_set
   ensure_app_user
   verify_app_user
 

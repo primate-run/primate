@@ -191,8 +191,7 @@ export default class MemoryDB implements DB<Tables> {
   // noop
   close() { }
 
-  #next_id(as: As) {
-    const table = this.#use(as.table);
+  #next_id(as: As, table = this.#use(as.table)) {
     const size = table.length;
     const pk = assert.defined(as.pk);
     const type = as.types[pk];
@@ -226,6 +225,36 @@ export default class MemoryDB implements DB<Tables> {
 
     table.push({ ...to_insert });
     return to_insert as MaybePromise<O>;
+  }
+
+  createMany<O extends Dict>(as: As, records: readonly Dict[]) {
+    if (records.length === 0) return [] as O[];
+
+    const table = this.#use(as.table);
+    const staged = table.map(record => ({ ...record }));
+    const inserted: Dict[] = [];
+    const pk = as.pk;
+
+    for (const record of records) {
+      assert.nonempty(record);
+      let to_insert = record;
+      if (!is.null(pk) && !(pk in record)) {
+        if (as.generate_pk === false) throw E.pk_required(pk);
+        to_insert = { ...record, [pk]: this.#next_id(as, staged) };
+      }
+      if (!is.null(pk)) {
+        const pv = to_insert[pk];
+        if (is.defined(staged.find(stored => stored[pk] === pv))) {
+          throw E.pk_duplicate(pk);
+        }
+      }
+      const stored = { ...to_insert };
+      staged.push(stored);
+      inserted.push(to_insert);
+    }
+
+    table.push(...staged.slice(table.length));
+    return inserted as O[];
   }
 
   read(as: As, args: {
@@ -330,7 +359,7 @@ export default class MemoryDB implements DB<Tables> {
           if (is.defined(r_limit)) candidates = candidates.slice(0, r_limit);
 
           const got = candidates[0];
-          (out[i])[r_name] = got ? project_rel(got) : null;
+          (out[i])[r_name] = is.defined(got) ? project_rel(got) : null;
         }
 
         continue;
@@ -366,7 +395,7 @@ export default class MemoryDB implements DB<Tables> {
         if (kind === "one") {
           if (is.defined(r_limit)) rows = rows.slice(0, r_limit);
           const got = rows[0];
-          (out[i])[r_name] = got ? project_rel(got) : null;
+          (out[i])[r_name] = is.defined(got) ? project_rel(got) : null;
         } else {
           if (is.defined(r_limit)) rows = rows.slice(0, r_limit);
           (out[i])[r_name] = rows.map(project_rel);

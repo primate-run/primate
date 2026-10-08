@@ -1,6 +1,57 @@
 import SQLite from "#SQLite";
 import baseTest from "@primate/core/db/test";
 import testSQL from "@primate/core/db/testSQL";
+import test from "@rcompat/test";
+import p from "pema";
+
+test.case("failed batch does not roll back an overlapping insert", async assert => {
+  const overlap = new SQLite({ database: ":memory:" });
+  const as = {
+    table: "overlap",
+    pk: "id",
+    generate_pk: true,
+    types: {
+      id: p.u32.datatype,
+      name: p.string.datatype,
+      payload: p.blob.datatype,
+    },
+  } as const;
+  let binding_started!: () => void;
+  let release_binding!: () => void;
+  const started = new Promise<void>(resolve => { binding_started = resolve; });
+  const blocked = new Promise<void>(resolve => { release_binding = resolve; });
+
+  class PausedBlob extends Blob {
+    async arrayBuffer() {
+      binding_started();
+      await blocked;
+      return await super.arrayBuffer();
+    }
+  }
+
+  await overlap.schema.create(as.table, { name: "id", generate: true }, as.types);
+  try {
+    const batch = overlap.createMany(as, [
+      { id: 1, name: "first", payload: new PausedBlob(["first"]) },
+      { id: 1, name: "duplicate", payload: new Blob(["duplicate"]) },
+    ]).then(() => false, () => true);
+    await started;
+
+    const independent = overlap.create(as, { name: "independent" });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    release_binding();
+
+    assert(await batch).true();
+    const inserted = await independent;
+    assert(inserted.name).equals("independent");
+    const rows = await overlap.read(as, { where: {} });
+    assert(rows.map(row => row.name)).equals(["independent"]);
+  } finally {
+    release_binding();
+    await overlap.schema.delete(as.table);
+    overlap.close();
+  }
+});
 
 baseTest(new SQLite());
 

@@ -725,9 +725,25 @@ export default class Store<
   }
 
   /**
-   * Insert a single record.
+   * Insert records atomically.
    */
-  async insert(record: Insertable<T>): Promise<Schema<T>> {
+  insert(record: Insertable<T>): Promise<Schema<T>>;
+  insert(records: readonly Insertable<T>[]): Promise<Schema<T>[]>;
+  async insert(
+    record_or_records: Insertable<T> | readonly Insertable<T>[],
+  ): Promise<Schema<T> | Schema<T>[]> {
+    if (is.array(record_or_records)) {
+      const input_records = record_or_records as readonly Insertable<T>[];
+      if (input_records.length === 0) return [];
+      const records = input_records.map(record => {
+        assert.dict(record);
+        const prepared = this.#prepare_insert(strip_undefined(record));
+        return this.#schema.parse(prepared);
+      });
+      return await this.db.createMany(this.#as, records);
+    }
+
+    const record = record_or_records as Insertable<T>;
     assert.dict(record);
 
     const prepared = this.#prepare_insert(strip_undefined(record));

@@ -18,7 +18,7 @@ import is from "@rcompat/is";
 import type { Dict } from "@rcompat/type";
 import type { DataKey, Parsed } from "pema";
 import p from "pema";
-import type { Sql } from "postgres";
+import type { Sql, TransactionSql } from "postgres";
 import postgres from "postgres";
 
 /** PostgreSQL endpoint, credentials, and optional pool controls. */
@@ -246,8 +246,12 @@ export default class PostgreSQL
     }, { debug: this.#debug });
   }
 
-  async #sql<Out = unknown>(q: string, params?: unknown[]) {
-    return await this.#db.unsafe(q, params as UnsafeParams) as Out;
+  async #sql<Out = unknown>(
+    q: string,
+    params?: unknown[],
+    client: Sql | TransactionSql = this.#db,
+  ) {
+    return await client.unsafe(q, params as UnsafeParams) as Out;
   }
 
   async #capture(name: string, query: string, params?: unknown[]) {
@@ -444,14 +448,18 @@ export default class PostgreSQL
     };
   }
 
-  async #generate_pk(pk: NonNullable<PK>, as: As) {
+  async #generate_pk(
+    pk: NonNullable<PK>,
+    as: As,
+    client: Sql | TransactionSql = this.#db,
+  ) {
     const type = as.types[pk];
 
     if (base.is_uuid_type(type)) return base.generate_uuid(type);
 
     if (base.BIGINT_STRING_TYPES.includes(type)) {
       const q = Q`SELECT MAX((${pk})::numeric)::text AS v FROM ${as.table}`;
-      const rows = await this.#sql<{ v: PK }[]>(q);
+      const rows = await this.#sql<{ v: PK }[]>(q, undefined, client);
       return !is.null(rows[0]?.v) ? BigInt(rows[0].v) + 1n : 1n;
     }
 
@@ -521,6 +529,107 @@ export default class PostgreSQL
     const q = Q`INSERT INTO ${table} (${keys}) VALUES (${values})`;
     await this.#sql(q, params);
     return to_insert as O;
+  }
+
+  async createMany<O extends Dict>(
+    as: As,
+    records: readonly Dict[],
+  ): Promise<O[]> {
+    if (records.length === 0) return [];
+    for (const record of records) assert.dict(record);
+
+    const pk = as.pk;
+    const generated_bigint = !is.null(pk) &&
+      base.BIGINT_STRING_TYPES.includes(as.types[pk]) &&
+      records.some(record => !(pk in record));
+    const generated_client_keys = !is.null(pk)
+      ? records.filter(record => !(pk in record) && (
+        base.is_uuid_type(as.types[pk]) ||
+        base.BIGINT_STRING_TYPES.includes(as.types[pk])
+      )).length
+      : 0;
+    const parameter_count = records.reduce(
+      (count, record) => count + Object.keys(record).length,
+      generated_client_keys,
+    );
+    const limit = 65_535;
+    if (parameter_count > limit) {
+      throw E.batch_parameters_exceeded(limit, parameter_count);
+    }
+
+    if (generated_bigint) {
+      return await this.#db.begin(async transaction => {
+        await transaction.unsafe(
+          `LOCK TABLE ${quote(as.table)} IN EXCLUSIVE MODE`,
+        );
+        return await this.#create_many<O>(as, records, transaction);
+      }) as O[];
+    }
+    return await this.#create_many<O>(as, records, this.#db);
+  }
+
+  async #create_many<O extends Dict>(
+    as: As,
+    records: readonly Dict[],
+    client: Sql | TransactionSql,
+  ): Promise<O[]> {
+
+    const pk = as.pk;
+    const prepared: Dict[] = [];
+    let database_generated = false;
+    let generated_bigint: bigint | undefined;
+    for (const record of records) {
+      if (is.null(pk) || pk in record) {
+        prepared.push(record);
+        continue;
+      }
+      if (as.generate_pk === false) throw E.pk_required(pk);
+      const type = as.types[pk];
+      if (base.is_uuid_type(type)) {
+        prepared.push({ ...record, [pk]: base.generate_uuid(type) });
+      } else if (base.BIGINT_STRING_TYPES.includes(type)) {
+        generated_bigint = is.undefined(generated_bigint)
+          ? await this.#generate_pk(pk, as, client) as bigint
+          : generated_bigint + 1n;
+        prepared.push({ ...record, [pk]: generated_bigint });
+      } else {
+        database_generated = true;
+        prepared.push(record);
+      }
+    }
+
+    const fields = Object.keys(as.types).filter(field =>
+      prepared.some(record => field in record) ||
+      database_generated && field === pk,
+    );
+    const params: unknown[] = [];
+    const values: string[] = [];
+    for (const record of prepared) {
+      const row: string[] = [];
+      for (const field of fields) {
+        if (!(field in record)) {
+          row.push("DEFAULT");
+          continue;
+        }
+        params.push(await bind_value(as.types[field], record[field]));
+        row.push(ph(params.length, as.types[field]));
+      }
+      values.push(`(${row.join(", ")})`);
+    }
+    const table = quote(as.table);
+    const columns = fields.map(quote).join(", ");
+    const returning = database_generated ? ` RETURNING ${quote(pk!)}` : "";
+    const query = `INSERT INTO ${table} (${columns}) VALUES ${
+      values.join(", ")
+    }${returning}`;
+    if (this.#debug) this.#explain[as.table] = { query, plans: [] };
+    const rows = await this.#sql<Dict[]>(query, params, client);
+    if (!database_generated) return prepared as O[];
+
+    const type = as.types[pk!];
+    return prepared.map((record, index) => pk! in record
+      ? record as O
+      : { ...record, [pk!]: unbind_value(type, rows[index][pk!]) } as O);
   }
 
   read(as: As, args: {

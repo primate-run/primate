@@ -1,5 +1,6 @@
 import PostgreSQL from "#PostgreSQL";
 import typemap from "#typemap";
+import { Code } from "@primate/core/db/errors";
 import baseTest from "@primate/core/db/test";
 import testFork from "@primate/core/db/testFork";
 import testSQL from "@primate/core/db/testSQL";
@@ -231,6 +232,57 @@ testSQL(db, setup => {
       assert(row.data).equals(value);
     });
   });
+
+  query_equals("bulk insert uses one multi-row statement", async () => {
+    await db.createMany(users, [
+      { id: 1, name: "alice", age: 30 },
+      { id: 2, name: "bob", age: 25 },
+    ]);
+  }, `INSERT INTO "users" ("id", "name", "age")
+    VALUES ($1, $2, $3), ($4, $5, $6)`);
+
+  dbTest.case("bulk insert rejects the PostgreSQL parameter limit",
+    async assert => {
+      await $(async () => {
+        const records = Array.from({ length: 21_846 }, (_, id) => ({
+          id: id + 1,
+          name: "user",
+          age: 1,
+        }));
+        let rejected: unknown;
+        try {
+          await db.createMany(users, records);
+        } catch (error) {
+          rejected = error;
+        }
+        assert((rejected as { code?: string }).code)
+          .equals(Code.batch_parameters_exceeded);
+        assert(await db.read(users, { count: true, where: {} })).equals(0);
+      });
+    });
+
+  dbTest.case("concurrent bulk inserts return distinct generated keys",
+    async assert => {
+      await $(async () => {
+        const [first, second] = await Promise.all([
+          db.createMany<{ id: number; name: string }>(users, [
+            { name: "first-a", age: 1 },
+            { name: "first-b", age: 2 },
+          ]),
+          db.createMany<{ id: number; name: string }>(users, [
+            { name: "second-a", age: 3 },
+            { name: "second-b", age: 4 },
+          ]),
+        ]);
+        const ids = [...first, ...second].map(record => record.id);
+        assert(new Set(ids).size).equals(4);
+        for (const record of [...first, ...second]) {
+          const [stored] = await db.read(users, { where: { id: record.id } });
+          assert(stored.name).equals(record.name);
+        }
+        assert(await db.read(users, { count: true, where: {} })).equals(4);
+      });
+    });
 
   query_equals("select all",
     () => db.read(users, { where: {} }),

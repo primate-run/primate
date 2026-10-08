@@ -274,6 +274,9 @@ function sql_placeholder_missing(key: string) {
 function sql_input_missing(key: string) {
   return t`query placeholder ${key} has no matching parameter`;
 }
+function batch_parameters_exceeded(limit: number, count: number) {
+  return t`bulk insert requires ${count} parameters, exceeding limit ${limit}`;
+}
 
 const MISC = error.coded({
   option_unknown,
@@ -288,6 +291,7 @@ const MISC = error.coded({
   unapplied_migrations,
   sql_placeholder_missing,
   sql_input_missing,
+  batch_parameters_exceeded,
 });
 
 const errors = {

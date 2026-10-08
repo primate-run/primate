@@ -134,6 +134,24 @@ const draft: NewPost = {
 await Post.insert(draft);
 ```
 
+Pass an array to insert several independent records atomically. Primate applies
+schema validation and defaults to every record before writing, and returns the
+inserted records in input order with their generated keys.
+
+```ts
+const posts = await Post.insert([
+  { title: "First post", body: "..." },
+  { title: "Second post", body: "..." },
+]);
+```
+
+An empty array returns an empty array without contacting the database. If
+validation or a database constraint fails, none of the records are inserted.
+Primate does not split oversized batches because doing so would weaken that
+atomicity guarantee. Database statement and parameter limits therefore bound a
+single batch; divide independent work explicitly when separate atomic batches
+are acceptable.
+
 ## Relations
 
 Define relationships between stores inline in the schema using `store.relation`.

@@ -195,7 +195,7 @@ export default <D extends DB>(db: D) => {
       lastname: undefined,
     };
     assert(insert).type<typeof User.Insert>();
-    const record: Parameters<typeof User.insert>[0] = {
+    const record: typeof User.Insert = {
       age: undefined,
       id: undefined,
       name: undefined,
@@ -211,6 +211,60 @@ export default <D extends DB>(db: D) => {
       lastname: undefined,
     };
     assert(insert).type<Omit<typeof User.Insert, "name">>();
+  });
+
+  $store("insert: empty batch is a no-op", User, async assert => {
+    const inserted = await User.insert([]);
+    assert(inserted).equals([]);
+    assert(await User.count()).equals(0);
+  });
+
+  $store("insert: batch preserves defaults, keys and order", User,
+    async assert => {
+      const records = [
+        { age: 20, name: "First" },
+        { age: 30 },
+        { age: 40, name: "Third" },
+      ];
+      const before = structuredClone(records);
+      const inserted = await User.insert(records);
+
+      assert(inserted.map(record => record.name))
+        .equals(["First", "Donald", "Third"]);
+      assert(new Set(inserted.map(record => record.id)).size).equals(3);
+      assert(records).equals(before);
+      assert(await User.count()).equals(3);
+    });
+
+  $store("insert: concurrent batches generate distinct keys", User,
+    async assert => {
+      const [first, second] = await Promise.all([
+        User.insert([{ name: "First" }, { name: "Second" }]),
+        User.insert([{ name: "Third" }, { name: "Fourth" }]),
+      ]);
+      const inserted = [...first, ...second];
+      assert(new Set(inserted.map(record => record.id)).size).equals(4);
+      assert(await User.count()).equals(4);
+    });
+
+  $store("insert: validates the entire batch before writing", User,
+    async assert => {
+      await throws(assert, Code.wrong_type, () => User.insert([
+        { name: "Valid" },
+        { name: 1 as any },
+      ]));
+      assert(await User.count()).equals(0);
+    });
+
+  $store("insert: duplicate batch is atomic", User, async assert => {
+    const id = crypto.randomUUID();
+    try {
+      await User.insert([
+        { id, name: "First" },
+        { id, name: "Duplicate" },
+      ]);
+    } catch { /* expected database constraint error */ }
+    assert(await User.count()).equals(0);
   });
 
   const UserN = store({
@@ -236,6 +290,28 @@ export default <D extends DB>(db: D) => {
   });
 
   const USER_STORES = [User, UserN, UserB];
+
+  for (const S of [UserN, UserB] as const) {
+    $store(`insert: batch generates ordered ${S.table} keys`, S,
+      async assert => {
+        const insert = S.insert.bind(S) as (
+          records: readonly { name: string }[],
+        ) => Promise<Array<{ id: unknown; name: string }>>;
+        const [inserted, concurrent] = await Promise.all([
+          insert([
+            { name: "First" },
+            { name: "Second" },
+            { name: "Third" },
+          ]),
+          insert([{ name: "Fourth" }, { name: "Fifth" }]),
+        ]);
+        assert(inserted.map(record => record.name))
+          .equals(["First", "Second", "Third"]);
+        const ids = [...inserted, ...concurrent].map(record => record.id);
+        assert(new Set(ids).size).equals(5);
+        assert(await S.count()).equals(5);
+      });
+  }
 
   const Status = p.enum({ UNCONFIRMED: 0, CONFIRMED: 1 });
 
@@ -355,7 +431,7 @@ export default <D extends DB>(db: D) => {
 
       try {
         for (const u of Object.values(USERS)) {
-          for (const S of USER_STORES) await S.insert(u);
+          for (const S of USER_STORES) await (S as Store<any>).insert(u);
         }
         await body(assert);
       } finally {

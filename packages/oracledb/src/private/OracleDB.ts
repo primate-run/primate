@@ -125,22 +125,27 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
     return this.#connection!;
   }
 
-  async #connect() {
-    if (is.undefined(this.#connection)) {
-      const { username, password, host, port, database } = this.#config;
-      this.#connection = await oracledb.getConnection({
-        user: username,
-        password,
-        connectString: `${host}:${port}/${database}`,
-      });
-      // return objects as plain dicts with lowercase keys
-      this.#connection.callTimeout = 0;
-    }
-    return this.#connection;
+  async #open() {
+    const { username, password, host, port, database } = this.#config;
+    const connection = await oracledb.getConnection({
+      user: username,
+      password,
+      connectString: `${host}:${port}/${database}`,
+    });
+    connection.callTimeout = 0;
+    return connection;
   }
 
-  async #sql<Out = unknown>(q: string, params: unknown[] = []): Promise<Out> {
-    const conn = await this.#connect();
+  async #connect() {
+    return this.#connection ??= await this.#open();
+  }
+
+  async #sql<Out = unknown>(
+    q: string,
+    params: unknown[] = [],
+    connection?: oracledb.Connection,
+  ): Promise<Out> {
+    const conn = connection ?? await this.#connect();
 
     const EXECUTE_OPTIONS = {
       outFormat: oracledb.OUT_FORMAT_OBJECT,
@@ -577,6 +582,14 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
   }
 
   async create<O extends Dict>(as: As, record: Dict): Promise<O> {
+    return await this.#create<O>(as, record, true);
+  }
+
+  async #create<O extends Dict>(
+    as: As,
+    record: Dict,
+    autoCommit: boolean,
+  ): Promise<O> {
     assert.dict(record);
 
     const pk = as.pk;
@@ -641,10 +654,88 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
       : `INSERT INTO ${table} VALUES (DEFAULT) RETURNING ${quote(pk)} INTO :out`;
 
     const conn = await this.#connect();
-    const result = await conn.execute(q, [...params, out_bind], { autoCommit: true });
+    const result = await conn.execute(q, [...params, out_bind], { autoCommit });
     const out = (result.outBinds as unknown[])[0];
     const pk_raw = is.array(out) ? out[0] : out;
     return { ...record, [pk]: unbind_value(type, pk_raw) } as O;
+  }
+
+  async createMany<O extends Dict>(
+    as: As,
+    records: readonly Dict[],
+  ): Promise<O[]> {
+    if (records.length === 0) return [];
+    for (const record of records) assert.dict(record);
+
+    const conn = await this.#open();
+    try {
+      const pk = as.pk;
+      const prepared: Dict[] = [];
+      let generated_numeric: number | bigint | undefined;
+      const needs_numeric = !is.null(pk) &&
+        !base.is_uuid_type(as.types[pk]) &&
+        records.some(record => !(pk in record));
+      if (needs_numeric) {
+        await this.#sql(
+          `LOCK TABLE ${quote(as.table)} IN EXCLUSIVE MODE`,
+          [],
+          conn,
+        );
+      }
+
+      for (const record of records) {
+        if (is.null(pk) || pk in record) {
+          prepared.push(record);
+          continue;
+        }
+        if (as.generate_pk === false) throw E.pk_required(pk);
+        const type = as.types[pk];
+        if (base.is_uuid_type(type)) {
+          prepared.push({ ...record, [pk]: base.generate_uuid(type) });
+        } else {
+          if (is.undefined(generated_numeric)) {
+            const rows = await this.#sql<{ v: string | null }[]>(
+              `SELECT MAX(TO_NUMBER(${quote(pk)})) AS v
+                FROM ${quote(as.table)}`,
+              [],
+              conn,
+            );
+            generated_numeric = base.BIGINT_STRING_TYPES.includes(type)
+              ? (!is.nullish(rows[0]?.v) ? BigInt(rows[0].v) + 1n : 1n)
+              : (!is.nullish(rows[0]?.v) ? Number(rows[0].v) + 1 : 1);
+          } else if (is.bigint(generated_numeric)) {
+            generated_numeric++;
+          } else {
+            generated_numeric += 1;
+          }
+          prepared.push({ ...record, [pk]: generated_numeric });
+        }
+      }
+
+      let fields = Object.keys(as.types).filter(field =>
+        prepared.some(record => field in record),
+      );
+      if (fields.length === 0) fields = [Object.keys(as.types)[0]];
+      const keys = fields.map(quote).join(", ");
+      const values = fields.map((_, index) => `:${index + 1}`).join(", ");
+      const binds: unknown[][] = await Promise.all(prepared.map(record =>
+        Promise.all(fields.map(field =>
+          bind_value(as.types[field], field in record ? record[field] : null),
+        )),
+      ));
+      const query = `INSERT INTO ${quote(as.table)} (${keys}) VALUES (${values})`;
+      await conn.executeMany(query, binds as any[], {
+        autoCommit: false,
+        batchErrors: false,
+      });
+      await conn.commit();
+      return prepared as O[];
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally {
+      await conn.close();
+    }
   }
 
   #create_params(as: As, record: Dict) {

@@ -199,6 +199,7 @@ export default class JSONDB implements DB<Tables> {
   #directory: FileRef;
   #tables: Tables = {};
   #types: PartialDict<Types> = {};
+  #write = Promise.resolve();
 
   constructor(config?: typeof config_schema.input) {
     const parsed = config_schema.parse(config);
@@ -284,8 +285,19 @@ export default class JSONDB implements DB<Tables> {
 
   close() { }
 
-  #next_id(as: As) {
-    const table = this.#use(as.table);
+  async #exclusive<O>(operation: () => Promise<O>): Promise<O> {
+    const previous = this.#write;
+    let release!: () => void;
+    this.#write = new Promise<void>(resolve => { release = resolve; });
+    await previous;
+    try {
+      return await operation();
+    } finally {
+      release();
+    }
+  }
+
+  #next_id(as: As, table = this.#use(as.table)) {
     const size = table.length;
     const pk = assert.defined(as.pk);
     const type = as.types[pk];
@@ -300,30 +312,72 @@ export default class JSONDB implements DB<Tables> {
   }
 
   async create<O extends Dict>(as: As, record: Dict): Promise<O> {
-    assert.nonempty(record);
+    return await this.#exclusive(async () => {
+      assert.nonempty(record);
 
-    await this.#load(as.table);
-    const table = this.#use(as.table);
-    const pk = as.pk;
+      await this.#load(as.table);
+      const table = this.#use(as.table);
+      const pk = as.pk;
 
-    let to_insert = record;
+      let to_insert = record;
 
-    if (!is.null(pk) && !(pk in record)) {
-      if (as.generate_pk === false) throw E.pk_required(pk);
-      to_insert = { ...record, [pk]: this.#next_id(as) };
-    }
-
-    if (!is.null(pk)) {
-      const pv = to_insert[pk];
-      if (is.defined(table.find(s => s[pk] === pv))) {
-        throw E.pk_duplicate(pk);
+      if (!is.null(pk) && !(pk in record)) {
+        if (as.generate_pk === false) throw E.pk_required(pk);
+        to_insert = { ...record, [pk]: this.#next_id(as) };
       }
-    }
 
-    table.push({ ...to_insert });
-    await this.#persist(as.table);
+      if (!is.null(pk)) {
+        const pv = to_insert[pk];
+        if (is.defined(table.find(s => s[pk] === pv))) {
+          throw E.pk_duplicate(pk);
+        }
+      }
 
-    return to_insert as O;
+      table.push({ ...to_insert });
+      await this.#persist(as.table);
+
+      return to_insert as O;
+    });
+  }
+
+  async createMany<O extends Dict>(
+    as: As,
+    records: readonly Dict[],
+  ): Promise<O[]> {
+    if (records.length === 0) return [];
+    return await this.#exclusive(async () => {
+      await this.#load(as.table);
+
+      const table = this.#use(as.table);
+      const staged = table.map(record => ({ ...record }));
+      const inserted: Dict[] = [];
+      const pk = as.pk;
+      for (const record of records) {
+        assert.nonempty(record);
+        let to_insert = record;
+        if (!is.null(pk) && !(pk in record)) {
+          if (as.generate_pk === false) throw E.pk_required(pk);
+          to_insert = { ...record, [pk]: this.#next_id(as, staged) };
+        }
+        if (!is.null(pk)) {
+          const pv = to_insert[pk];
+          if (is.defined(staged.find(stored => stored[pk] === pv))) {
+            throw E.pk_duplicate(pk);
+          }
+        }
+        staged.push({ ...to_insert });
+        inserted.push(to_insert);
+      }
+
+      this.#tables[as.table] = staged;
+      try {
+        await this.#persist(as.table);
+      } catch (error) {
+        this.#tables[as.table] = table;
+        throw error;
+      }
+      return inserted as O[];
+    });
   }
 
   read(as: As, args: {
@@ -423,7 +477,7 @@ export default class JSONDB implements DB<Tables> {
           if (is.defined(r_limit)) candidates = candidates.slice(0, r_limit);
 
           const got = candidates[0];
-          out[i][r_name] = got ? project_rel(got) : null;
+          out[i][r_name] = is.defined(got) ? project_rel(got) : null;
         }
 
         continue;
@@ -458,7 +512,7 @@ export default class JSONDB implements DB<Tables> {
         if (kind === "one") {
           if (is.defined(r_limit)) rows = rows.slice(0, r_limit);
           const got = rows[0];
-          out[i][r_name] = got ? project_rel(got) : null;
+          out[i][r_name] = is.defined(got) ? project_rel(got) : null;
         } else {
           if (is.defined(r_limit)) rows = rows.slice(0, r_limit);
           out[i][r_name] = rows.map(project_rel);
@@ -470,6 +524,10 @@ export default class JSONDB implements DB<Tables> {
   }
 
   async update(as: As, args: { set: DataDict; where: DataDict }) {
+    return await this.#exclusive(() => this.#update(as, args));
+  }
+
+  async #update(as: As, args: { set: DataDict; where: DataDict }) {
     assert.nonempty(args.set);
     assert.dict(args.where);
 
@@ -496,6 +554,10 @@ export default class JSONDB implements DB<Tables> {
   }
 
   async delete(as: As, args: { where: DataDict }) {
+    return await this.#exclusive(() => this.#delete(as, args));
+  }
+
+  async #delete(as: As, args: { where: DataDict }) {
     assert.nonempty(args.where);
 
     await this.#load(as.table);

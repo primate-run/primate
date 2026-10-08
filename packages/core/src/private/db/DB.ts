@@ -55,6 +55,11 @@ export default interface DB<Client = unknown> {
 
   create<O extends Dict>(as: As, record: Dict): MaybePromise<O>;
 
+  createMany<O extends Dict>(
+    as: As,
+    records: readonly Dict[],
+  ): MaybePromise<O[]>;
+
   read(as: As, args: {
     count: true;
     where: Dict;

@@ -274,6 +274,7 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
 
         // ignore if doesn't exist
         await db.dropCollection(collection).catch(() => { });
+        await db.collection("__primate_keys").deleteOne({ _id: collection as any });
       },
       introspect: async (name, pk) => {
         const client = (this.#client ??= await this.#factory());
@@ -375,6 +376,31 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
     return Number(max) + 1;
   }
 
+  async #reserve_pks(as: As, count: number): Promise<number | bigint> {
+    const collection = await this.#collection(as.table);
+    const pipeline = [{ $group: { _id: null, max: { $max: "$_id" } } }];
+    const results = await collection.aggregate(pipeline).toArray();
+    const type = as.types[as.pk!];
+    const bigint = base.BIGINT_STRING_TYPES.includes(type);
+    const max = bigint
+      ? BigInt(results[0]?.max ?? 0)
+      : Number(results[0]?.max ?? 0);
+    const counters = await this.#collection("__primate_keys");
+    const id = as.table as any;
+    await counters.updateOne(
+      { _id: id },
+      { $max: { value: max as any } },
+      { upsert: true },
+    );
+    const reserved = await counters.findOneAndUpdate(
+      { _id: id },
+      { $inc: { value: (bigint ? BigInt(count) : count) as any } },
+      { returnDocument: "before" },
+    );
+    const previous = reserved!.value as number | bigint;
+    return bigint ? BigInt(previous) + 1n : Number(previous) + 1;
+  }
+
   async create<O extends Dict>(as: As, record: Dict): Promise<O> {
     assert.dict(record);
 
@@ -417,6 +443,66 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
     }
 
     return result as O;
+  }
+
+  async createMany<O extends Dict>(
+    as: As,
+    records: readonly Dict[],
+  ): Promise<O[]> {
+    if (records.length === 0) return [];
+    for (const record of records) assert.dict(record);
+
+    const collection = await this.#collection(as.table);
+    const pk = as.pk;
+    const generated_count = !is.null(pk) &&
+      !base.is_uuid_type(as.types[pk])
+      ? records.filter(record => !(pk in record)).length
+      : 0;
+    let generated: string | number | bigint | undefined = generated_count > 0
+      ? await this.#reserve_pks(as, generated_count)
+      : undefined;
+    const docs: Dict[] = [];
+    const results: Dict[] = [];
+
+    for (const record of records) {
+      const doc: Dict = {};
+      const result: Dict = { ...record };
+      if (!is.null(pk)) {
+        const type = as.types[pk];
+        let pk_value: unknown;
+        if (pk in record) {
+          pk_value = record[pk];
+        } else {
+          if (as.generate_pk === false) throw E.pk_required(pk);
+          if (base.is_uuid_type(type)) generated = base.generate_uuid(type);
+          else if (is.undefined(generated)) {
+            throw new Error("missing key reservation");
+          }
+          pk_value = generated;
+          result[pk] = pk_value;
+          if (is.bigint(generated)) generated++;
+          else if (is.number(generated)) generated++;
+        }
+        doc._id = base.is_uuid_type(type)
+          ? await bind_value(type, pk_value)
+          : pk_value;
+      }
+      for (const [field, value] of Object.entries(record)) {
+        if (field !== pk) doc[field] = await bind_value(as.types[field], value);
+      }
+      docs.push(doc);
+      results.push(result);
+    }
+
+    const session = this.#client!.startSession();
+    try {
+      await session.withTransaction(async () => {
+        await collection.insertMany(docs, { ordered: true, session });
+      });
+    } finally {
+      await session.endSession();
+    }
+    return results as O[];
   }
 
   read(as: As, args: {

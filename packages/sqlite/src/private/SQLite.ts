@@ -163,6 +163,7 @@ export default class SQLite implements SQLDB<Client> {
   #client?: Client;
   #debug = false;
   #explain: Dict<{ query: string; plans: string[] }> = {};
+  #write = Promise.resolve();
 
   static config: typeof schema.input;
 
@@ -170,6 +171,18 @@ export default class SQLite implements SQLDB<Client> {
     const parsed = schema.parse(config);
     this.#factory = () => new Client(parsed.database, { safeIntegers: true });
     this.#debug = options?.debug ?? false;
+  }
+
+  async #exclusive<O>(operation: () => Promise<O>): Promise<O> {
+    const previous = this.#write;
+    let release!: () => void;
+    this.#write = new Promise<void>(resolve => { release = resolve; });
+    await previous;
+    try {
+      return await operation();
+    } finally {
+      release();
+    }
   }
 
   get #db() {
@@ -415,6 +428,10 @@ export default class SQLite implements SQLDB<Client> {
   }
 
   async create<O extends Dict>(as: As, record: Dict): Promise<O> {
+    return await this.#exclusive(() => this.#create_record<O>(as, record));
+  }
+
+  async #create_record<O extends Dict>(as: As, record: Dict): Promise<O> {
     assert.dict(record);
 
     const pk = as.pk;
@@ -452,6 +469,99 @@ export default class SQLite implements SQLDB<Client> {
     const query = Q`INSERT INTO ${table} (${keys}) VALUES (${values})`;
     this.#sql(query).run(await bind(as.types, to_insert));
     return to_insert as O;
+  }
+
+  async createMany<O extends Dict>(
+    as: As,
+    records: readonly Dict[],
+  ): Promise<O[]> {
+    if (records.length === 0) return [];
+    for (const record of records) assert.dict(record);
+
+    const pk = as.pk;
+    const client_generated_pk = !is.null(pk) && records.some(record =>
+      !(pk in record) && (
+        base.is_uuid_type(as.types[pk]) ||
+        base.BIGINT_STRING_TYPES.includes(as.types[pk])
+      ),
+    );
+    const field_count = Math.max(1, Object.keys(as.types).filter(field =>
+      records.some(record => field in record) ||
+      client_generated_pk && field === pk,
+    ).length);
+    const parameter_count = field_count * records.length;
+    const limit = 32_766;
+    if (parameter_count > limit) {
+      throw E.batch_parameters_exceeded(limit, parameter_count);
+    }
+
+    return await this.#exclusive(async () => {
+      this.#sql("BEGIN IMMEDIATE").run();
+      try {
+        const prepared: Dict[] = [];
+        let generated_bigint: bigint | undefined;
+        let database_generated = false;
+
+        for (const record of records) {
+          if (is.null(pk) || pk in record) {
+            prepared.push(record);
+            continue;
+          }
+          if (as.generate_pk === false) throw E.pk_required(pk);
+          const type = as.types[pk];
+          if (base.is_uuid_type(type)) {
+            prepared.push({ ...record, [pk]: base.generate_uuid(type) });
+          } else if (base.BIGINT_STRING_TYPES.includes(type)) {
+            generated_bigint = is.undefined(generated_bigint)
+              ? this.#generate_pk(as) as bigint
+              : generated_bigint + 1n;
+            prepared.push({ ...record, [pk]: generated_bigint });
+          } else {
+            database_generated = true;
+            prepared.push(record);
+          }
+        }
+
+        let fields = Object.keys(as.types).filter(field =>
+          prepared.some(record => field in record),
+        );
+        if (fields.length === 0) fields = [Object.keys(as.types)[0]];
+
+        const params: Dict = {};
+        const values: string[] = [];
+        for (let i = 0; i < prepared.length; i++) {
+          const placeholders: string[] = [];
+          for (const field of fields) {
+            const key = `${field}__${i}`;
+            params[key] = field in prepared[i] ? prepared[i][field] : null;
+            placeholders.push(`${BIND_BY}${key}`);
+          }
+          values.push(`(${placeholders.join(", ")})`);
+        }
+
+        const returning = database_generated
+          ? ` RETURNING ${sql.quote(pk!)}`
+          : "";
+        const query = `INSERT INTO ${sql.quote(as.table)} (${
+          fields.map(sql.quote).join(", ")
+        }) VALUES ${values.join(", ")}${returning}`;
+        const statement = this.#sql(query);
+        const bound = await bind(as.types, params);
+        const rows = database_generated
+          ? statement.all(bound) as Dict[]
+          : (statement.run(bound), []);
+        this.#sql("COMMIT").run();
+
+        if (!database_generated) return prepared as O[];
+        const type = as.types[pk!];
+        return prepared.map((record, index) => pk! in record
+          ? record as O
+          : { ...record, [pk!]: unbind_one(type, rows[index][pk!]) } as O);
+      } catch (error) {
+        this.#sql("ROLLBACK").run();
+        throw error;
+      }
+    });
   }
 
   read(as: As, args: {
@@ -729,6 +839,10 @@ export default class SQLite implements SQLDB<Client> {
   }
 
   async update(as: As, args: { set: DataDict; where: DataDict }) {
+    return await this.#exclusive(() => this.#update(as, args));
+  }
+
+  async #update(as: As, args: { set: DataDict; where: DataDict }) {
     assert.nonempty(args.set);
     assert.dict(args.where);
 
@@ -742,6 +856,10 @@ export default class SQLite implements SQLDB<Client> {
   }
 
   async delete(as: As, args: { where: DataDict }) {
+    return await this.#exclusive(() => this.#delete(as, args));
+  }
+
+  async #delete(as: As, args: { where: DataDict }) {
     assert.nonempty(args.where);
 
     const WHERE = this.#where(as.types, args.where);

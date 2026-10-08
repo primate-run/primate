@@ -16,7 +16,12 @@ import sql from "@primate/core/db/sql";
 import assert from "@rcompat/assert";
 import is from "@rcompat/is";
 import type { Dict } from "@rcompat/type";
-import type { Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import type {
+  Pool,
+  PoolConnection,
+  ResultSetHeader,
+  RowDataPacket,
+} from "mysql2/promise";
 import mysql from "mysql2/promise";
 import type { DataKey, Parsed } from "pema";
 import p from "pema";
@@ -172,13 +177,21 @@ export default class MySQL
     }, { debug: this.#debug });
   }
 
-  async #sql<T = RowDataPacket[]>(query: string, params?: unknown) {
-    const [rows] = await this.#db.query(query, params as any);
+  async #sql<T = RowDataPacket[]>(
+    query: string,
+    params?: unknown,
+    client: Pool | PoolConnection = this.#db,
+  ) {
+    const [rows] = await client.query(query, params as any);
     return rows as T;
   }
 
-  async #execute<T = ResultSetHeader>(query: string, params?: Dict) {
-    const [result] = await this.#db.execute(query, params as any);
+  async #execute<T = ResultSetHeader>(
+    query: string,
+    params?: Dict,
+    client: Pool | PoolConnection = this.#db,
+  ) {
+    const [result] = await client.execute(query, params as any);
     return result as T;
   }
 
@@ -357,7 +370,7 @@ export default class MySQL
     return params;
   }
 
-  async #generate_pk(as: As) {
+  async #generate_pk(as: As, client: Pool | PoolConnection = this.#db) {
     const pk = as.pk!;
     const type = as.types[pk];
     const table = as.table;
@@ -367,7 +380,7 @@ export default class MySQL
     if (base.BIGINT_STRING_TYPES.includes(type)) {
       const cast = bigint_cast(sql.quote(pk));
       const q = `SELECT MAX(${cast}) AS v FROM ${sql.quote(table)}`;
-      const rows = await this.#sql<RowDataPacket[]>(q);
+      const rows = await this.#sql<RowDataPacket[]>(q, undefined, client);
       const v = rows[0]?.v;
       return v ? BigInt(v) + 1n : 1n;
     }
@@ -392,6 +405,14 @@ export default class MySQL
   }
 
   async create<O extends Dict>(as: As, record: Dict): Promise<O> {
+    return await this.#create_record<O>(as, record, this.#db);
+  }
+
+  async #create_record<O extends Dict>(
+    as: As,
+    record: Dict,
+    client: Pool | PoolConnection,
+  ): Promise<O> {
     assert.dict(record);
 
     const pk = as.pk;
@@ -403,7 +424,7 @@ export default class MySQL
       const query = keys.length > 0
         ? Q`INSERT INTO ${table} (${keys}) VALUES (${values})`
         : Q`INSERT INTO ${table} () VALUES ()`;
-      await this.#sql(query, await this.#create_params(as.types, record));
+      await this.#sql(query, await this.#create_params(as.types, record), client);
       return record as O;
     }
 
@@ -418,18 +439,138 @@ export default class MySQL
         ? Q`INSERT INTO ${table} (${keys}) VALUES (${values})`
         : Q`INSERT INTO ${table} () VALUES ()`;
       const result = await this.#execute<ResultSetHeader>(query,
-        await this.#create_params(as.types, record));
+        await this.#create_params(as.types, record), client);
       const pk_value = unbind_value(type, result.insertId);
       return { ...record, [pk]: pk_value } as O;
     }
 
     // string or bigint, generate manually
-    const pk_value = await this.#generate_pk(as);
+    const pk_value = await this.#generate_pk(as, client);
     const to_insert = { ...record, [pk]: pk_value };
     const [keys, values] = this.#create(to_insert);
     const query = Q`INSERT INTO ${table} (${keys}) VALUES (${values})`;
-    await this.#sql(query, await this.#create_params(as.types, to_insert));
+    await this.#sql(query, await this.#create_params(as.types, to_insert), client);
     return to_insert as O;
+  }
+
+  async createMany<O extends Dict>(
+    as: As,
+    records: readonly Dict[],
+  ): Promise<O[]> {
+    if (records.length === 0) return [];
+    for (const record of records) assert.dict(record);
+
+    const pk = as.pk;
+    const client_generated_pk = !is.null(pk) && records.some(record =>
+      !(pk in record) && (
+        base.is_uuid_type(as.types[pk]) ||
+        base.BIGINT_STRING_TYPES.includes(as.types[pk])
+      ),
+    );
+    const field_count = Math.max(1, Object.keys(as.types).filter(field =>
+      records.some(record => field in record) ||
+      client_generated_pk && field === pk,
+    ).length);
+    const parameter_count = field_count * records.length;
+    const limit = 65_535;
+    if (parameter_count > limit) {
+      throw E.batch_parameters_exceeded(limit, parameter_count);
+    }
+
+    const connection = await this.#db.getConnection();
+    await connection.beginTransaction();
+    let lock: string | undefined;
+    try {
+      const generated_type = is.null(pk) ? undefined : as.types[pk];
+      const needs_bigint = !is.null(pk) &&
+        base.BIGINT_STRING_TYPES.includes(generated_type!) &&
+        records.some(record => !(pk in record));
+      if (needs_bigint) {
+        lock = `primate:${this.#config.database}:${as.table}:pk`;
+        const rows = await this.#sql<RowDataPacket[]>(
+          "SELECT GET_LOCK(:lock, 30) AS acquired",
+          { lock },
+          connection,
+        );
+        if (Number(rows[0]?.acquired) !== 1) {
+          throw new Error("bulk insert lock timeout");
+        }
+      }
+
+      const prepared: Dict[] = [];
+      let generated_bigint: bigint | undefined;
+      let database_generated = false;
+      for (const record of records) {
+        if (is.null(pk) || pk in record) {
+          prepared.push(record);
+          continue;
+        }
+        if (as.generate_pk === false) throw E.pk_required(pk);
+        const type = as.types[pk];
+        if (base.is_uuid_type(type)) {
+          prepared.push({ ...record, [pk]: base.generate_uuid(type) });
+        } else if (base.BIGINT_STRING_TYPES.includes(type)) {
+          generated_bigint = is.undefined(generated_bigint)
+            ? await this.#generate_pk(as, connection) as bigint
+            : generated_bigint + 1n;
+          prepared.push({ ...record, [pk]: generated_bigint });
+        } else {
+          database_generated = true;
+          prepared.push(record);
+        }
+      }
+
+      let fields = Object.keys(as.types).filter(field =>
+        prepared.some(record => field in record),
+      );
+      if (fields.length === 0) fields = [Object.keys(as.types)[0]];
+      const params: Dict = {};
+      const values: string[] = [];
+      for (let i = 0; i < prepared.length; i++) {
+        const placeholders: string[] = [];
+        for (const field of fields) {
+          const key = `${field}__${i}`;
+          params[key] = field in prepared[i]
+            ? await bind_value(as.types[field], prepared[i][field])
+            : null;
+          placeholders.push(`${BIND_BY}${key}`);
+        }
+        values.push(`(${placeholders.join(", ")})`);
+      }
+      const query = `INSERT INTO ${sql.quote(as.table)} (${
+        fields.map(sql.quote).join(", ")
+      }) VALUES ${values.join(", ")}`;
+      const result = await this.#execute<ResultSetHeader>(
+        query,
+        params,
+        connection,
+      );
+      await connection.commit();
+
+      if (!database_generated) return prepared as O[];
+      const increment_rows = await this.#sql<RowDataPacket[]>(
+        "SELECT @@auto_increment_increment AS v",
+        undefined,
+        connection,
+      );
+      const increment = Number(increment_rows[0].v);
+      let generated = Number(result.insertId);
+      const type = as.types[pk!];
+      return prepared.map(record => {
+        if (pk! in record) return record as O;
+        const value = unbind_value(type, generated);
+        generated += increment;
+        return { ...record, [pk!]: value } as O;
+      });
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      if (is.defined(lock)) {
+        await this.#sql("SELECT RELEASE_LOCK(:lock)", { lock }, connection);
+      }
+      connection.release();
+    }
   }
 
   read(as: As, args: {
