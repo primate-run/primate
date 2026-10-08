@@ -68,8 +68,19 @@ export type NavigateOptions = {
 type NavigationResult = "completed" | "failed" | "superseded" | "unloading";
 
 let current = 0;
-const supersede = () => ++current;
+let controller: AbortController | undefined;
+const supersede = () => {
+  controller?.abort();
+  controller = new AbortController();
+  return ++current;
+};
 const active = (operation: number) => operation === current;
+const signal = (operation: number) => {
+  if (active(operation) && is.defined(controller)) return controller.signal;
+  const aborted = new AbortController();
+  aborted.abort();
+  return aborted.signal;
+};
 
 async function update(data: Data, valid: () => boolean = () => true) {
   if (!valid()) return false;
@@ -113,15 +124,15 @@ async function goto(
     const path = target.pathname + target.search;
     const { requested, response } = await transport.refetch(
       path + target.hash,
-      { headers },
+      { headers, signal: signal(operation) },
     );
     if (operation !== current) return "superseded";
     if (preserve_location
       && requested.pathname + requested.search !== path) return "failed";
 
-    if (transport.is_json(response)) {
+    if (transport.is_json(response) || transport.is_page(response)) {
       if (!response.ok) return "failed";
-      const data = await response.json();
+      const data = await transport.page(response);
       if (operation !== current) return "superseded";
       if (!await update(data, () => operation === current)
         || operation !== current) return "superseded";
@@ -168,13 +179,13 @@ async function go(
   );
   const options = has_event ? {} : options_or_event as NavigateOptions;
   const event = has_event ? options_or_event as Event : passed_event;
-  const operation = supersede();
   const { location } = globalThis;
   const url = new URL(href, location.href);
   const { hash, pathname, search } = url;
   let destination_hash = hash;
 
   if (url.origin !== location.origin) {
+    supersede();
     if (is.undefined(event)) location.assign(url.toString());
     return;
   }
@@ -182,6 +193,7 @@ async function go(
   event?.preventDefault();
 
   if (options.shallow === true && location.pathname === pathname) {
+    supersede();
     const target = `${pathname}${search}${hash}`;
     if (options.replace === true) {
       storage.replace({}, target, false);
@@ -199,6 +211,7 @@ async function go(
   }
 
   if (location.pathname !== pathname || location.search !== search) {
+    const operation = supersede();
     const completed = await goto(url, true, destination => {
       destination_hash = destination.hash;
       scroll_hash(destination.hash);
@@ -233,6 +246,7 @@ const navigate = {
   go,
   goto,
   refresh,
+  signal,
   shallow,
   scroll_hash,
   update,

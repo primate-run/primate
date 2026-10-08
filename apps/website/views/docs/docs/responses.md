@@ -130,6 +130,70 @@ Layouts can use `response.page` too. A `+layout.ts` route looks for a collocated
 `+layout` component, such as `+layout.tsx`, `+layout.svelte`, or
 `+layout.vue`.
 
+### Deferred props
+
+Use `response.defer` for independent page or layout props that should not hold
+up a client-side navigation.
+
+```ts
+import response from "primate/response";
+import route from "primate/route";
+
+export default route({
+  async get() {
+    const task = await loadTask();
+
+    return response.page({
+      task,
+      activity: response.defer(loadActivity(task)),
+      changes: response.defer(loadChanges(task)),
+    });
+  },
+});
+```
+
+Primate sends the page and immediate props first. Each deferred prop is a
+promise during client navigation, so use the frontend's normal async boundary.
+For example, Svelte can await it directly.
+
+```svelte
+{#await activity}
+  <p>Loading activity…</p>
+{:then items}
+  <Activity items={items} />
+{:catch error}
+  <p>Could not load activity: {error.message}</p>
+{/await}
+```
+
+In React 19, unwrap the prop inside a Suspense boundary. The value is already
+resolved during server rendering, so account for both forms.
+
+```tsx
+import { Suspense, use } from "react";
+
+function Activity({ value }) {
+  const items = value instanceof Promise ? use(value) : value;
+  return <ActivityList items={items} />;
+}
+
+<Suspense fallback={<p>Loading activity…</p>}>
+  <Activity value={activity} />
+</Suspense>
+```
+
+The inferred prop type is `T | Promise<T>`. This works with native promise or
+async primitives in Svelte, React, Vue, Solid, Angular, Marko, Voby, and Web
+Components. Frontends without client-side rendering resolve the value normally
+on the server.
+
+Only direct page and layout props are deferred. Values nested inside another
+object are not separate rendering boundaries. Initial document requests also
+resolve deferred props before server rendering; streaming those requests is a
+separate concern. If a deferred operation fails after navigation starts, its
+prop promise rejects and the frontend boundary handles the error. Starting a
+new navigation aborts the previous streamed response.
+
 ## Error
 Serve a `404 Not Found` error page as `text/html`.
 [s=responses/error/simple]

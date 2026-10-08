@@ -5,6 +5,7 @@ function server_only(name: string): never {
 export default {
   abort: () => server_only("abort"),
   binary: () => server_only("binary"),
+  defer: () => server_only("defer"),
   error: () => server_only("error"),
   json: () => server_only("json"),
   redirect: () => server_only("redirect"),

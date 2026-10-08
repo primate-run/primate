@@ -1,5 +1,6 @@
 import assets from "#client/assets";
 import type Data from "#client/Data";
+import { DEFERRED_MIME } from "#deferred";
 import navigate from "#client/navigate";
 import { onNavigation } from "#client/navigation-event";
 import root from "#client/root";
@@ -29,6 +30,96 @@ const data = {
   ssr: false,
   view: "Next",
 } as Data;
+
+test.case("begin aborts the preceding navigation", assert => {
+  const first = navigate.begin();
+  const signal = navigate.signal(first);
+  assert(signal.aborted).false();
+
+  navigate.begin();
+  assert(signal.aborted).true();
+});
+
+test.case("superseding a stream aborts its deferred prop", async assert => {
+  const originals = {
+    document: Object.getOwnPropertyDescriptor(globalThis, "document"),
+    location: Object.getOwnPropertyDescriptor(globalThis, "location"),
+    refetch: transport.refetch,
+    same: root.same,
+    update: root.update,
+  };
+  let aborted = false;
+  let later: Promise<unknown> | undefined;
+
+  Object.assign(root, {
+    same: () => true,
+    update(next: Data) {
+      later = (next.props as Record<string, unknown>).later as Promise<unknown>;
+    },
+  });
+  transport.refetch = async (_input, init = {}) => {
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(`${JSON.stringify({
+          type: "view",
+          data: { ...data, props: { later: null } },
+          deferred: [{ id: 0, index: 0, key: "later" }],
+        })}\n`));
+        init.signal?.addEventListener("abort", () => {
+          aborted = true;
+          controller.error(new DOMException("Aborted", "AbortError"));
+        });
+      },
+    });
+    return {
+      redirected: false,
+      requested: new URL("https://primate.run/next"),
+      response: new Response(body, { headers: {
+        "Content-Type": DEFERRED_MIME,
+        "Primate-Response": "view",
+      } }),
+    };
+  };
+  Object.defineProperties(globalThis, {
+    document: {
+      configurable: true,
+      value: { scrollingElement: { scrollTop: 0 } },
+    },
+    location: {
+      configurable: true,
+      value: new URL("https://primate.run/current"),
+    },
+  });
+
+  try {
+    const operation = navigate.begin();
+    const result = await navigate.goto(
+      new URL("https://primate.run/next"),
+      false,
+      undefined,
+      operation,
+    );
+    assert(result).equals("completed");
+    assert(later).defined();
+
+    navigate.begin();
+    assert(aborted).true();
+    try {
+      await later;
+      assert().fail("aborted deferred prop should reject");
+    } catch (error) {
+      assert((error as Error).name).equals("AbortError");
+    }
+  } finally {
+    Object.assign(root, { same: originals.same, update: originals.update });
+    transport.refetch = originals.refetch;
+    for (const name of ["document", "location"] as const) {
+      const descriptor = originals[name];
+      if (is.undefined(descriptor)) Reflect.deleteProperty(globalThis, name);
+      else Object.defineProperty(globalThis, name, descriptor);
+    }
+  }
+});
 
 test.case("superseded form stops after deferred disposal", async assert => {
   const dispose_entered = deferred();

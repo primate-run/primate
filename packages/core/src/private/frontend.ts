@@ -17,6 +17,13 @@ import type Module from "#Module";
 import type RequestFacade from "#request/RequestFacade";
 import { observed } from "#request/observed";
 import { route_group, route_path } from "#route/group";
+import {
+  DEFERRED_MIME,
+  props as view_props,
+  resolve_views,
+  split_views,
+  stream as deferred_stream,
+} from "#response/deferred";
 import type ResponseFunction from "#response/ResponseFunction";
 import type ServeApp from "#serve/App";
 import hash from "@rcompat/crypto/hash";
@@ -196,20 +203,27 @@ export default function frontend_module<
         if (as_layout) return load(view, props, app);
         const partition = app.client_partitions.resolve(request.url.pathname).name;
         const group = is.string(route) ? route_group(route) : undefined;
-        const views = (await fn.async.map(layouts as Layout[], layout =>
+        const loaded = (await fn.async.map(layouts as Layout[], layout =>
           Promise.resolve(layout(app, { as_layout: true }, request))))
           // set the actual page as the last view
           .concat(load(view, props, app));
+
+        const navigation = csr
+          && request.headers.try("Accept") === http.MIME.APPLICATION_JSON;
+        const prepared = navigation
+          ? split_views(loaded)
+          : { pending: [], views: await resolve_views(loaded) };
+        const views = prepared.views;
 
         const $request = request.toJSON();
         const i18n = request.try<ContextData>("i18n");
         const $props = init.layouts
           ? {
             views: await fn.async.map(views, ({ name }) => normalize(name)),
-            props: views.map(c => c.props),
+            props: view_props(views, true),
             request: $request,
           }
-          : { props, request: $request };
+          : { props: view_props(views, false), request: $request };
         const client: ClientData = {
           assets: app.client_assets(
             partition,
@@ -232,15 +246,24 @@ export default function frontend_module<
           ...$props,
         };
 
-        if (csr && request.headers.try("Accept") === http.MIME.APPLICATION_JSON) {
+        if (navigation) {
+          const headers = {
+            ...app.headers(),
+            "Cache-Control": "no-store",
+            "Primate-Response": "view",
+          };
+          if (prepared.pending.length > 0) {
+            return deferred_stream(client, prepared.pending, {
+              headers: { ...headers, "Content-Type": DEFERRED_MIME },
+              status: options.status ?? http.Status.OK,
+            });
+          }
           const json_body = JSON.stringify(client);
           return new Response(json_body, {
             headers: {
-              ...app.headers(),
+              ...headers,
               "Content-Type": http.MIME.APPLICATION_JSON,
               "Content-Length": String(app.body_length(json_body)),
-              "Cache-Control": "no-store",
-              "Primate-Response": "view",
             },
             status: options.status ?? http.Status.OK,
           });
@@ -270,7 +293,7 @@ export default function frontend_module<
             }
             : {
               view: app.views.get(view) as S,
-              props,
+              props: views[0]!.props,
               request: $request,
             };
 

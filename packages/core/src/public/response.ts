@@ -1,5 +1,6 @@
 import abort from "#response/abort";
 import binary from "#response/binary";
+import defer from "#response/defer";
 import error from "#response/error";
 import json from "#response/json";
 import page from "#response/page";
@@ -10,9 +11,12 @@ import view from "#response/view";
 import ws from "#response/ws";
 import $null from "#response/null";
 
+export type { Deferred } from "#response/defer";
+
 const response = {
   abort,
   binary,
+  defer,
   error,
   json,
   page,

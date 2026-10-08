@@ -1,4 +1,7 @@
 import storage from "#client/storage";
+import type Data from "#client/Data";
+import { read as read_deferred } from "#client/deferred";
+import { DEFERRED_MIME } from "#deferred";
 import http from "@rcompat/http";
 import is from "@rcompat/is";
 
@@ -64,9 +67,20 @@ function is_json(response: Response) {
   return raw.split(";")[0].trim() === http.MIME.APPLICATION_JSON;
 }
 
+function is_deferred(response: Response) {
+  const raw = response.headers.get("content-type") ?? "";
+  return raw.split(";")[0].trim() === DEFERRED_MIME;
+}
+
 function is_page(response: Response) {
-  return is_json(response)
+  return (is_json(response) || is_deferred(response))
     && response.headers.get("Primate-Response") === "view";
+}
+
+async function page(response: Response): Promise<Data> {
+  return is_deferred(response)
+    ? await read_deferred(response)
+    : await response.json() as Data;
 }
 
 async function submit(pathname: string, body: any, method: string) {
@@ -81,6 +95,6 @@ async function submit(pathname: string, body: any, method: string) {
   return response;
 }
 
-const transport = { refetch, is_json, is_page, submit };
+const transport = { refetch, is_json, is_page, page, submit };
 
 export default transport;

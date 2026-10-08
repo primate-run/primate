@@ -22,7 +22,12 @@ async function submit(
   });
   const { redirected, requested, response } = await transport.refetch(
     target,
-    { body, headers: merged_headers, method },
+    {
+      body,
+      headers: merged_headers,
+      method,
+      signal: navigate.signal(operation),
+    },
   );
   if (!navigate.active(operation)) return response;
 
@@ -38,7 +43,7 @@ async function submit(
     const scrollTop = document.scrollingElement?.scrollTop ?? 0;
 
     if (!await navigate.update(
-      await response.json(),
+      await transport.page(response),
       () => navigate.active(operation),
     ) || !navigate.active(operation)) return response;
 
@@ -56,7 +61,7 @@ async function submit(
 
   if (transport.is_page(response)) {
     if (await navigate.update(
-      await response.json(),
+      await transport.page(response),
       () => navigate.active(operation),
     ) && navigate.active(operation)) {
       const destination = requested.pathname + requested.search;

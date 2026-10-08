@@ -2,6 +2,16 @@ import transport from "#client/transport";
 import test from "@rcompat/test";
 import is from "@rcompat/is";
 
+test.case("recognizes streamed page responses", assert => {
+  const response = new Response(null, { headers: {
+    "Content-Type": "application/x-ndjson",
+    "Primate-Response": "view",
+  } });
+
+  assert(transport.is_page(response)).true();
+  assert(transport.is_json(response)).false();
+});
+
 test.case(
   "client transport preserves redirect-chain fragments",
   async assert => {
