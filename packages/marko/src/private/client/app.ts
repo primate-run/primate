@@ -10,6 +10,7 @@ import HeadClientView from "#tags/HeadClient";
 import client from "@primate/core/client";
 import type { Dict } from "@rcompat/type";
 import RootView from "marko:root";
+import { run } from "marko/debug/dom";
 import is from "@rcompat/is";
 
 head.initialize();
@@ -48,6 +49,8 @@ export default class MarkoApp {
       // Marko's DOM renderer cannot mount dynamic content inside <template>.
       Object.assign(HeadView as object, HeadClientView as object);
       instance = (RootView as any).mount(props, document.body);
+      // Drain mount updates before a deferred value queues another render.
+      run();
     };
 
     const invalidate = () => render(current, true);

@@ -6,6 +6,27 @@ const csr = env.try("CSR") !== "0";
 
 test.frontend.style(browser);
 
+test.case("preserves await across sibling mount state", async assert => {
+  if (!csr) return;
+  await using tab = await browser.open();
+  await tab.goto("/props");
+  await tab.waitfor(() => tab.get("#mounted-state").text() === "mounted");
+
+  const link = tab.window.document.createElement("a");
+  link.id = "deferred-state-link";
+  link.href = "/deferred-state";
+  tab.window.document.body.append(link);
+  await tab.click("#deferred-state-link");
+  await tab.waitfor(() => tab.get("#deferred-state-pending").exists());
+  assert(tab.get("#mounted-state").text()).equals("mounted");
+
+  await tab.window.fetch("/resolve-deferred-state");
+
+  await tab.waitfor(() => tab.get("#deferred-state-ready").exists(), 5000);
+  assert(tab.get("#mounted-state").text()).equals("mounted");
+  assert(tab.get("#deferred-state-ready").text()).equals("ready");
+});
+
 test.case("style module", async assert => {
   await using tab = await browser.open();
   await tab.goto("/style-module");

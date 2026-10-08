@@ -1,0 +1,16 @@
+import MountedState from "@/components/MountedState";
+
+export interface Input {
+  later: string | Promise<string>;
+}
+
+<try>
+  <await|later|=input.later>
+    <p id="deferred-state-ready">${later}</p>
+  </await>
+  <@placeholder>
+    <p id="deferred-state-pending">Loading…</p>
+  </@placeholder>
+</try>
+
+<MountedState/>
