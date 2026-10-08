@@ -5,6 +5,7 @@ import testFork from "@primate/core/db/testFork";
 import testSQL from "@primate/core/db/testSQL";
 import test from "@rcompat/test";
 import type { JSONValue } from "@rcompat/type";
+import p from "pema";
 import postgres from "postgres";
 import is from "@rcompat/is";
 
@@ -546,11 +547,7 @@ testSQL(db, setup => {
 
   dbTest.case("ddl with no input or output", async assert => {
     await $(async () => {
-      const createIndex = db.sql({
-        query: "CREATE INDEX IF NOT EXISTS idx_users_name ON users (name)",
-      });
-
-      await createIndex();
+      await db.sql("CREATE INDEX IF NOT EXISTS idx_users_name ON users (name)");
       assert(true).equals(true);
     });
   });
@@ -559,11 +556,34 @@ testSQL(db, setup => {
     "raw SQL without input preserves colon-word text",
     async assert => {
       await $(async () => {
-        await db.sql({ query: `SELECT '{"key":true}'::jsonb` })();
+        await db.sql(`SELECT '{"key":true}'::jsonb`);
         assert(true).equals(true);
       });
     },
   );
+
+  dbTest.case("raw SQL preserves PostgreSQL quoted literals", async assert => {
+    await $(async () => {
+      const results = await db.sql({
+        query: "SELECT $$:plain$$ AS plain, $tag$:tagged$tag$ AS tagged, "
+          + "E'it\\'s :escaped' AS escaped, :value::text AS value",
+        params: { value: "bound" },
+        output: p.array(p({
+          plain: p.string,
+          tagged: p.string,
+          escaped: p.string,
+          value: p.string,
+        })),
+      });
+
+      assert(results).equals([{
+        plain: ":plain",
+        tagged: ":tagged",
+        escaped: "it's :escaped",
+        value: "bound",
+      }]);
+    });
+  });
 
   dbTest.case("introspects datetime columns", async assert => {
     await db.schema.create("datetime_test", { name: "id", generate: true }, {

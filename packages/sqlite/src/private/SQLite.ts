@@ -1,15 +1,15 @@
 import typemap from "#typemap";
 import type {
   As,
-  CheckPlaceholders,
   DataDict,
-  ExtractPlaceholders,
   PK, ReadArgs, ReadRelationsArgs,
   Schema, Sort,
+  SQLOptions,
+  SQLResult,
   SQLDB,
   Types, With,
 } from "@primate/core/db";
-import base from "@primate/core/db";
+import base, { replace_sql_parameters } from "@primate/core/db";
 import E from "@primate/core/db/errors";
 import sql from "@primate/core/db/sql";
 import assert from "@rcompat/assert";
@@ -17,7 +17,7 @@ import is from "@rcompat/is";
 import type { PrimitiveParam } from "@rcompat/sqlite";
 import Client from "@rcompat/sqlite";
 import type { Dict } from "@rcompat/type";
-import type { DataKey, ObjectType, Parsed, Storable } from "pema";
+import type { DataKey, Parsed } from "pema";
 import p from "pema";
 
 type Binds = Dict<PrimitiveParam>;
@@ -755,56 +755,30 @@ export default class SQLite implements SQLDB<Client> {
     this.#db.close();
   }
 
-  sql<
-    Q extends string,
-    I extends ObjectType<{
-      [K in ExtractPlaceholders<Q>]: Parsed<unknown>
-    }> | undefined,
-    O extends Parsed<unknown> | undefined,
-  >(options: {
-    input?: I extends ObjectType<any> ? CheckPlaceholders<I, Q> : I;
-    query: Q;
-    output?: O;
-  }):
-    (args: I extends ObjectType<any> ? I["infer"] : void)
-      => Promise<O extends Parsed<unknown> ? O["infer"] : void> {
-    if (is.defined(options.input)) {
-      const placeholders = new Set(
-        [...options.query.matchAll(/:(\w+)/g)].map(m => m[1]),
-      );
-      const input_keys = new Set(Object.keys(options.input.properties));
-      for (const key of input_keys) {
-        if (!placeholders.has(key)) throw E.sql_placeholder_missing(key);
-      }
-      for (const key of placeholders) {
-        if (!input_keys.has(key)) throw E.sql_input_missing(key);
-      }
+  sql(query: string): Promise<void>;
+  sql<Q extends string, O extends Parsed<unknown> | undefined = undefined>(
+    options: SQLOptions<Q, O>,
+  ): SQLResult<O>;
+  async sql(request: string | {
+    query: string;
+    params?: Dict;
+    output?: { parse(value: unknown): unknown };
+  }) {
+    const options = is.string(request) ? { query: request } : request;
+    const binds: Binds = {};
+    const query = replace_sql_parameters(
+      options.query,
+      options.params,
+      name => {
+        binds[`${BIND_BY}${name}`] = options.params![name] as PrimitiveParam;
+        return `${BIND_BY}${name}`;
+      },
+    );
+    const statement = this.#sql(query);
+    if (is.undefined(options.output)) {
+      statement.run(binds);
+      return;
     }
-
-    return async args => {
-      const input = is.defined(options.input)
-        ? options.input.parse(args)
-        : undefined;
-
-      const query = is.defined(options.input)
-        ? options.query.replace(/:(\w+)/g, (_, name) => `$${name}`)
-        : options.query;
-
-      const binds = is.defined(input)
-        ? await bind(
-          Object.fromEntries(
-            Object.entries(options.input!.properties)
-              .map(([k, v]) => [k, (v as Storable).datatype]),
-          ),
-          input as Dict,
-        )
-        : {};
-
-      const rows = this.#sql(query).all(binds) as Dict[];
-
-      return (is.defined(options.output)
-        ? options.output.parse(rows)
-        : undefined) as never;
-    };
+    return options.output.parse(statement.all(binds) as Dict[]);
   }
 }

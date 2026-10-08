@@ -269,10 +269,10 @@ function migration_out_of_order(id: number, name: string, current: number) {
 Renumber ${name} above ${current} before applying migrations.`;
 }
 function sql_placeholder_missing(key: string) {
-  return t`input key ${key} has no matching placeholder in query`;
+  return t`parameter ${key} has no matching placeholder in query`;
 }
 function sql_input_missing(key: string) {
-  return t`query placeholder ${key} has no matching input key`;
+  return t`query placeholder ${key} has no matching parameter`;
 }
 
 const MISC = error.coded({

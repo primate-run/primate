@@ -576,24 +576,21 @@ export default Base.extend(User => {
 
 ## Bespoke SQL
 
-Store schemas can be passed directly to `db.sql` for typed raw SQL queries,
-letting you reuse your existing type definitions without duplication:
+Use `db.sql` when an operation is clearer as raw SQL than as a Store query:
 
 ```ts
 import db from "@/config/db";
-import User from "@/stores/User";
+import p from "pema";
 
-const findByAge = db.sql({
-  input: User.schema,
+const results = await db.sql({
   query: "SELECT name FROM users WHERE age > :age",
+  params: { age: 18 },
   output: p.array(p({ name: p.string })),
 });
-
-const results = await findByAge({ age: 18 });
 ```
 
-TypeScript enforces that every required field in the store schema has a
-matching placeholder in the query. Optional fields are exempt.
+TypeScript checks named placeholders against `params`, and the optional output
+schema validates and types the returned rows.
 
-See the [databases](/docs/database#typed-bespoke-sql) page for the full
+See the [databases](/docs/database#raw-sql) page for the full
 `db.sql` API.

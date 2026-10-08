@@ -1,5 +1,4 @@
 import type SQLDB from "#db/SQLDB";
-import { Code } from "#db/errors";
 import test from "@rcompat/test";
 import p from "pema";
 
@@ -24,6 +23,24 @@ const posts = {
     id: dt.u32, user_id: dt.u32, title: dt.string,
   },
 };
+
+function _check_sql_types(db: SQLDB) {
+  void db.sql({ query: "SELECT ':literal', value::jsonb" });
+  void db.sql({
+    query: "SELECT $$:plain$$, $tag$:tagged$tag$, E'it\\'s :escaped'",
+  });
+  void db.sql({
+    query: "SELECT $$:plain$$, $tag$:tagged$tag$, :value",
+    params: { value: 1 },
+  });
+  // @ts-expect-error a parameterized query requires parameters
+  void db.sql({ query: "SELECT :age" });
+  void db.sql({
+    query: "SELECT :age",
+    // @ts-expect-error parameters cannot contain unrelated keys
+    params: { age: 18, name: "alice" },
+  });
+}
 
 const transactions = {
   table: "transactions",
@@ -92,18 +109,17 @@ export default function testSQL(db: SQLDB, cb: (setup: Setup) => void) {
   test.ended(() => db.close());
 
   test.group("sql", () => {
-    test.case("select with input and output", async assert => {
+    test.case("select with parameters and output", async assert => {
       await $(async () => {
         await db.create(users, { id: 1, name: "alice", age: 30 });
         await db.create(users, { id: 2, name: "bob", age: 25 });
 
-        const findByAge = db.sql({
-          input: p({ age: p.u8 }),
+        const results = await db.sql({
+          params: { age: 24 },
           query: "SELECT name FROM users WHERE age > :age",
           output: p.array(p({ name: p.string })),
         });
 
-        const results = await findByAge({ age: 24 });
         assert(results.length).equals(2);
         assert(results[0].name).equals("alice");
         assert(results[1].name).equals("bob");
@@ -115,37 +131,34 @@ export default function testSQL(db: SQLDB, cb: (setup: Setup) => void) {
         await db.create(users, { id: 1, name: "alice", age: 30 });
         await db.create(users, { id: 2, name: "bob", age: 25 });
 
-        const findAll = db.sql({
+        const results = await db.sql({
           query: "SELECT name FROM users",
           output: p.array(p({ name: p.string })),
         });
 
-        const results = await findAll();
         assert(results.length).equals(2);
       });
     });
 
-    test.case("raw SQL without input preserves colon-word literals", async assert => {
+    test.case("raw SQL preserves colon-word literals", async assert => {
       await $(async () => {
         await db.create(users, { id: 1, name: "alice", age: 30 });
 
-        const selectLiteral = db.sql({
+        const results = await db.sql({
           query: "SELECT ':true' AS name FROM users",
           output: p.array(p({ name: p.string })),
         });
 
-        assert(await selectLiteral()).equals([{ name: ":true" }]);
+        assert(results).equals([{ name: ":true" }]);
       });
     });
 
-    test.case("insert with no output", async assert => {
+    test.case("insert with parameters and no output", async assert => {
       await $(async () => {
-        const insert = db.sql({
-          input: p({ name: p.string, age: p.u8 }),
+        await db.sql({
+          params: { name: "charlie", age: 20 },
           query: "INSERT INTO users (name, age) VALUES (:name, :age)",
         });
-
-        await insert({ name: "charlie", age: 20 });
 
         const rows = await db.read(users, { where: { name: "charlie" } });
         assert(rows.length).equals(1);
@@ -157,12 +170,10 @@ export default function testSQL(db: SQLDB, cb: (setup: Setup) => void) {
       await $(async () => {
         await db.create(users, { id: 1, name: "alice", age: 30 });
 
-        const updateAge = db.sql({
-          input: p({ age: p.u8, name: p.string }),
+        await db.sql({
+          params: { age: 31, name: "alice" },
           query: "UPDATE users SET age = :age WHERE name = :name",
         });
-
-        await updateAge({ age: 31, name: "alice" });
 
         const rows = await db.read(users, { where: { name: "alice" } });
         assert(rows[0].age).equals(31);
@@ -173,65 +184,46 @@ export default function testSQL(db: SQLDB, cb: (setup: Setup) => void) {
       await $(async () => {
         await db.create(users, { id: 1, name: "alice", age: 30 });
 
-        const deleteByName = db.sql({
-          input: p({ name: p.string }),
+        await db.sql({
+          params: { name: "alice" },
           query: "DELETE FROM users WHERE name = :name",
         });
-
-        await deleteByName({ name: "alice" });
 
         const rows = await db.read(users, { where: {} });
         assert(rows.length).equals(0);
       });
     });
 
-    test.case("input validation fails", async assert => {
+    test.case("repeated parameters", async assert => {
       await $(async () => {
-        const findByAge = db.sql({
-          input: p({ age: p.u8 }),
-          query: "SELECT name FROM users WHERE age > :age",
+        await db.create(users, { id: 1, name: "alice", age: 30 });
+        const results = await db.sql({
+          params: { age: 30 },
+          query: "SELECT name FROM users WHERE age = :age OR age = :age",
           output: p.array(p({ name: p.string })),
         });
-
-        try {
-          await findByAge({ age: -1 });
-          assert(false).true();
-        } catch {
-          assert(true).true();
-        }
+        assert(results).equals([{ name: "alice" }]);
       });
     });
 
     test.case("empty result", async assert => {
       await $(async () => {
-        const findByAge = db.sql({
-          input: p({ age: p.u8 }),
+        const results = await db.sql({
+          params: { age: 100 },
           query: "SELECT name FROM users WHERE age > :age",
           output: p.array(p({ name: p.string })),
         });
 
-        const results = await findByAge({ age: 100 });
         assert(results.length).equals(0);
       });
     });
 
-    test.case("placeholder in input but not in query", async assert => {
+    test.case("static SQL executes immediately", async assert => {
       await $(async () => {
-        assert(() => db.sql({
-          // @ts-expect-error 'name' in put but missing in query
-          input: p({ age: p.u8, name: p.string }),
-          query: "SELECT name FROM users WHERE age > :age",
-        })).throws(Code.sql_placeholder_missing);
-      });
-    });
-
-    test.case("placeholder in query but not in input", async assert => {
-      await $(async () => {
-        assert(() => db.sql({
-          // @ts-expect-error 'name' required but missing in input
-          input: p({ age: p.u8 }),
-          query: "SELECT name FROM users WHERE age > :age AND name = :name",
-        })).throws(Code.sql_input_missing);
+        const result = await db.sql(
+          "CREATE INDEX idx_users_age ON users (age)",
+        );
+        assert(result).equals(undefined);
       });
     });
 
@@ -239,13 +231,11 @@ export default function testSQL(db: SQLDB, cb: (setup: Setup) => void) {
       await $(async () => {
         await db.create(users, { id: 1, name: "alice", age: 30 });
 
-        const findAll = db.sql({
-          query: "SELECT name FROM users",
-          output: p.array(p({ name: p.u8 })),
-        });
-
         try {
-          await findAll();
+          await db.sql({
+            query: "SELECT name FROM users",
+            output: p.array(p({ name: p.u8 })),
+          });
           assert(false).true();
         } catch {
           assert(true).true();

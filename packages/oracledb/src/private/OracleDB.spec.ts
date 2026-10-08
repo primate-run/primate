@@ -17,11 +17,7 @@ testSQL(db, setup => {
 
   test.case("ddl with no input or output", async assert => {
     await $(async () => {
-      const createIndex = db.sql({
-        query: "CREATE INDEX idx_users_name ON users (name)",
-      });
-
-      await createIndex();
+      await db.sql("CREATE INDEX idx_users_name ON users (name)");
       assert(true).equals(true);
     });
   });

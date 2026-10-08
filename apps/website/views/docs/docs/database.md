@@ -133,86 +133,59 @@ The fork privately inherits the endpoint, credentials, and omitted pool
 controls. Closing it does not close the parent, and closing the parent does not
 close the fork. Call `close()` on every fork you create.
 
-## Typed bespoke SQL
+## Raw SQL
 
 For queries that don't fit the store API — complex joins, aggregates,
 database-specific functions, or raw DDL — all four SQL drivers (SQLite, MySQL,
-PostgreSQL, and OracleDB) expose `db.sql`:
+PostgreSQL, and OracleDB) expose `db.sql` for immediate execution:
 
 ```ts
 import db from "@/config/db";
 import p from "pema";
 
-const findByAge = db.sql({
-  input: p({ age: p.u8 }),
+const results = await db.sql({
   query: "SELECT name FROM users WHERE age > :age",
+  params: { age: 18 },
   output: p.array(p({ name: p.string })),
 });
-
-const results = await findByAge({ age: 18 });
 ```
 
-`db.sql` returns a function. Named placeholders (`:age`) map to input schema
-keys. TypeScript enforces at compile time that every placeholder has a matching
-input key and vice versa. Input is validated against the input schema before
-the query runs. Output is validated against the output schema after.
+Named placeholders such as `:age` map to `params` keys and are always passed
+through the driver's parameter-binding mechanism rather than interpolated into
+the query. TypeScript enforces that every placeholder has a matching parameter
+and that no unrelated parameters are supplied. An `output` schema validates the
+database result and supplies its inferred return type.
 
-Both `input` and `output` are optional. A write-only query needs no output:
+Both `params` and `output` are optional. A write-only query needs no output and
+returns `void`:
 
 ```ts
-const insert = db.sql({
-  input: p({ name: p.string, age: p.u8 }),
+await db.sql({
   query: "INSERT INTO users (name, age) VALUES (:name, :age)",
+  params: { name: "John", age: 30 },
 });
-
-await insert({ name: "John", age: 30 });
 ```
 
-A query with no parameters needs no input:
+A query with no parameters omits `params`:
 
 ```ts
-const findAll = db.sql({
+const results = await db.sql({
   query: "SELECT name FROM users",
   output: p.array(p({ name: p.string })),
 });
-
-const results = await findAll();
 ```
 
-DDL statements work too:
+The string shorthand executes static SQL and deliberately discards its result:
 
 ```ts
-const createIndex = db.sql({
-  query: "CREATE INDEX idx_users_name ON users (name)",
-});
-
-await createIndex();
+await db.sql("CREATE INDEX idx_users_age ON users (age)");
 ```
-
-### Store schema interoperability
-
-`db.sql` accepts a store's schema directly as input, letting you reuse your
-existing type definitions without duplication:
-
-```ts
-import db from "@/config/db";
-import User from "@/stores/User";
-
-const findByAge = db.sql({
-  input: User.schema,
-  query: "SELECT name FROM users WHERE age > :age",
-  output: p.array(p({ name: p.string })),
-});
-```
-
-TypeScript enforces that every required field in the store schema has a
-matching placeholder in the query. Optional fields are exempt. If a required
-field is missing from the query, the error tells you exactly which placeholders
-are missing.
 
 Placeholder translation is handled automatically per driver — SQLite uses
-`$name`, MySQL uses `:name` natively, PostgreSQL and OracleDB translate to
-positional parameters. You always write `:name` and the driver does the rest.
+`$name`, while MySQL, PostgreSQL, and OracleDB use positional parameters. You
+always write `:name` and the driver does the rest. Parameter values are raw
+driver values; use explicit SQL conversion functions or `db.client` for
+driver-specific representations and behavior.
 
 ## Typical project layout
 

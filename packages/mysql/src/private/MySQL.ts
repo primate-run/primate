@@ -1,16 +1,16 @@
 import typemap from "#typemap";
 import type {
   As, DataDict,
-  ExtractPlaceholders,
   ForkableDB, ForkOptions, PoolOptions,
   ReadArgs, ReadRelationsArgs,
   Schema,
+  SQLOptions,
+  SQLResult,
   Sort,
   SQLDB,
   Types, With,
-  CheckPlaceholders,
 } from "@primate/core/db";
-import base from "@primate/core/db";
+import base, { replace_sql_parameters } from "@primate/core/db";
 import E from "@primate/core/db/errors";
 import sql from "@primate/core/db/sql";
 import assert from "@rcompat/assert";
@@ -18,7 +18,7 @@ import is from "@rcompat/is";
 import type { Dict } from "@rcompat/type";
 import type { Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import mysql from "mysql2/promise";
-import type { DataKey, ObjectType, Parsed, Storable } from "pema";
+import type { DataKey, Parsed } from "pema";
 import p from "pema";
 
 const BIND_BY = ":";
@@ -172,7 +172,7 @@ export default class MySQL
     }, { debug: this.#debug });
   }
 
-  async #sql<T = RowDataPacket[]>(query: string, params?: Dict) {
+  async #sql<T = RowDataPacket[]>(query: string, params?: unknown) {
     const [rows] = await this.#db.query(query, params as any);
     return rows as T;
   }
@@ -721,48 +721,26 @@ export default class MySQL
     return result.affectedRows;
   }
 
-  sql<
-    Q extends string,
-    I extends ObjectType<{
-      [K in ExtractPlaceholders<Q>]: Parsed<unknown>
-    }> | undefined,
-    O extends Parsed<unknown> | undefined,
-  >(options: {
-    input?: I extends ObjectType<any> ? CheckPlaceholders<I, Q> : I;
-    query: Q;
-    output?: O;
-  }):
-    (args: I extends ObjectType<any> ? I["infer"] : void)
-      => Promise<O extends Parsed<unknown> ? O["infer"] : void> {
-    if (is.defined(options.input)) {
-      const placeholders = new Set(
-        [...options.query.matchAll(/:(\w+)/g)].map(m => m[1]),
-      );
-      const input_keys = new Set(Object.keys(options.input.properties));
-      for (const key of input_keys) {
-        if (!placeholders.has(key)) throw E.sql_placeholder_missing(key);
-      }
-      for (const key of placeholders) {
-        if (!input_keys.has(key)) throw E.sql_input_missing(key);
-      }
-    }
-    return async args => {
-      const input = is.defined(options.input)
-        ? options.input.parse(args)
-        : undefined;
-      const binds = is.defined(input)
-        ? await this.#create_params(
-          Object.fromEntries(
-            Object.entries(options.input!.properties)
-              .map(([k, v]) => [k, (v as Storable).datatype]),
-          ),
-          input as Dict,
-        )
-        : {};
-      const rows = await this.#sql<RowDataPacket[]>(options.query, binds);
-      return (is.defined(options.output)
-        ? options.output.parse(rows)
-        : undefined) as never;
-    };
+  sql(query: string): Promise<void>;
+  sql<Q extends string, O extends Parsed<unknown> | undefined = undefined>(
+    options: SQLOptions<Q, O>,
+  ): SQLResult<O>;
+  async sql(request: string | {
+    query: string;
+    params?: Dict;
+    output?: { parse(value: unknown): unknown };
+  }) {
+    const options = is.string(request) ? { query: request } : request;
+    const values: unknown[] = [];
+    const query = replace_sql_parameters(
+      options.query,
+      options.params,
+      name => {
+        values.push(options.params![name]);
+        return "?";
+      },
+    );
+    const rows = await this.#sql<RowDataPacket[]>(query, values);
+    return is.defined(options.output) ? options.output.parse(rows) : undefined;
   }
 }
