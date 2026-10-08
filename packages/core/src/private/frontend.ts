@@ -232,6 +232,7 @@ export default function frontend_module<
             options.template,
             Object.keys(options.placeholders ?? {}),
           ),
+          ...navigation ? {} : { routes: app.route_metadata },
           frontend: init.name,
           ...is.undefined(group) ? {} : { group },
           modules: {

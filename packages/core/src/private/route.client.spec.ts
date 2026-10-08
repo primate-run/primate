@@ -61,3 +61,29 @@ test.case("client route preserves URLSearchParams entries", async assert => {
     globalThis.fetch = original;
   }
 });
+
+test.case("route.with preserves client content type metadata", async assert => {
+  const original = globalThis.fetch;
+  let init: RequestInit | undefined;
+  globalThis.fetch = async (_, next_init) => {
+    init = next_init;
+    return new Response();
+  };
+
+  try {
+    const client = route({
+      post: route.with(
+        { contentType: "application/json" },
+        () => null,
+      ),
+    }).connect("/items");
+    await client.post({ body: { name: "Primate" } });
+
+    assert(client.post.contentType).equals("application/json");
+    assert(init?.body).equals('{"name":"Primate"}');
+    assert(new Headers(init?.headers).get("Content-Type"))
+      .equals("application/json");
+  } finally {
+    globalThis.fetch = original;
+  }
+});

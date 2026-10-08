@@ -24,7 +24,10 @@ import RequestBag from "#request/RequestBag";
 import { BodyPatch } from "#request/RequestBody";
 import type RequestFacade from "#request/RequestFacade";
 import FileRouter from "#route/FileRouter";
-import { group_entrypoint } from "#route/group";
+import {
+  group_entrypoint,
+  route_path as public_route_path,
+} from "#route/group";
 import RouteFailure from "#request/RouteFailure";
 import route from "#request/route";
 import request_storage from "#request/storage";
@@ -244,6 +247,10 @@ export default class ServeApp extends App {
   #templates: Dict<string>;
   #frontends: Map<string, ViewResponse> = new Map();
   #router: FileRouter;
+  #route_metadata: Record<
+    string,
+    Record<string, { contentType?: string }>
+  >;
   #entrypoints: Dict<Dict<string>> = {};
 
   constructor(rootfile: string, init: ServeInit) {
@@ -290,6 +297,14 @@ export default class ServeApp extends App {
         hook: { recursive: true },
       },
     }, init.routes.map(s => s[0]));
+    this.#route_metadata = Object.fromEntries(
+      init.routes.map(([path, routes]) => [
+        `/${public_route_path(path)}`,
+        Object.fromEntries(Object.entries(routes).map(([method, value]) => {
+          return [method, { contentType: value.options.contentType }];
+        })),
+      ]),
+    );
 
     if (init.mode === "development") this.module(dev_module());
 
@@ -326,6 +341,10 @@ export default class ServeApp extends App {
 
   get assets() {
     return this.#assets;
+  }
+
+  get route_metadata() {
+    return this.#route_metadata;
   }
 
   get router() {

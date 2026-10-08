@@ -9,6 +9,11 @@ type Import = {
   default: unknown;
 } & Dict;
 
+type Route = Dict<{
+  handler: unknown;
+  options: { contentType?: string };
+}>;
+
 type ServeInit = {
   assets: {
     client: Dict<{ mime: string; data: string }>;
@@ -19,7 +24,7 @@ type ServeInit = {
   views?: [string, Import][];
   pages?: [string, string][];
   facade: AppFacade;
-  routes: [string, { default: any }][];
+  routes: [string, Route][];
   mode: Mode;
   target: string;
   log: typeof LogSchema.infer;

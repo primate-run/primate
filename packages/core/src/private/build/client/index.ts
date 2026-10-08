@@ -6,7 +6,6 @@ import client_metadata from "#build/client/metadata";
 import plugin_frontend from "#build/client/plugin/frontend";
 import plugin_partition from "#build/client/plugin/partition";
 import plugin_route_group from "#build/client/plugin/route-group";
-import plugin_route_module from "#build/client/plugin/route-module";
 import plugin_route_view from "#build/client/plugin/route-view";
 import plugin_routes from "#build/client/plugin/routes";
 import plugin_server_stamp from "#build/client/plugin/server-stamp";
@@ -102,7 +101,6 @@ export default async function build_client(app: BuildApp) {
   app.plugin("client", plugin_app_request(app));
   app.plugin("client", plugin_route_view(app));
   app.plugin("client", plugin_route_group(app));
-  app.plugin("client", plugin_route_module(app));
   app.plugin("client", plugin_routes(app));
   app.plugin("client", plugin_server_stamp(app));
   app.plugin("client", plugin_entrypoint(app));

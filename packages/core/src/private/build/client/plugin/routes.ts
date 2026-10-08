@@ -36,8 +36,8 @@ export default function plugin_client_routes(app: BuildApp): Plugin {
         const pathname = route_path(rel);
         return {
           contents: `
-            import _mod from "app:route/${rel}";
-            export default _mod.connect(${JSON.stringify(`/${pathname}`)});
+            import route from "primate/route";
+            export default route.connect(${JSON.stringify(`/${pathname}`)});
           `,
           loader: "js",
           resolveDir: app.root.path,

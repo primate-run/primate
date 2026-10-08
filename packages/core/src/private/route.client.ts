@@ -35,6 +35,8 @@ type MethodMeta = {
   contentType?: string;
 };
 
+type RouteMetadata = Record<string, MethodMeta>;
+
 type RequestMeta<O extends RouteOptions> = {
   headers?: HeadersInit;
   signal?: AbortSignal;
@@ -118,52 +120,69 @@ function with_query(path: string, query?: Dict<string> | URLSearchParams) {
   return `${path}${path.includes("?") ? "&" : "?"}${search}`;
 }
 
-function route<R extends RouteHandlers>(handlers: R): ClientRoute<R> {
-  const r = {
-    _handlers: Object.fromEntries(
-      Object.entries(handlers).map(([method, value]) => {
-        const options = is_with(value) ? value.options : {};
-        return [method, { contentType: options.contentType }];
-      }),
-    ),
-    connect(path: string): ClientRoute<R> {
-      return Object.fromEntries(
-        Object.entries(this._handlers).map(([method, { contentType }]) => {
-          const fn = async (args: {
-            body?: unknown;
-            path?: PartialDict<string>;
-            query?: Dict<string> | URLSearchParams;
-            headers?: HeadersInit;
-            signal?: AbortSignal;
-          } = {}) => {
-            const resolved = is.defined(args.path)
-              ? path.replace(/\[{1,2}\.{0,3}([^\]]+)\]{1,2}/g, (match, key) => {
-                const is_rest = match.includes("...");
-                const is_optional = match.startsWith("[[");
-                const value = args.path![key];
-                if (is.undefined(value)) return is_optional ? "" : match;
-                return is_rest ? value : encodeURIComponent(value);
-              })
-              : path;
+function connect<R>(handlers: RouteMetadata, path: string): ClientRoute<R> {
+  return Object.fromEntries(
+    Object.entries(handlers).map(([method, { contentType }]) => {
+      const fn = async (args: {
+        body?: unknown;
+        path?: PartialDict<string>;
+        query?: Dict<string> | URLSearchParams;
+        headers?: HeadersInit;
+        signal?: AbortSignal;
+      } = {}) => {
+        const resolved = is.defined(args.path)
+          ? path.replace(
+            /\[{1,2}\.{0,3}([^\]]+)\]{1,2}/g,
+            (match, key) => {
+              const is_rest = match.includes("...");
+              const is_optional = match.startsWith("[[");
+              const value = args.path![key];
+              if (is.undefined(value)) return is_optional ? "" : match;
+              return is_rest ? value : encodeURIComponent(value);
+            },
+          )
+          : path;
 
-            return fetch(with_query(resolved, args.query), {
-              method: method.toUpperCase(),
-              headers: {
-                ...headers(contentType),
-                ...(args.headers ?? {}),
-              },
-              body: serialize_body(contentType, args.body),
-              signal: args.signal,
-            });
-          };
+        return fetch(with_query(resolved, args.query), {
+          method: method.toUpperCase(),
+          headers: {
+            ...headers(contentType),
+            ...(args.headers ?? {}),
+          },
+          body: serialize_body(contentType, args.body),
+          signal: args.signal,
+        });
+      };
 
-          return [method, Object.assign(fn, { contentType })];
-        }),
-      ) as ClientRoute<R>;
-    },
+      return [method, Object.assign(fn, { contentType })];
+    }),
+  ) as ClientRoute<R>;
+}
+
+function route<R extends RouteHandlers>(handlers: R): ClientRoute<R> & {
+  connect(path: string): ClientRoute<R>;
+} {
+  const metadata = Object.fromEntries(
+    Object.entries(handlers).map(([method, value]) => {
+      const options = is_with(value) ? value.options : {};
+      return [method, { contentType: options.contentType }];
+    }),
+  );
+  const r = connect<R>(metadata, "") as ClientRoute<R> & {
+    connect(path: string): ClientRoute<R>;
   };
+  r.connect = (path: string) => connect<R>(metadata, path);
   return r as never;
 }
+
+route.connect = function (path: string) {
+  const hydration = document.getElementById("hydration")?.textContent;
+  if (is.undefined(hydration)) return connect({}, path);
+  const data = JSON.parse(hydration) as {
+    routes?: Record<string, RouteMetadata>;
+  };
+  return connect(data.routes?.[path] ?? {}, path);
+};
 
 route.with = function <O extends RouteOptions, R extends ResponseLike>(
   options: O,

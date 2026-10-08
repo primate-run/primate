@@ -19,6 +19,7 @@ type ClientData<T extends Dict = Dict> = {
   frontend: string;
   group?: string;
   modules: ClientModules;
+  routes?: Record<string, Record<string, { contentType?: string }>>;
   partition: string;
   view: string;
   request: RequestView;
