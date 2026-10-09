@@ -5,6 +5,7 @@ import init from "./init.js";
 import migrate_apply from "./migrate-apply.js";
 import migrate_create from "./migrate-create.js";
 import migrate_status from "./migrate-status.js";
+import migrate_upgrade from "./migrate-upgrade.js";
 import serve from "./serve.js";
 import is from "@rcompat/is";
 
@@ -13,9 +14,13 @@ const commands = {
   dev,
   init,
   serve,
-  migrate_apply,
-  migrate_create,
-  migrate_status,
+};
+
+const migration = {
+  apply: migrate_apply,
+  create: migrate_create,
+  status: migrate_status,
+  upgrade: migrate_upgrade,
 };
 
 function unknown(command: string) {
@@ -29,17 +34,17 @@ function in_commands(command: string): command is keyof typeof commands {
     key === command || key.startsWith(command)));
 }
 
-export default function run_command(command_flag: string = "") {
-  const [command, action = ""] = command_flag.trim().split(":");
+export default function run_command(args: string[] = []) {
+  const [command = "", action = ""] = args;
   if (command === "") return dev;
 
+  if (command === "migration") {
+    if (action in migration) return migration[action as keyof typeof migration];
+    return unknown(action === "" ? "migration" : `migration ${action}`);
+  }
+
   if (in_commands(command)) {
-    if (action === "") return commands[command];
-    else {
-      const subcommand = `${command}_${action}`;
-      if (in_commands(subcommand)) return commands[subcommand];
-      return unknown(subcommand.replace("_", ":"));
-    }
+    return commands[command];
   }
   return unknown(command);
 };

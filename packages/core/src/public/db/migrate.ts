@@ -1,1 +1,1 @@
-export { default } from "#db/migrate/index";
+export { default } from "#db/migration";

@@ -7,6 +7,7 @@ export type Options = {
 
 const ALLOWED_TYPES = new Set([
   "uuid", "uuid_v4", "uuid_v7",
+  "string",
   "u8", "u16", "u32", "u64", "u128",
 ]);
 
@@ -14,6 +15,7 @@ export type AllowedPKType =
   | Storable<"uuid">
   | Storable<"uuid_v4">
   | Storable<"uuid_v7">
+  | Storable<"string">
   | Storable<"u8">
   | Storable<"u16">
   | Storable<"u32">
@@ -31,6 +33,7 @@ export default class PrimaryKey<T extends AllowedPKType> {
 
     const datatype = this.#type.datatype;
     if (!ALLOWED_TYPES.has(datatype)) throw E.pk_invalid_type(datatype);
+    if (datatype === "string" && this.#generate) throw E.pk_string_generated();
   }
 
   static new<T extends AllowedPKType>(type: T, options?: Options) {

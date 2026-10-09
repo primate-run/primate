@@ -21,10 +21,11 @@ function run_path(
   args: string[],
   env: Record<string, string>,
   timeout = 2_000,
+  cwd = fixture,
 ) {
   return new Promise<Result>(resolve => {
     const child = spawn(process.execPath, [file, ...args], {
-      cwd: fixture.path,
+      cwd: cwd.path,
       env: { ...process.env, ...env },
     });
     let stdout = "";
@@ -64,12 +65,50 @@ test.ended(async () => {
     "build-config.db",
     "development-close",
     "development-failure.db",
+    "development-success.db",
     "failure.db",
   ]) {
     await remove(name);
   }
   if (await build_path.exists()) await build_path.remove();
 });
+
+function run_development(
+  command: "apply" | "status",
+  args: string[],
+  env: Record<string, string>,
+) {
+  const module = fixture.join(
+    `../../../../primate/src/commands/migrate-${command}.ts`,
+  );
+  const source = `import command from ${JSON.stringify(module.path)};
+    await command();`;
+  return run_path("--experimental-strip-types", [
+    "--conditions=@primate/source",
+    "--input-type=module",
+    "--eval",
+    source,
+    ...args,
+  ], env);
+}
+
+function run_development_create(
+  cwd: typeof fixture,
+  name: string,
+  env: Record<string, string>,
+) {
+  const module = fixture.join(
+    "../../../src/private/db/migration/create.ts",
+  );
+  const source = `import create from ${JSON.stringify(module.path)};
+    await create(${JSON.stringify(name)});`;
+  return run_path("--experimental-strip-types", [
+    "--conditions=@primate/source",
+    "--input-type=module",
+    "--eval",
+    source,
+  ], env, 10_000, cwd);
+}
 
 test.case("development apply closes its database after failure", async (
   assert,
@@ -99,6 +138,124 @@ test.case("development apply closes its database after failure", async (
   assert(result.code).equals(1);
   assert(result.stderr.includes("fixture migration failed")).true();
   assert(await closed.exists()).true();
+});
+
+test.case("development status and apply use the DAG", async assert => {
+  await remove("development-success.db");
+  const env = {
+    NO_COLOR: "1",
+    PRIMATE_MIGRATION_TEST_DB: "./development-success.db",
+  };
+
+  const pending = await run_development("status", [], env);
+  assert(pending.code).equals(0);
+  assert(pending.stdout).includes("1-create.ts");
+  assert(pending.stdout).includes("2-optional-failure.ts");
+
+  const applied = await run_development("apply", [], env);
+  assert(applied.code).equals(0);
+  assert(applied.stdout).includes("Done. Applied 2 migrations.");
+
+  const clean = await run_development("status", [], env);
+  assert(clean.code).equals(0);
+  assert(clean.stdout).includes("2-optional-failure.ts");
+
+  await remove("development-success.db");
+});
+
+test.case("development create emits Store-free merge nodes", async assert => {
+  const app = fs.ref(`/tmp/opencode/primate-merge-${crypto.randomUUID()}`);
+  const config_dir = app.join("config");
+  const migrations_dir = app.join("migrations");
+  const database = app.join("migration.db");
+  await config_dir.create();
+  await migrations_dir.create();
+  await app.join("package.json").writeJSON({ type: "module" });
+  await app.join("tsconfig.json").writeJSON({ compilerOptions: {} });
+  await symlink(
+    fixture.join("../../../node_modules").path,
+    app.join("node_modules").path,
+    "dir",
+  );
+
+  const config = config_dir.join("app.ts");
+  const test_db = fixture.join("config/TestDB.ts");
+  await config.write(`
+    import config from ${JSON.stringify(
+      fixture.join("../../../src/public/config.ts").path,
+    )};
+    import TestDB from ${JSON.stringify(test_db.path)};
+    export default config({
+      migrations: { table: "migration", db: new TestDB(${JSON.stringify(
+        database.path,
+      )}) },
+    });
+  `);
+  const revisions = [{
+    file: "root.ts",
+    id: "10000000",
+    parents: [],
+  }, {
+    file: "left.ts",
+    id: "20000000",
+    parents: ["10000000"],
+  }, {
+    file: "right.ts",
+    id: "30000000",
+    parents: ["10000000"],
+  }];
+  for (const revision of revisions) {
+    await migrations_dir.join(revision.file).write(`
+      import app from ${JSON.stringify(config.path)};
+      export default app.migrate(${JSON.stringify({
+        id: revision.id,
+        parents: revision.parents,
+      })});
+    `);
+  }
+  await database.writeJSON({
+    migration: revisions.map(({ id }) => ({
+      id,
+      applied: new Date().toISOString(),
+    })),
+  });
+
+  try {
+    const env = { NO_COLOR: "1", PRIMATE_MIGRATION_TEST_DB: database.path };
+    const missing = await run_development_create(app, "merge", env);
+    if (missing.code !== 0) {
+      throw new Error(
+        missing.stderr.length > 0 ? missing.stderr : missing.stdout,
+      );
+    }
+    assert(missing.code).equals(0);
+    const merge = await migrations_dir.join("merge.ts").text();
+    assert(merge).includes('parents: ["20000000","30000000"]');
+    assert(merge.includes("run(")).false();
+
+    await migrations_dir.join("merge.ts").remove();
+    await app.join("stores").create();
+    const empty = await run_development_create(app, "empty merge", env);
+    if (empty.code !== 0) {
+      throw new Error(empty.stderr.length > 0 ? empty.stderr : empty.stdout);
+    }
+    assert(empty.code).equals(0);
+    const empty_merge = await migrations_dir.join("empty-merge.ts").text();
+    assert(empty_merge).includes('parents: ["20000000","30000000"]');
+    assert(empty_merge.includes("run(")).false();
+
+    const ts_collision = await run_development_create(app, "empty merge", env);
+    assert(ts_collision.code).equals(1);
+    assert(ts_collision.stderr).includes("empty-merge.ts already exists");
+
+    await migrations_dir.join("javascript.js").write("");
+    const js_collision = await run_development_create(app, "javascript", env);
+    assert(js_collision.code).equals(1);
+    assert(js_collision.stderr).includes("javascript.js already exists");
+    assert(await migrations_dir.join("javascript.ts").exists()).false();
+  } finally {
+    await app.remove();
+  }
 });
 
 async function link_packages() {
@@ -133,6 +290,8 @@ test.case("production requires migration before serve", async assert => {
 
   assert(await build_path.join("migrate.js").exists()).true();
   assert(await build_path.join("server.js").exists()).true();
+  const manifest = JSON.parse(await build_path.join("build.json").text());
+  assert(manifest.migration_heads).equals(["a0000002"]);
   const serve_source = await readFile(
     build_path.join("serve.js").path,
     "utf8",
@@ -165,20 +324,20 @@ test.case("production requires migration before serve", async assert => {
   await remove("build-config.db");
 });
 
-test.case("production artifact reports an ahead database", async assert => {
+test.case("production artifact rejects an unknown applied revision", async assert => {
   await remove("ahead.db");
   await prepare();
   await writeFile(fixture.join("ahead.db").path, JSON.stringify({
-    migration: [1, 2, 3].map(id => ({
-      id,
+    migration: [{
+      id: "ffffffff",
       applied: new Date().toISOString(),
-    })),
+    }],
   }));
   const env = { PRIMATE_MIGRATION_TEST_DB: "./ahead.db" };
 
   const status = await run("migrate.js", ["status", "--json"], env);
-  assert(status.code).equals(2);
-  assert(JSON.parse(status.stdout).status).equals("ahead");
+  assert(status.code).equals(1);
+  assert(JSON.parse(status.stderr).error).includes("unknown applied ID");
 
   const apply = await run("migrate.js", ["apply", "--json"], env);
   assert(apply.code).equals(1);
@@ -186,7 +345,7 @@ test.case("production artifact reports an ahead database", async assert => {
 
   const server = await run("server.js", [], env);
   assert(server.code).equals(1);
-  assert(server.stderr.includes("ahead of build version")).true();
+  assert(server.stderr.includes("unknown applied ID")).true();
 
   await remove("ahead.db");
 });

@@ -7,7 +7,7 @@ import is from "@rcompat/is";
 const name_flag = "--name";
 
 function create_requires_name_flag() {
-  return error.template`migrate:create requires a ${name_flag} flag`;
+  return error.template`migration create requires a ${name_flag} flag`;
 }
 
 const errors = error.coded({

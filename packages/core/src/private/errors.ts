@@ -103,7 +103,7 @@ function config_failed_to_parse_tsconfig(path: FileRef, cause: Error) {
 }
 function config_migrations_autoapply_removed() {
   const option = "db.migrations.autoapply";
-  const development = "primate migrate:apply";
+  const development = "primate migration apply";
   const production = "build/migrate.js apply";
   const message = [
     `${option} was removed in 0.42; apply migrations explicitly`,

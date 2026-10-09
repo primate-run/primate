@@ -1,12 +1,12 @@
 import E from "#db/errors";
-import migration_files from "#db/migrate/files";
-import migration_plan from "#db/migrate/plan";
-import store from "#db/migrate/store";
+import migration_files from "#db/migration/files";
+import migration_plan from "#db/migration/plan";
+import migration_store from "#db/migration/store";
 import cli from "@rcompat/cli";
 import runtime from "@rcompat/runtime";
 
 export default async function apply_migration() {
-  const Migration = await store();
+  const Migration = await migration_store.load();
   try {
     await Migration.create();
     const applied = await Migration.find({ sort: { id: "desc" } });
@@ -21,9 +21,8 @@ export default async function apply_migration() {
     if (pending.length === 0) {
       cli.print("No pending migrations.\n");
     } else {
-      for (const { file, id, name } of pending) {
-        const { default: migration } = await import(file.path);
-        await migration(Migration.db);
+      for (const { id, name, run } of pending) {
+        await run?.(Migration.db);
         await Migration.insert({ id, applied: new Date() });
         cli.print(`Applied migration ${cli.fg.bold(name)}.\n`);
       }

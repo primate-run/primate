@@ -89,11 +89,15 @@ id: store.key.primary(p.u64)
 
 // manual PK (no auto-generation)
 id: store.key.primary(p.u32, { generate: false })
+
+// manual string PK
+id: store.key.primary(p.string, { generate: false })
 ```
 
 Supported PK types:
 - **Unsigned integers**: `u8`, `u16`, `u32`, `u64`, `u128`
 - **UUIDs**: `p.uuid`, `p.uuid.v4()`, `p.uuid.v7()`
+- **Strings**: `p.string` with `{ generate: false }`
 
 ### Foreign keys
 
@@ -383,8 +387,9 @@ Import it into your stores as `db` from `@/config/db`.
 
 ## Migrations
 
-Primate can manage schema changes for database stores through an opt-in
-migration system.
+Primate migrations are one-time application state transitions. Generated
+migrations usually update store schemas, but a migration body may run any
+application upgrade code.
 
 Enable it in `config/app.ts` by telling Primate which database should track
 applied migrations and which table to use:
@@ -394,29 +399,78 @@ import config from "primate/config";
 import db from "@/config/db";
 
 export default config({
-  db: {
-    migrations: {
-      table: "migration",
-      db,
-    },
+  migrations: {
+    table: "migration",
+    db,
   },
 });
 ```
 
-If `db.migrations` is not configured, migrations are disabled.
+The configured database stores the execution ledger; it does not restrict what
+migration code can do. If `migrations` is not configured, migrations are
+disabled.
 
 Once enabled, the workflow is:
 
 ```bash
-npx primate migrate:create --name="add posts"
-npx primate migrate:status
-npx primate migrate:apply
+npx primate migration create --name="add posts"
+npx primate migration status
+npx primate migration apply
 ```
 
-`migrate:create` compares your current stores to the live database and writes a
-new numbered migration file into `migrations/`. `migrate:status` shows which
-migrations are applied and which are pending. `migrate:apply` runs pending
-migrations in order and records them in the migration table.
+`migration create` compares your current stores to the live database and writes
+a descriptively named file into `migrations/`. Each migration declares an
+immutable random revision ID and the revisions on which it depends.
+
+```ts
+import app from "@/app";
+
+export default app.migrate({
+  id: "23f24df1",
+  parents: ["a81f3c20"],
+
+  async run(db) {
+    await db.schema.alter("post", {
+      add: { published: "boolean" },
+      drop: [],
+      rename: [],
+    });
+  },
+});
+```
+
+IDs are eight lowercase hexadecimal characters generated randomly when the
+migration is created. They are not hashes and must never be changed after a
+migration is shared or applied. Filenames are descriptive only.
+
+### Concurrent branches and merge migrations
+
+Migrations form a directed acyclic graph rather than one global numbered list.
+There is normally one root with `parents: []`. A migration created on a branch
+records every current graph head as its parents, so two branches can add
+revisions independently without renaming either file.
+
+After those branches merge, the graph temporarily has two heads. Run
+`migration create` after applying both branches. If there is no schema diff,
+Primate creates a merge-only migration automatically:
+
+```ts
+import app from "@/app";
+
+export default app.migrate({
+  id: "cf57a103",
+  parents: ["23f24df1", "9b127ed0"],
+});
+```
+
+Pending revisions run in deterministic topological order: every parent is
+applied before its children, with revision ID ordering used when independent
+nodes are simultaneously ready. Primate rejects malformed or duplicate IDs,
+missing parents, cycles, multiple roots, disconnected histories, unknown
+ledger IDs, and an applied child whose parent is absent.
+
+`migration status` shows applied heads and pending revisions. `migration apply`
+runs each pending declaration once and records its revision ID in the ledger.
 
 For production, `primate build` emits a self-contained migration entrypoint
 alongside the server. Run it before starting the server:
@@ -428,40 +482,83 @@ node build/server.js
 ```
 
 The entrypoint contains the exact configuration, database adapter, and
-migrations bundled with that server build. It does not need the source tree or
-the Primate CLI. `status` exits with code 0 when clean, 2 when migrations are
-pending or the database is ahead, and 1 on an invalid command or operational
-error. `apply` exits with code 0 on success and 1 on failure.
+migration graph bundled with that server build. It does not need the source
+tree or the Primate CLI. `status` exits with code 0 when clean, 2 when
+migrations are pending, and 1 for an invalid graph, inconsistent ledger,
+invalid command, or operational error. `apply` exits with code 0 on success and
+1 on failure.
 
 Explicitly applying migrations before startup is the recommended workflow.
 Primate does not apply migrations automatically when the server starts.
 
-### Upgrading from 0.41
+Do not start the new server if migration application fails. Running `apply`
+again is safe when the database is already current. A built app validates its
+exact bundled graph and exits before listening if revisions are pending or its
+ledger is inconsistent.
 
-Version 0.42 removes `db.migrations.autoapply`. Remove that property from
-`config/app.ts`; leaving it configured produces an error with explicit migration
-instructions. Run `primate migrate:apply` during development. In production,
-replace automatic startup application with a deployment step that applies the
-exact migrations bundled with the build before starting its server:
+### Upgrading from 0.42
 
-```bash
-node build/migrate.js apply --json
-node build/server.js
+0.43 moves configuration from `db.migrations` to top-level `migrations`, changes
+the ledger ID from a number to a string, and requires every migration to export
+an `app.migrate()` declaration. Existing numbered filenames may remain as they
+are; do not rename them or rewrite the state transition in their bodies.
+
+First, back up the application database and move the configuration:
+
+```ts
+export default config({
+  migrations: { table: "migration", db },
+});
 ```
 
-Do not start the new server if migration application fails. Running `apply`
-again is safe when the database is already current.
+Then prepare a stable conversion plan:
 
-Primate is strict about unapplied migrations. If migration files exist that
-have not yet been applied, `migrate:create` refuses to generate another one on
-top. A built app checks its exact bundled migration list and exits with an
-error before listening if the database is behind or ahead.
+```bash
+npx primate migration upgrade
+```
 
-Migration IDs must be unique and append-only. The source commands and built
-migration artifact reject duplicate IDs, and they reject an unapplied
-migration whose ID is below the database's highest applied ID. Renumber a late
-migration above the current database version rather than applying it out of
-order.
+Primate writes `migrations/.primate-042-upgrade.json` and prints each legacy
+filename, its generated revision ID, and its predecessor ID. Re-running
+preparation reuses this file; it never silently generates a different mapping.
+
+Wrap each existing migration body with the corresponding declaration. For
+example, convert:
+
+```ts
+export default async db => {
+  // existing body
+};
+```
+
+to:
+
+```ts
+import app from "@/app";
+
+export default app.migrate({
+  id: "23f24df1",
+  parents: ["a81f3c20"],
+  async run(db) {
+    // unchanged existing body
+  },
+});
+```
+
+Run `npx primate migration upgrade` again. It validates every edited declaration
+against the saved map without changing the ledger. After taking a fresh backup,
+perform the confirmed conversion:
+
+```bash
+npx primate migration upgrade --confirm
+```
+
+Before replacing the numeric ledger table, Primate records its complete mapped
+contents in the plan file. It recreates the ledger with string revision IDs,
+restores the applied timestamps, and verifies the result without running any
+migration body. If the process is interrupted, keep the plan file and rerun the
+confirmed command; use its ledger snapshot together with the database backup
+for recovery. Do not delete the plan until the upgraded application has been
+verified.
 
 ## Lifecycle
 

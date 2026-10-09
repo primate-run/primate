@@ -1,0 +1,124 @@
+import MemoryDB from "#db/MemoryDB";
+import {
+  convert_ledger,
+  prepare_upgrade,
+  type UpgradePlan,
+} from "#db/migration/upgrade";
+import runtime from "@rcompat/runtime";
+import test from "@rcompat/test";
+
+test.case("prepares a stable linear mapping shape", assert => {
+  const plan = prepare_upgrade([
+    "10-add-posts.ts",
+    "2-add-users.ts",
+    "notes.txt",
+  ]);
+
+  assert(plan.entries.map(entry => entry.file))
+    .equals(["2-add-users.ts", "10-add-posts.ts"]);
+  assert(plan.entries.every(entry => /^[0-9a-f]{8}$/.test(entry.id))).true();
+  assert(new Set(plan.entries.map(entry => entry.id)).size).equals(2);
+  assert(plan.entries[0].parents).equals([]);
+  assert(plan.entries[1].parents).equals([plan.entries[0].id]);
+});
+
+test.case("upgrade preparation rejects duplicate legacy numbers", assert => {
+  assert(() => prepare_upgrade([
+    "1-first.ts",
+    "1-second.ts",
+  ])).throws(Error);
+});
+
+test.case("upgrade preparation requires legacy files", assert => {
+  assert(() => prepare_upgrade(["descriptive.ts"])).throws(Error);
+});
+
+for (const applied of [2, 3]) {
+  test.case(`converts ${applied === 3 ? "fully" : "partially"} applied ledger`,
+    async assert => {
+      const db = new MemoryDB();
+      const table = `migration_${applied}`;
+      const legacy = {
+        table,
+        pk: "id",
+        generate_pk: false,
+        types: { id: "u16", applied: "datetime" },
+      } as const;
+      await db.schema.create(table, { name: "id", generate: false }, legacy.types);
+      for (let id = 1; id <= applied; id++) {
+        await db.create(legacy, { id, applied: new Date(2026, 0, id) });
+      }
+
+      const plan: UpgradePlan = {
+        version: 1,
+        entries: [1, 2, 3].map((legacy_id, index) => ({
+          file: `${legacy_id}-migration.ts`,
+          legacy: legacy_id,
+          id: `0000000${legacy_id}`,
+          parents: index === 0 ? [] : [`0000000${legacy_id - 1}`],
+        })),
+      };
+      if (applied === 2) plan.ledger = [];
+      const root = await runtime.projectRoot();
+      const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
+      await file.writeJSON(plan);
+      try {
+        await convert_ledger(file, plan, { db, table });
+        const rows = db.read({
+          table,
+          pk: "id",
+          generate_pk: false,
+          types: { id: "string", applied: "datetime" },
+        }, { where: {} });
+        assert(rows.map(row => row.id))
+          .equals(plan.entries.slice(0, applied).map(entry => entry.id));
+        assert(plan.completed).true();
+        assert(plan.ledger?.map(row => row.legacy))
+          .equals(Array.from({ length: applied }, (_, index) => index + 1));
+      } finally {
+        await file.remove();
+      }
+    });
+}
+
+test.case("rejects an inconsistent ledger before deleting it", async assert => {
+  const db = new MemoryDB();
+  const table = "migration_inconsistent";
+  const types = { id: "u16", applied: "datetime" } as const;
+  const as = { table, pk: "id", generate_pk: false, types } as const;
+  await db.schema.create(table, { name: "id", generate: false }, types);
+  await db.create(as, { id: 2, applied: new Date(2026, 0, 2) });
+
+  const plan: UpgradePlan = {
+    version: 1,
+    entries: [{
+      file: "1-root.ts",
+      legacy: 1,
+      id: "00000001",
+      parents: [],
+    }, {
+      file: "2-child.ts",
+      legacy: 2,
+      id: "00000002",
+      parents: ["00000001"],
+    }],
+  };
+  const root = await runtime.projectRoot();
+  const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
+  await file.writeJSON(plan);
+  try {
+    let failed = false;
+    try {
+      await convert_ledger(file, plan, { db, table });
+    } catch {
+      failed = true;
+    }
+    assert(failed).true();
+    assert(await db.schema.introspect(table, "id")).equals({
+      id: ["u16"],
+      applied: ["datetime"],
+    });
+  } finally {
+    await file.remove();
+  }
+});

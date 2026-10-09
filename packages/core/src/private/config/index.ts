@@ -11,16 +11,15 @@ type ConfigInput<
   P extends EnvSchema,
   I extends I18NConfig | undefined,
   T extends Record<string, string>,
+  D extends DB,
 > = typeof schema.input & {
   client?: {
     partitions: T;
     routes: Record<string, keyof NoInfer<T> & string>;
   };
-  db?: {
-    migrations?: {
-      table: string;
-      db: DB;
-    };
+  migrations?: {
+    table: string;
+    db: D;
   };
   env?: { schema?: ObjectType<P> };
   i18n?: I;
@@ -30,9 +29,10 @@ export default function config<
   P extends EnvSchema = EnvSchema,
   const I extends I18NConfig | undefined = undefined,
   const T extends Record<string, string> = Record<string, string>,
+  D extends DB = DB,
 >(
-  input: ConfigInput<P, I, T> = {} as ConfigInput<P, I, T>,
-): AppFacade<P, I> {
+  input: ConfigInput<P, I, T, D> = {} as ConfigInput<P, I, T, D>,
+): AppFacade<P, I, D> {
   const migrations = (input as {
     db?: { migrations?: unknown };
   }).db?.migrations;
@@ -43,5 +43,5 @@ export default function config<
   if (is.dict(client) && "groups" in client) {
     throw E.config_client_groups_removed();
   }
-  return new AppFacade<P, I>(schema.parse(input as typeof schema.input));
+  return new AppFacade<P, I, D>(schema.parse(input as typeof schema.input));
 }

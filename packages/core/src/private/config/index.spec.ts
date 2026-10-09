@@ -9,19 +9,34 @@ const typecheck = (_: () => void) => {};
 
 typecheck(() => {
   config({
-    db: {
-      migrations: {
-        // @ts-expect-error autoapply was removed in 0.42
-        autoapply: true,
-        db: {} as DB,
-        table: "migration",
-      },
+    migrations: {
+      // @ts-expect-error autoapply was removed in 0.42
+      autoapply: true,
+      db: {} as DB,
+      table: "migration",
     },
   });
 });
 
 typecheck(() => {
   config({ http: { timeout: 30_000 } });
+});
+
+typecheck(() => {
+  const app = config({
+    migrations: {
+      db: {} as DB<{ revision: string }>,
+      table: "migration",
+    },
+  });
+  app.migrate({
+    id: "a81f3c20",
+    parents: [],
+    run(db) {
+      const revision: string = db.client.revision;
+      void revision;
+    },
+  });
 });
 
 test.case("HTTP timeout accepts portable millisecond values", assert => {

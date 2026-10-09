@@ -24,6 +24,13 @@ test.case("primary - numeric types", assert => {
   assert(u64.datatype).equals("u64");
 });
 
+test.case("primary - manual strings", assert => {
+  const string = key.primary(p.string, { generate: false });
+  assert(string.datatype).equals("string");
+  assert(string.generate).false();
+  assert(() => key.primary(p.string)).throws(Error);
+});
+
 test.case("primary - exposes underlying type", assert => {
   const pk = key.primary(p.uuid);
 

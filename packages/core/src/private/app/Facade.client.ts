@@ -1,5 +1,7 @@
 import type EnvSchema from "#app/EnvSchema";
 import type Config from "#config/Config";
+import type DB from "#db/DB";
+import type { MigrationDeclaration } from "#db/migration/declaration";
 import create_i18n from "#i18n/config";
 import type I18NConfig from "#i18n/Config";
 import missing_i18n from "#i18n/missing";
@@ -17,6 +19,7 @@ type I18NRuntime<I extends I18NConfig | undefined> =
 export default class AppFacade<
   T extends EnvSchema = EnvSchema,
   I extends I18NConfig | undefined = undefined,
+  D extends DB = DB,
 > {
   #i18n: I18NRuntime<I>;
 
@@ -34,6 +37,10 @@ export default class AppFacade<
 
   config(_path: string): never {
     throw new Error("AppFacade.config() is not available in the browser");
+  }
+
+  migrate(_value: MigrationDeclaration<D>): never {
+    throw new Error("AppFacade.migrate() is not available in the browser");
   }
 
   env<K extends keyof T>(_key: K): T[K]["infer"];

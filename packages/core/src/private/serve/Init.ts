@@ -2,7 +2,7 @@ import type AppFacade from "#app/Facade";
 import type { Schema as LogSchema } from "#logger";
 import type Mode from "#Mode";
 import type SessionConfig from "#session/Config";
-import type { MigrationEntry } from "#db/migrate/production";
+import type { MigrationEntry } from "#db/migration/production";
 import type { Dict } from "@rcompat/type";
 
 type Import = {

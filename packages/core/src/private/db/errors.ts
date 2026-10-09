@@ -78,7 +78,10 @@ function pk_multiple_pks(first: string, second: string) {
   return t`multiple primary keys: ${first}, ${second}`;
 }
 function pk_invalid_type(datatype: string) {
-  return t`primary key type ${datatype} not allowed; use unsigned integers or p.uuid`;
+  return t`primary key type ${datatype} not allowed; use unsigned integers, p.uuid, or a manual string`;
+}
+function pk_string_generated() {
+  return t`string primary keys require generate=${false}`;
 }
 
 const PK = error.coded({
@@ -89,6 +92,7 @@ const PK = error.coded({
   pk_required,
   pk_multiple_pks,
   pk_invalid_type,
+  pk_string_generated,
 });
 
 type Context = "select" | "where" | "sort" | "insert" | "set" | "unbind";
@@ -253,20 +257,80 @@ function migration_directory_missing() {
 function migration_store_conflict(message: string) {
   return t`multiple migratable stores share the same table:\n${message}`;
 }
+function migration_file_exists(file: string) {
+  return t`migration file ${file} already exists`;
+}
 function unapplied_migrations() {
   return t`You have unapplied migrations.
 — Show migration status ${"build/migrate.js status"}
-- Apply pending migrations ${"build/migrate.js apply"}`;
+- Apply pending migrations ${"build/migrate.js apply"}
+- During development use ${"primate migration status"} or ${"primate migration apply"}`;
 }
-function migration_ahead(current: number, target: number) {
-  return t`Database migration version ${current} is ahead of build version ${target}.`;
+function migration_id_invalid(id: unknown) {
+  return t`Migration ID ${String(id)} must be 8 lowercase hexadecimal characters.`;
 }
-function migration_id_duplicate(id: number, files: string[]) {
+function migration_declaration_invalid() {
+  return t`Migration module must export an app.migrate() declaration.`;
+}
+function migration_parents_invalid(id: string) {
+  return t`Migration ${id} parents must be an array.`;
+}
+function migration_parent_invalid(id: string, parent: unknown) {
+  return t`Migration ${id} has malformed parent ${String(parent)}.`;
+}
+function migration_parent_duplicate(id: string) {
+  return t`Migration ${id} lists a parent more than once.`;
+}
+function migration_run_invalid(id: string) {
+  return t`Migration ${id} run must be a function.`;
+}
+function migration_id_duplicate(id: string, files: string[]) {
   return t`Migration ID ${id} is used by multiple files: ${files.join(", ")}.`;
 }
-function migration_out_of_order(id: number, name: string, current: number) {
-  return t`Migration ${name} (ID ${id}) is unapplied, but the database is already at migration ${current}.
-Renumber ${name} above ${current} before applying migrations.`;
+function migration_parent_missing(id: string, parent: string) {
+  return t`Migration ${id} references missing parent ${parent}.`;
+}
+function migration_cycle(ids: string[]) {
+  return t`Migration graph contains a cycle involving: ${ids.join(", ")}.`;
+}
+function migration_root_count(ids: string[]) {
+  return t`Migration graph must have exactly one root; found ${ids.length}: ${ids.join(", ")}.`;
+}
+function migration_applied_unknown(id: string) {
+  return t`Migration ledger contains unknown applied ID ${id}.`;
+}
+function migration_applied_parent_missing(id: string, parent: string) {
+  return t`Applied migration ${id} has unapplied parent ${parent}.`;
+}
+function migration_legacy_duplicate(id: number) {
+  return t`Multiple legacy migration files use number ${id}.`;
+}
+function migration_legacy_missing() {
+  return t`No numbered 0.42 migration files were found.`;
+}
+function migration_legacy_invalid(file: string) {
+  return t`Legacy migration filename has an unsafe number: ${file}.`;
+}
+function migration_upgrade_plan_invalid() {
+  return t`The saved migration upgrade plan is invalid.`;
+}
+function migration_upgrade_declarations_mismatch() {
+  return t`Migration declarations do not match the saved upgrade plan.`;
+}
+function migration_upgrade_declaration_mismatch(file: string) {
+  return t`Migration ${file} does not match its saved upgrade mapping.`;
+}
+function migration_upgrade_ledger_already_string() {
+  return t`Migration ledger already uses string IDs but the upgrade plan is incomplete.`;
+}
+function migration_upgrade_ledger_type(types: string) {
+  return t`Migration ledger ID has unsupported type ${types}.`;
+}
+function migration_upgrade_ledger_unknown(id: number) {
+  return t`Migration ledger contains legacy ID ${id} with no conversion mapping.`;
+}
+function migration_upgrade_ledger_verify() {
+  return t`Converted migration ledger failed verification; restore from the saved plan or database backup.`;
 }
 function sql_placeholder_missing(key: string) {
   return t`parameter ${key} has no matching placeholder in query`;
@@ -285,9 +349,29 @@ const MISC = error.coded({
   count_overflow,
   migration_directory_missing,
   migration_store_conflict,
-  migration_ahead,
+  migration_file_exists,
+  migration_id_invalid,
+  migration_declaration_invalid,
+  migration_parents_invalid,
+  migration_parent_invalid,
+  migration_parent_duplicate,
+  migration_run_invalid,
   migration_id_duplicate,
-  migration_out_of_order,
+  migration_parent_missing,
+  migration_cycle,
+  migration_root_count,
+  migration_applied_unknown,
+  migration_applied_parent_missing,
+  migration_legacy_duplicate,
+  migration_legacy_missing,
+  migration_legacy_invalid,
+  migration_upgrade_plan_invalid,
+  migration_upgrade_declarations_mismatch,
+  migration_upgrade_declaration_mismatch,
+  migration_upgrade_ledger_already_string,
+  migration_upgrade_ledger_type,
+  migration_upgrade_ledger_unknown,
+  migration_upgrade_ledger_verify,
   unapplied_migrations,
   sql_placeholder_missing,
   sql_input_missing,

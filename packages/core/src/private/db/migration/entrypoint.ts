@@ -3,7 +3,7 @@ import {
   apply_migrations,
   type MigrationEntry,
   migration_status,
-} from "#db/migrate/production";
+} from "#db/migration/production";
 import runtime from "@rcompat/runtime";
 import is from "@rcompat/is";
 
@@ -44,21 +44,21 @@ export default async function migration_entrypoint(
       const output = json
         ? JSON.stringify(result)
         : result.status === "clean"
-        ? `Migrations clean at version ${result.current}.`
-        : result.status === "pending"
-        ? `Pending migrations: ${result.current} -> ${result.target}.`
-        : `Database is ahead: ${result.current} > ${result.target}.`;
+        ? `Migrations clean at ${result.heads.join(", ") || "empty"}.`
+        : `Pending migrations: ${result.pending.length}; target heads: ${
+          result.heads.join(", ")
+        }.`;
       return { code: result.status === "clean" ? 0 : 2, error: false, output };
     }
 
     const result = await apply_migrations(facade, migrations);
     const output = json
       ? JSON.stringify(result)
-      : result.applied.length === 0
-      ? `Migrations clean at version ${result.current}.`
-      : `Applied ${result.applied.length} migration${
-        result.applied.length === 1 ? "" : "s"
-      }; now at version ${result.current}.`;
+      : result.newly_applied.length === 0
+      ? `Migrations clean at ${result.heads.join(", ") || "empty"}.`
+      : `Applied ${result.newly_applied.length} migration${
+        result.newly_applied.length === 1 ? "" : "s"
+      }; current heads: ${result.applied_heads.join(", ")}.`;
     return { code: 0, error: false, output };
   } catch (cause) {
     const error = message(cause);
@@ -75,7 +75,7 @@ export async function run_migration_entrypoint(
   migrations: MigrationEntry[],
 ) {
   let result = await migration_entrypoint(facade, migrations, runtime.args);
-  const db = facade.config("db.migrations")?.db;
+  const db = facade.config("migrations")?.db;
   if (is.defined(db)) {
     try {
       await db.close();

@@ -6,11 +6,9 @@ const port = Number(process.env.PRIMATE_MIGRATION_TEST_PORT ?? "17655");
 
 export default config({
   conditions: ["@primate/source"],
-  db: {
-    migrations: {
-      db: new TestDB(database),
-      table: "migration",
-    },
+  migrations: {
+    db: new TestDB(database),
+    table: "migration",
   },
   http: {
     host: "127.0.0.1",

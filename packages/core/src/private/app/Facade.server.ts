@@ -1,5 +1,9 @@
 import type EnvSchema from "#app/EnvSchema";
 import type Config from "#config/Config";
+import type DB from "#db/DB";
+import declaration, {
+  type MigrationDeclaration,
+} from "#db/migration/declaration";
 import E from "#errors";
 import create_i18n from "#i18n/config";
 import type I18NConfig from "#i18n/Config";
@@ -26,6 +30,7 @@ type I18NRuntime<I extends I18NConfig | undefined> =
 export default class AppFacade<
   T extends EnvSchema = EnvSchema,
   I extends I18NConfig | undefined = undefined,
+  D extends DB = DB,
 > {
   #config: Config;
   #app?: ServeApp;
@@ -65,6 +70,10 @@ export default class AppFacade<
 
   config<P extends string>(path: P) {
     return dict.get(this.#config, path);
+  }
+
+  migrate(value: MigrationDeclaration<D>): MigrationDeclaration<D> {
+    return declaration.parse(value);
   }
 
   env<K extends keyof T>(key: K): T[K]["infer"];

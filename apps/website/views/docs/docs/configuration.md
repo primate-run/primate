@@ -25,7 +25,7 @@ value at runtime — including `app.config()`, `app.env()`, `app.view()`, and
 |[build.external](#build-external)|`[]`|packages excluded from the server bundle|
 |[client.partitions](#client-partitions)|`undefined`|isolated client bundle partitions|
 |[client.routes](#client-partitions)|`undefined`|route-prefix to bundle-partition mapping|
-|[db.migrations](@/config/db-migrations)|`undefined`|database migration configuration|
+|[migrations](#migrations)|`undefined`|application migration ledger configuration|
 |[entrypoints](#entrypoints)|`{}`|named client entrypoints|
 |[http.csp](#http-csp)|`{}`|content security policy|
 |[http.headers](#http-headers)|`{}`|default HTTP response headers|
@@ -63,28 +63,28 @@ export default config({
 External dependencies must be installed wherever the production server runs.
 Development already keeps packages external by default.
 
-### `db.migrations`
+### `migrations`
 
-Configuration for Primate's opt-in migration system.
+Configuration for Primate's opt-in application migration system. `db` persists
+the execution ledger; migration bodies may perform other one-time application
+transitions as well as database schema changes.
 
 ```ts
 import config from "primate/config";
 import db from "@/config/db";
 
 export default config({
-  db: {
-    migrations: {
-      table: "migration",
-      db,
-    },
+  migrations: {
+    table: "migration",
+    db,
   },
 });
 ```
 
-Apply migrations explicitly with `primate migrate:apply` during development or
+Apply migrations explicitly with `primate migration apply` during development or
 `build/migrate.js apply` before starting a production server. Automatic startup
 application is not supported. See the [Stores] page for the complete migration
-workflow and 0.41 upgrade guidance.
+graph workflow and 0.42 upgrade procedure.
 
 ### `client.partitions`
 

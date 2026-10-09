@@ -15,7 +15,7 @@ export default function plugin_server_migrations(app: BuildApp): Plugin {
 
       build.onLoad({ filter: /^migrations-entrypoint$/, namespace: "primate-migrations" }, () => {
         return {
-          contents: `export { run_migration_entrypoint as default } from "#db/migrate/entrypoint";`,
+          contents: `export { run_migration_entrypoint as default } from "#db/migration/entrypoint";`,
           loader: "js",
           resolveDir: import.meta.dirname,
         };
@@ -24,17 +24,15 @@ export default function plugin_server_migrations(app: BuildApp): Plugin {
       build.onLoad({ filter: /^migrations-virtual$/, namespace: "primate-migrations" }, async () => {
         const dir = app.root.join("migrations");
         const files = await dir.exists()
-          ? await dir.files({ filter: /\d+-.*\.[jt]s$/ })
+          ? (await dir.files({ filter: /\.[jt]s$/ }))
+            .toSorted((a, b) => a.name.localeCompare(b.name))
           : [];
-        const migrations = files
-          .map(file => ({ file, n: parseInt(file.name.split("-")[0]) }))
-          .toSorted((a, b) => a.n - b.n);
 
-        const imports = migrations.map(({ file }, i) =>
+        const imports = files.map((file, i) =>
           `import migration${i} from ${JSON.stringify(file.path)};`,
         ).join("\n");
-        const entries = migrations.map(({ file, n }, i) =>
-          `[${n}, ${JSON.stringify(file.name)}, migration${i}]`,
+        const entries = files.map((file, i) =>
+          `({ name: ${JSON.stringify(file.name)}, ...migration${i} })`,
         ).join(",\n");
 
         return {

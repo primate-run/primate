@@ -154,6 +154,13 @@ const guides = await app.root.join("guides.json").json();
 This is useful for reading local assets, generated files, or project metadata
 without hard-coding absolute paths.
 
+## `app.migrate(declaration)`
+
+Use `app.migrate()` in migration files to validate and type a one-time
+application transition. The `run(db)` database type is inferred from the
+application's `migrations.db` configuration. See the [Stores] page for DAG
+authoring, branch merges, application, and upgrade guidance.
+
 ## Summary
 
 | API                | Description                            |
@@ -162,6 +169,7 @@ without hard-coding absolute paths.
 | `app.env(key)`     | Read environment variables             |
 | `app.view(name)`   | Load a server-side view                |
 | `app.root`         | Access the project root as a `FileRef` |
+| `app.migrate(...)` | Declare a typed application migration  |
 
 
 In most apps, you will use the application facade from route handlers when you

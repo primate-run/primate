@@ -37,10 +37,10 @@ test.case("build failure exits nonzero", async assert => {
 });
 
 test.case("migration validation failure exits nonzero", async assert => {
-  const result = await run(["migrate:create"]);
+  const result = await run(["migration", "create"]);
 
   assert(result.code).equals(1);
-  assert(result.output).includes("migrate:create requires a");
+  assert(result.output).includes("migration create requires a");
   assert(result.output).includes("--name");
 });
 

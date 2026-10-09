@@ -1,6 +1,8 @@
 import type BuildApp from "#build/App";
 import build_client from "#build/client/index";
 import build_server from "#build/server/index";
+import migration_files from "#db/migration/files";
+import migration_plan from "#db/migration/plan";
 import E from "#errors";
 import location from "#location";
 import $router from "#request/router";
@@ -42,19 +44,17 @@ async function post(app: BuildApp) {
   app.log.trace`building server`;
   await build_server(app);
 
-  // write build.json with version and migration_version
+  // write build.json with version and migration heads
   const migrations_dir = app.root.join("migrations");
-  let migration_version = 0;
+  let migration_heads: string[] = [];
   if (await migrations_dir.exists()) {
-    const files = await migrations_dir.files({ filter: /\d+-.*\.[jt]s$/ });
-    migration_version = files.length === 0 ? 0 : Math.max(
-      ...files.map(f => parseInt(f.name.split("-")[0])),
-    );
+    const files = await migration_files(migrations_dir);
+    migration_heads = migration_plan(files, []).heads;
   }
   // overwrite stub
   await app.path.build.join("build.json").writeJSON({
     version,
-    migration_version,
+    migration_heads,
   });
 
   app.log.print`✓ build path  ${cli.fg.dim(app.path.build.path)}\n`;

@@ -35,12 +35,10 @@ export default p({
     host: p.string.optional(),
     port: p.uint.port().optional(),
   },
-  db: {
-    migrations: p.object({
-      table: p.string,
-      db: p.pure<DB>(),
-    }).optional(),
-  },
+  migrations: p.object({
+    table: p.string,
+    db: p.pure<DB>(),
+  }).optional(),
   env: {
     schema: p.pure<ObjectType<Dict<Parsed<unknown>>>>().optional(),
   },

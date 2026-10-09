@@ -1,9 +1,10 @@
 import type { SchemaDiff } from "#db/DB";
 import E from "#db/errors";
-import bundle from "#db/migrate/bundle";
-import migration_files from "#db/migrate/files";
-import migration_plan from "#db/migrate/plan";
-import toMigrationStore from "#db/migrate/store";
+import bundle from "#db/migration/bundle";
+import migration_files from "#db/migration/files";
+import declaration from "#db/migration/declaration";
+import migration_plan from "#db/migration/plan";
+import migration_store from "#db/migration/store";
 import type Types from "#db/Types";
 import type Store from "#store/Store";
 import cli from "@rcompat/cli";
@@ -16,60 +17,89 @@ type MigrationDiff =
   | { op: "alter"; store: Store<any>; diff: SchemaDiff }
   ;
 
-function generate_migration(diffs: MigrationDiff[]): string {
-  const lines: string[] = ["export default async db => {"];
+export function generate_migration(
+  id: string,
+  parents: string[],
+  diffs: MigrationDiff[],
+): string {
+  const lines: string[] = [
+    'import app from "@/app";',
+    "",
+    "export default app.migrate({",
+    `  id: ${JSON.stringify(id)},`,
+    `  parents: ${JSON.stringify(parents)},`,
+  ];
+
+  if (diffs.length === 0) {
+    lines.push("});");
+    return lines.join("\n");
+  }
+
+  lines.push("", "  async run(db) {");
 
   for (const entry of diffs) {
     if (entry.op === "create") {
       const { store } = entry;
       const types = Object.entries(store.types)
-        .map(([k, v]) => `    ${k}: "${v}"`)
+        .map(([k, v]) => `      ${k}: "${v}"`)
         .join(",\n");
       const options = `{ name: "${store.pk}", generate: true }`;
-      lines.push(`  await db.schema.create("${store.table}", ${options}, {`);
+      lines.push(`    await db.schema.create("${store.table}", ${options}, {`);
       lines.push(`${types}`);
-      lines.push("  });");
+      lines.push("    });");
     } else {
       const { store, diff } = entry;
-      lines.push(`  await db.schema.alter("${store.table}", {`);
-      lines.push(`    add: { ${Object.entries(diff.add).map(([k, v]) => `${k}: "${v}"`).join(", ")} },`);
-      lines.push(`    drop: [${diff.drop.map(f => `"${f}"`).join(", ")}],`);
-      lines.push(`    rename: [${diff.rename.map(([f, t]) => `["${f}", "${t}"]`).join(", ")}],`);
-      lines.push("  });");
+      lines.push(`    await db.schema.alter("${store.table}", {`);
+      lines.push(`      add: { ${Object.entries(diff.add).map(([k, v]) => `${k}: "${v}"`).join(", ")} },`);
+      lines.push(`      drop: [${diff.drop.map(f => `"${f}"`).join(", ")}],`);
+      lines.push(`      rename: [${diff.rename.map(([f, t]) => `["${f}", "${t}"]`).join(", ")}],`);
+      lines.push("    });");
     }
   }
 
-  lines.push("};");
+  lines.push("  },", "});");
   return lines.join("\n");
 }
 
 export default async function create_migration(desc: string) {
   const root = await runtime.projectRoot();
   const migrations = root.join("migrations");
-
-  // discover store files
-  const stores_dir = root.join("stores");
-  if (!await stores_dir.exists()) throw E.store_directory_missing();
-
-  const store_files = await stores_dir.files({
-    recursive: true,
-    filter: /\.[jt]s$/,
-  });
-
-  if (store_files.length === 0) throw E.store_directory_empty();
-
-  let next = 1;
-  if (await migrations.exists()) {
-    const Migration = await toMigrationStore();
-    await Migration.create();
-    const applied = await Migration.find({ sort: { id: "desc" } });
-    const files = await migration_files(migrations);
-    const plan = migration_plan(files, applied.map(({ id }) => id));
-    if (plan.status === "pending") throw E.unapplied_migrations();
-    if (plan.status === "ahead") {
-      throw E.migration_ahead(plan.current, plan.target);
+  const stem = string.toSlug(desc);
+  for (const extension of ["ts", "js"]) {
+    const candidate = `${stem}.${extension}`;
+    if (await migrations.join(candidate).exists()) {
+      throw E.migration_file_exists(candidate);
     }
-    next = plan.target + 1;
+  }
+  const filename = `${stem}.ts`;
+  const existing_ids = new Set<string>();
+  const MigrationStore = await migration_store.load();
+  await MigrationStore.create();
+  const applied = await MigrationStore.find({ sort: { id: "desc" } });
+  const migration_entries = await migrations.exists()
+    ? await migration_files(migrations)
+    : [];
+  for (const file of migration_entries) existing_ids.add(file.id);
+  const plan = migration_plan(
+    migration_entries,
+    applied.map(({ id }) => id),
+  );
+  if (plan.status === "pending") throw E.unapplied_migrations();
+  const parents = plan.heads;
+
+  // discover store files after planning, as merge-only migrations need none
+  const stores_dir = root.join("stores");
+  const stores_exist = await stores_dir.exists();
+  const store_files = stores_exist
+    ? await stores_dir.files({
+      recursive: true,
+      filter: /\.[jt]s$/,
+    })
+    : [];
+
+  if (store_files.length === 0 && parents.length < 2) {
+    if (!stores_exist) throw E.store_directory_missing();
+    throw E.store_directory_empty();
   }
 
   // generate virtual entry
@@ -97,10 +127,14 @@ export default async function create_migration(desc: string) {
     names.set(store.table, [...existing, file.name]);
   }
 
-  const conflicts = [...names].filter(([, files]) => files.length > 1);
+  const conflicts = [...names].filter(([, table_files]) =>
+    table_files.length > 1,
+  );
   if (conflicts.length > 0) {
     const messages = conflicts
-      .map(([name, files]) => `table "${name}" claimed by: ${files.join(", ")}`)
+      .map(([name, table_files]) =>
+        `table "${name}" claimed by: ${table_files.join(", ")}`,
+      )
       .join("\n");
     throw E.migration_store_conflict(messages);
   }
@@ -177,16 +211,17 @@ export default async function create_migration(desc: string) {
     diff.drop = confirmed_drops;
   }
 
-  if (diffs.length === 0) {
+  if (diffs.length === 0 && parents.length < 2) {
     cli.print("No schema changes detected.\n");
     runtime.exit();
   }
 
   if (!await migrations.exists()) await migrations.create();
 
-  const content = generate_migration(diffs);
-  const filename = `${next}-${string.toSlug(desc)}.ts`;
-  await migrations.join(filename).write(content);
+  const id = declaration.generate_id(existing_ids);
+  const content = generate_migration(id, parents, diffs);
+  const destination = migrations.join(filename);
+  await destination.write(content);
   cli.print(`Created ${cli.fg.bold(`migrations/${filename}`)}.\n`);
   runtime.exit();
 };
