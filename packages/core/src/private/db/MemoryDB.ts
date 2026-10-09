@@ -5,6 +5,7 @@ import type DataDict from "#db/DataDict";
 import type Sort from "#db/Sort";
 import type Types from "#db/Types";
 import type With from "#db/With";
+import base from "#db/common";
 import E from "#db/errors";
 import assert from "@rcompat/assert";
 import dict from "@rcompat/dict";
@@ -196,8 +197,8 @@ export default class MemoryDB implements DB<Tables> {
     const pk = assert.defined(as.pk);
     const type = as.types[pk];
 
-    if (type === "uuid" || type === "uuid_v4" || type === "uuid_v7") {
-      return crypto.randomUUID();
+    if (base.is_uuid_type(type)) {
+      return base.generate_uuid(type);
     } else if (["u64", "u128", "i64", "i128"].includes(type)) {
       return size === 0 ? 0n : table[size - 1][pk] as bigint + 1n;
     } else {

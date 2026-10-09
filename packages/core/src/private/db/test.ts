@@ -2510,6 +2510,59 @@ export default <D extends DB>(db: D) => {
     assert(fetched.uuid_v7).equals(uuid_v7);
   });
 
+  const uuid_keys = [{
+    store: store({
+      table: "uuid_key",
+      db,
+      schema: { id: key.primary(p.uuid), name: p.string },
+    }),
+    version: 7,
+    supplied: "01932b6e-5a2f-7e4f-9a3b-4f6d2c8b1a0e",
+  }, {
+    store: store({
+      table: "uuid_v4_key",
+      db,
+      schema: { id: key.primary(p.uuid.v4()), name: p.string },
+    }),
+    version: 4,
+    supplied: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  }, {
+    store: store({
+      table: "uuid_v7_key",
+      db,
+      schema: { id: key.primary(p.uuid.v7()), name: p.string },
+    }),
+    version: 7,
+    supplied: "01932b6e-5a2f-7e4f-9a3b-4f6d2c8b1a0e",
+  }] as const;
+
+  for (const entry of uuid_keys) {
+    const label = entry.version === 4 ? "v4" : "v7";
+    $store(`uuid: generates ${label} keys for ${entry.store.table}`,
+      entry.store, async assert => {
+        const single = await entry.store.insert({ name: "Single" });
+        const records = [{ name: "First" }, { name: "Second" }];
+        const before = structuredClone(records);
+        const batch = await entry.store.insert(records);
+        const generated = [single, ...batch];
+        const pattern = new RegExp(
+          `^[0-9a-f]{8}-[0-9a-f]{4}-${entry.version}[0-9a-f]{3}-` +
+          "[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+        );
+
+        assert(generated.every(record => pattern.test(record.id))).true();
+        assert(new Set(generated.map(record => record.id)).size).equals(3);
+        assert(batch.map(record => record.name)).equals(["First", "Second"]);
+        assert(records).equals(before);
+
+        const supplied = await entry.store.insert({
+          id: entry.supplied,
+          name: "Supplied",
+        });
+        assert(supplied.id).equals(entry.supplied);
+      });
+  }
+
   test.case("schema: alter non-existent throws", async assert => {
     await throws(assert, Code.table_not_found, () =>
       db.schema.alter("no_such_table", {

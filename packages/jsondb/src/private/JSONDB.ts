@@ -1,5 +1,6 @@
-import type {
-  As, DataDict, DB, Schema, Sort, Types, With,
+import base, {
+  type As, type DataDict, type DB, type Schema, type Sort, type Types,
+  type With,
 } from "@primate/core/db";
 import E from "@primate/core/db/errors";
 import assert from "@rcompat/assert";
@@ -302,8 +303,8 @@ export default class JSONDB implements DB<Tables> {
     const pk = assert.defined(as.pk);
     const type = as.types[pk];
 
-    if (type === "uuid" || type === "uuid_v4" || type === "uuid_v7") {
-      return crypto.randomUUID();
+    if (base.is_uuid_type(type)) {
+      return base.generate_uuid(type);
     } else if (["u64", "u128", "i64", "i128"].includes(type)) {
       return size === 0 ? 0n : (table[size - 1][pk] as bigint) + 1n;
     } else {
