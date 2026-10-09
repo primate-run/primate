@@ -34,6 +34,31 @@
 ## Code conventions
 
 - Prefer `@rcompat/is` predicates over native type checks when an equivalent predicate exists, for example `is.array(value)` instead of `Array.isArray(value)`.
+- Do not use named runtime exports. Group a module's related runtime values and
+  functions in one aggregate object and export it as the module default:
+
+  ```ts
+  // document.ts
+  function parse() {}
+  function format() {}
+
+  const document = { format, parse };
+
+  export default document;
+
+  // consumer.ts
+  import document from "./document";
+
+  document.parse();
+  ```
+
+  Import and access those members through the aggregate, for example
+  `document.parse()`, rather than importing `parse` and `format` individually.
+  Type-only declarations may remain named exports because TypeScript types
+  cannot be properties of a runtime object.
+- Use a lowercase local name for a default import unless the imported value is
+  instantiable. Reserve PascalCase default imports for classes, constructors,
+  and framework components whose syntax or conventions require PascalCase.
 
 ## `@primate/core` dependencies
 
