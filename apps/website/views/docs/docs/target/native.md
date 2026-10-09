@@ -93,7 +93,7 @@ Currently supported platforms:
 Build Primate with the native target:
 
 ```bash
-bunx --bun primate build --target=desktop
+bunx --bun primate build --target desktop
 ```
 
 This will create an executable `app` (or `app.exe` on Windows) inside `build`.
@@ -105,10 +105,10 @@ You can target specific platforms from your development machine:
 ```json
 {
   "scripts": {
-    "build:linux-x64": "bunx --bun primate build --target=linux-x64",
-    "build:darwin-x64": "bunx --bun primate build --target=darwin-x64",
-    "build:darwin-arm64": "bunx --bun primate build --target=darwin-arm64",
-    "build:windows-x64": "bunx --bun primate build --target=windows-x64"
+    "build:linux-x64": "bunx --bun primate build --target linux-x64",
+    "build:darwin-x64": "bunx --bun primate build --target darwin-x64",
+    "build:darwin-arm64": "bunx --bun primate build --target darwin-arm64",
+    "build:windows-x64": "bunx --bun primate build --target windows-x64"
   }
 }
 ```
@@ -116,7 +116,7 @@ You can target specific platforms from your development machine:
 Run, for example:
 
 ```bash
-bunx --bun primate build --target=windows-x64
+bunx --bun primate build --target windows-x64
 ```
 
 ### Build Output

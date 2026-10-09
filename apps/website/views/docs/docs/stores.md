@@ -413,7 +413,7 @@ disabled.
 Once enabled, the workflow is:
 
 ```bash
-npx primate migration create --name="add posts"
+npx primate migration create --name "add posts"
 npx primate migration status
 npx primate migration apply
 ```
