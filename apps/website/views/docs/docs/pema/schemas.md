@@ -26,8 +26,9 @@ const Pair = p([p.string, p.number]);
 const Enabled = p(true);
 ```
 
-Use explicit factories such as `p.object(...)`, `p.tuple(...)` and
-`p.literal(...)` when that makes intent clearer.
+Prefer `p({...})` for object schemas. The equivalent `p.object(...)` factory is
+available for completeness, alongside explicit factories such as `p.tuple(...)`
+and `p.literal(...)` when they make intent clearer.
 
 ## Parse and infer
 

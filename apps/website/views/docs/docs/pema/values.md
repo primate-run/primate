@@ -36,7 +36,7 @@ p.loose.date.parse("2026-10-11");
 Use `p.date.now()` for a fresh current-time default when the input is missing:
 
 ```ts
-const Event = p.object({
+const Event = p({
   created_at: p.date.now(),
 });
 ```

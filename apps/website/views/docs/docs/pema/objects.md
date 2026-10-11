@@ -4,8 +4,9 @@ title: Pema objects
 
 # Objects
 
-Create an object schema with callable `p({...})` or `p.object({...})`. Nested
-schema shorthand is normalized recursively.
+Prefer callable `p({...})` to create an object schema. The explicit
+`p.object({...})` factory is equivalent and remains available for completeness.
+Nested schema shorthand is normalized recursively.
 
 ```ts
 const User = p({
