@@ -16,7 +16,7 @@ static function part(link: string) {
 
 <const/pageTitle=input.title>
 <let/colorscheme=globalThis.window?.colorscheme?.name>
-<let/currentPart="">
+<const/currentPart=part(globalThis.location?.pathname ?? "")>
 
 <lifecycle<{
   refreshDom?: () => void;
@@ -30,14 +30,15 @@ static function part(link: string) {
 
       const { signal } = this.domController;
 
-      colorscheme =
-        window.colorscheme?.get?.() ??
-        window.colorscheme?.name ??
-        colorscheme;
-
       window.colorscheme?.set?.(colorscheme);
 
-      currentPart = part(window.location.pathname);
+      document.querySelectorAll<HTMLAnchorElement>(".navbar > li > a")
+        .forEach(link => {
+          link.classList.toggle(
+            "active",
+            part(new URL(link.href).pathname) === part(window.location.pathname),
+          );
+        });
 
       document.querySelectorAll(".copy").forEach((snippet) => {
         snippet.addEventListener(

@@ -6,12 +6,12 @@ import route from "primate/route";
 const sections = ["backend", "frontend", "runtime", "i18n"];
 
 export default route({
-  async get() {
+  get() {
     return response.page({
       examples: Object.fromEntries(sections.map(section => [
         section,
         app.views.get<Component>(`docs/home/${section}.md`).html])),
-      guides: await app.root.join("guides.json").json(),
+      guides: response.defer(app.root.join("guides.json").json()),
     });
   },
 });

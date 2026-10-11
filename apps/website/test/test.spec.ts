@@ -12,6 +12,18 @@ test.ended(() => browser.close());
 const description = (document: Document) => document.head
   .querySelector('meta[name="description"]')?.getAttribute("content");
 
+test.case("resolves deferred homepage guides", async assert => {
+  if (!csr) return;
+  await using tab = await browser.open();
+  await tab.goto("/blog");
+
+  await tab.click('a[href="/"]');
+  await tab.waitfor(() => tab.get(".hero").exists());
+  await tab.waitfor(() => tab.get(".example-groups").exists(), 5000);
+
+  assert(tab.get(".guides-pending").exists()).false();
+});
+
 test.case("website metadata renders and follows navigation", async assert => {
   await using tab = await browser.open();
   await tab.goto("/");

@@ -11,7 +11,9 @@ export interface Input {
     runtime?: string;
     i18n?: string;
   };
-  guides: Array<[string, Array<{ name: string; path: string }>]>;
+  guides: Array<[string, Array<{ name: string; path: string }>]> | Promise<
+    Array<[string, Array<{ name: string; path: string }>]>
+  >;
 }
 
 <const/title=input.title ?? "The Universal Web Framework">
@@ -161,7 +163,25 @@ export interface Input {
     </div>
   </section>
 
-  <Guides guides=input.guides/>
+  <try>
+    <await|guides|=input.guides>
+      <Guides guides=guides/>
+    </await>
+
+    <@placeholder>
+      <section class="guides-pending" aria-busy="true">
+        <h2>Get productive.</h2>
+        <p>Loading guides…</p>
+      </section>
+    </@placeholder>
+
+    <@catch>
+      <section class="guides-pending" role="alert">
+        <h2>Get productive.</h2>
+        <p>Guides are temporarily unavailable.</p>
+      </section>
+    </@catch>
+  </try>
 
   <Footer/>
 </main>
@@ -174,6 +194,21 @@ export interface Input {
   .emphasis {
     font-weight: bold;
     color: var(--fg);
+  }
+
+  .guides-pending {
+    min-height: 24rem;
+    padding: 72px var(--prs-page-padding-side);
+    text-align: center;
+  }
+
+  .guides-pending h2 {
+    margin: 0 0 1rem;
+    font-size: clamp(2.8rem, 3.2vw + 1rem, 4.2rem);
+  }
+
+  .guides-pending p {
+    color: var(--fg2);
   }
 
   main.homepage {
