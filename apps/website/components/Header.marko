@@ -15,7 +15,6 @@ static function part(link: string) {
 }
 
 <const/pageTitle=input.title>
-<let/colorscheme=globalThis.window?.colorscheme?.name>
 <const/currentPart=part(globalThis.location?.pathname ?? "")>
 
 <lifecycle<{
@@ -29,8 +28,6 @@ static function part(link: string) {
       this.domController = new AbortController();
 
       const { signal } = this.domController;
-
-      window.colorscheme?.set?.(colorscheme);
 
       document.querySelectorAll<HTMLAnchorElement>(".navbar > li > a")
         .forEach(link => {
@@ -162,13 +159,14 @@ static function part(link: string) {
       class="ic theme-toggle"
       aria-label="Toggle color scheme"
       onClick() {
-        colorscheme =
+        const colorscheme =
           window.colorscheme?.get?.() === "dark" ? "light" : "dark";
 
         window.colorscheme?.set?.(colorscheme);
       }
     >
-      <Icon name=(colorscheme === "dark" ? "sun" : "moon")/>
+      <span class="theme-icon theme-icon-dark"><Icon name="sun"/></span>
+      <span class="theme-icon theme-icon-light"><Icon name="moon"/></span>
     </button>
 
     <for|link| of=theme.links>

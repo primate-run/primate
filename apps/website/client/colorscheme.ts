@@ -1,6 +1,14 @@
 declare global {
-  interface Window { colorscheme: any }
+  interface Window { colorscheme: ColorSchemeAPI }
 }
+
+type ColorScheme = "dark" | "light";
+
+type ColorSchemeAPI = {
+  name: ColorScheme;
+  get: () => ColorScheme;
+  set: (name: ColorScheme) => void;
+};
 
 const cookie_name = "color-scheme";
 const {
@@ -27,11 +35,13 @@ function match_media() {
 }
 
 function get_color_scheme() {
-  return get_cookie_value(cookie_name) ?? match_media();
+  const name = get_cookie_value(cookie_name);
+  return name === "dark" || name === "light" ? name : match_media();
 }
 
-function set_color_scheme(name: string) {
-  document.querySelector("meta[name='theme-color']")?.setAttribute("content", name);
+function set_color_scheme(name: ColorScheme) {
+  document.querySelector("meta[name='theme-color']")
+    ?.setAttribute("content", name);
   set_cookie(cookie_name, name);
   const classList = document.documentElement.classList;
   if (name === "dark") {
@@ -41,6 +51,7 @@ function set_color_scheme(name: string) {
     classList.remove("dark");
     classList.add("light");
   }
+  window.colorscheme.name = name;
 };
 
 window.colorscheme = {

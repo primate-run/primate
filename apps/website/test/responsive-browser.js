@@ -122,6 +122,7 @@ try {
   });
 
   const cdp = client(socket);
+  await cdp.command("Network.enable");
   await cdp.command("Page.enable");
   await cdp.command("Runtime.enable");
   const exceptions = [];
@@ -146,7 +147,7 @@ try {
     return response.result.value;
   }
 
-  async function load(width, delay = 250) {
+  async function load(width, delay = 250, pathname = "/docs/routing") {
     await cdp.command("Emulation.setDeviceMetricsOverride", {
       deviceScaleFactor: 1,
       height: 800,
@@ -155,7 +156,7 @@ try {
     });
     const loaded = cdp.event("Page.loadEventFired");
     await cdp.command("Page.navigate", {
-      url: `${publicUrl}/docs/routing`,
+      url: `${publicUrl}${pathname}`,
     });
     await loaded;
     await evaluate(`new Promise(resolve => setTimeout(resolve, ${delay}))`);
@@ -181,6 +182,100 @@ try {
     });
     return point;
   }
+
+  async function theme() {
+    return evaluate(`(() => ({
+      cookie: document.cookie,
+      dark: document.documentElement.classList.contains("dark"),
+      darkIcon: getComputedStyle(
+        document.querySelector(".theme-icon-dark")
+      ).display,
+      light: document.documentElement.classList.contains("light"),
+      lightIcon: getComputedStyle(
+        document.querySelector(".theme-icon-light")
+      ).display,
+      name: window.colorscheme.name,
+    }))()`);
+  }
+
+  async function prefer(colorScheme) {
+    await cdp.command("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-color-scheme", value: colorScheme }],
+    });
+  }
+
+  await cdp.command("Network.clearBrowserCookies");
+  await prefer("dark");
+  await load(1201, 1000);
+  assert.deepEqual(await theme(), {
+    cookie: "color-scheme=dark",
+    dark: true,
+    darkIcon: "inline",
+    light: false,
+    lightIcon: "none",
+    name: "dark",
+  });
+
+  await evaluate(`document.cookie = "color-scheme=; path=/"`);
+  await load(1201, 1000);
+  assert.deepEqual(await theme(), {
+    cookie: "color-scheme=dark",
+    dark: true,
+    darkIcon: "inline",
+    light: false,
+    lightIcon: "none",
+    name: "dark",
+  });
+
+  await evaluate(`document.cookie = "color-scheme=invalid; path=/"`);
+  await load(1201, 1000);
+  assert.deepEqual(await theme(), {
+    cookie: "color-scheme=dark",
+    dark: true,
+    darkIcon: "inline",
+    light: false,
+    lightIcon: "none",
+    name: "dark",
+  });
+
+  await evaluate(`document.cookie = "color-scheme=light; path=/"`);
+  await load(1201, 1000);
+  assert.deepEqual(await theme(), {
+    cookie: "color-scheme=light",
+    dark: false,
+    darkIcon: "none",
+    light: true,
+    lightIcon: "inline",
+    name: "light",
+  });
+
+  await click(".theme-toggle");
+  assert.deepEqual(await theme(), {
+    cookie: "color-scheme=dark",
+    dark: true,
+    darkIcon: "inline",
+    light: false,
+    lightIcon: "none",
+    name: "dark",
+  });
+  await click(".navbar a[href=\"/docs\"]");
+  await evaluate("new Promise(resolve => setTimeout(resolve, 500))");
+  assert.equal(await evaluate("location.pathname"), "/docs");
+  assert.equal((await theme()).name, "dark");
+  await load(1201, 1000);
+  assert.equal((await theme()).name, "dark");
+
+  await cdp.command("Network.clearBrowserCookies");
+  await prefer("light");
+  await load(1201, 1000);
+  assert.deepEqual(await theme(), {
+    cookie: "color-scheme=light",
+    dark: false,
+    darkIcon: "none",
+    light: true,
+    lightIcon: "inline",
+    name: "light",
+  });
 
   for (const width of [429, 428, 390]) {
     await load(width);

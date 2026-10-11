@@ -365,6 +365,18 @@ a.button {
   line-height: 0;
 }
 
+.theme-icon-dark {
+  display: none;
+}
+
+.dark .theme-icon-dark {
+  display: inline;
+}
+
+.dark .theme-icon-light {
+  display: none;
+}
+
 .divider {
   margin-left: 0.5rem;
 }
