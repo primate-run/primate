@@ -759,6 +759,7 @@ pre.shiki .line {
 
   .docs-menu-button {
     align-items: center;
+    align-self: center;
     display: flex;
     flex: 0 0 38px;
     justify-content: center;

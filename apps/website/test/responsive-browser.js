@@ -217,6 +217,20 @@ try {
 
   for (const width of [390, 1200]) {
     await load(width, 1000);
+    const alignment = await evaluate(`(() => {
+      const button = document.querySelector("#docs-menu-button")
+        .getBoundingClientRect();
+      const logo = document.querySelector("header .home img")
+        .getBoundingClientRect();
+      const center = rect => rect.top + rect.height / 2;
+      return {
+        button: center(button),
+        difference: Math.abs(center(button) - center(logo)),
+        logo: center(logo),
+      };
+    })()`);
+    assert.ok(alignment.difference <= 0.5, JSON.stringify(alignment));
+
     const point = await click("#docs-menu-button");
     const focus = await evaluate(`new Promise(resolve => {
       setTimeout(() => resolve({
