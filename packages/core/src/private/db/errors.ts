@@ -329,6 +329,9 @@ function migration_upgrade_ledger_type(types: string) {
 function migration_upgrade_ledger_unknown(id: number) {
   return t`Migration ledger contains legacy ID ${id} with no conversion mapping.`;
 }
+function migration_upgrade_ledger_snapshot_mismatch() {
+  return t`Migration ledger does not match the saved upgrade snapshot; restore the ledger from backup or explicitly remove the saved plan after verifying the current ledger.`;
+}
 function migration_upgrade_ledger_verify() {
   return t`Converted migration ledger failed verification; restore from the saved plan or database backup.`;
 }
@@ -371,6 +374,7 @@ const MISC = error.coded({
   migration_upgrade_ledger_already_string,
   migration_upgrade_ledger_type,
   migration_upgrade_ledger_unknown,
+  migration_upgrade_ledger_snapshot_mismatch,
   migration_upgrade_ledger_verify,
   unapplied_migrations,
   sql_placeholder_missing,

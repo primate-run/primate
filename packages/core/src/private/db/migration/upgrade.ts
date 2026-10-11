@@ -34,6 +34,8 @@ export type UpgradePlan = {
   completed?: boolean;
 };
 
+type UpgradeLedger = NonNullable<UpgradePlan["ledger"]>;
+
 function valid_date(value: string) {
   return !is.nan(new Date(value).getTime());
 }
@@ -199,6 +201,27 @@ function legacy_store(table: string, db: DB) {
   });
 }
 
+function same_snapshot(actual: UpgradeLedger, expected: UpgradeLedger) {
+  if (actual.length !== expected.length) return false;
+  const expected_by_id = new Map(expected.map(row => [row.id, row]));
+  return actual.every(row => {
+    const saved = expected_by_id.get(row.id);
+    return is.defined(saved) && saved.legacy === row.legacy &&
+      saved.applied === row.applied;
+  });
+}
+
+function converted_matches(
+  rows: Array<{ id: string; applied: Date }>,
+  expected: UpgradeLedger,
+  complete = false,
+) {
+  if (complete && rows.length !== expected.length) return false;
+  const expected_by_id = new Map(expected.map(row => [row.id, row.applied]));
+  return rows.every(row =>
+    expected_by_id.get(row.id) === row.applied.toISOString());
+}
+
 async function snapshot_ledger(
   plan_file: FileRef,
   plan: UpgradePlan,
@@ -238,9 +261,8 @@ async function snapshot_ledger(
     ledger.map(row => row.id),
   );
   if (is.defined(plan.ledger)) {
-    if (JSON.stringify(ledger) !== JSON.stringify(plan.ledger)) {
-      plan.ledger = ledger;
-      await plan_file.writeJSON(plan);
+    if (!same_snapshot(ledger, plan.ledger)) {
+      throw E.migration_upgrade_ledger_snapshot_mismatch();
     }
     return plan.ledger;
   }
@@ -267,7 +289,11 @@ export async function convert_ledger(
 
     const MigrationStore = migration_store.create(config);
     await MigrationStore.create();
-    const existing = new Set((await MigrationStore.find()).map(row => row.id));
+    const current = await MigrationStore.find();
+    if (!converted_matches(current, ledger)) {
+      throw E.migration_upgrade_ledger_verify();
+    }
+    const existing = new Set(current.map(row => row.id));
     for (const row of ledger) {
       if (!existing.has(row.id)) {
         await MigrationStore.insert({
@@ -277,11 +303,7 @@ export async function convert_ledger(
       }
     }
     const converted = await MigrationStore.find();
-    const expected = new Set(ledger.map(row => row.id));
-    if (
-      converted.length !== expected.size ||
-      converted.some(row => !expected.has(row.id))
-    ) {
+    if (!converted_matches(converted, ledger, true)) {
       throw E.migration_upgrade_ledger_verify();
     }
     plan.completed = true;
