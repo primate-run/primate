@@ -1,9 +1,9 @@
 import { request } from "app:marko";
 import { Head } from "@primate/marko/tags";
-import client from "primate/client";
+import navigate from "primate/navigate";
 
 static function refresh() {
-  client.refresh().then(result => {
+  navigate.refresh().then(result => {
     document.documentElement.dataset.refresh = String(result);
   });
 }
@@ -20,6 +20,6 @@ static function refresh() {
 <span id="query">${request.query.filter ?? ""}</span>
 <span id="revision">${input.revision}</span>
 <a id="next" href="/pathnamed">next</a>
-<button id="public-navigate" onClick() { client.navigate("/pathnamed?from=navigate"); }>navigate</button>
+<button id="public-navigate" onClick() { navigate("/pathnamed?from=navigate"); }>navigate</button>
 <button id="public-refresh" onClick() { refresh(); }>refresh</button>
-<button id="shallow-navigate" onClick() { client.navigate("/pathname?filter=a", { shallow: true }); }>shallow</button>
+<button id="shallow-navigate" onClick() { navigate("/pathname?filter=a", { shallow: true }); }>shallow</button>

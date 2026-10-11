@@ -1,6 +1,6 @@
 import extract_issues from "#client/extract-issues";
 import navigate from "#client/navigate";
-import navigation_end from "#client/navigation-event";
+import navigation_event from "#client/navigation-event";
 import storage from "#client/storage";
 import submit from "#client/submit";
 import transport from "#client/transport";
@@ -262,7 +262,7 @@ async function redirect(response: Response, operation: number) {
 
   const url = new URL(response.url);
   storage.push({}, url.pathname + url.search);
-  navigation_end("form");
+  navigation_event.end("form");
 
   return true;
 }

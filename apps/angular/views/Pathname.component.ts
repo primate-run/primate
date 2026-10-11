@@ -1,6 +1,6 @@
 import { Component, input } from "@angular/core";
 import { request } from "app:angular";
-import client from "primate/client";
+import navigate from "primate/navigate";
 
 @Component({
   template: `
@@ -16,9 +16,9 @@ import client from "primate/client";
 export default class Pathname {
   revision = input.required<number>();
   request = request;
-  navigate = () => client.navigate("/pathnamed?from=navigate");
-  refresh = () => client.refresh().then(result => {
+  navigate = () => navigate("/pathnamed?from=navigate");
+  refresh = () => navigate.refresh().then(result => {
     document.documentElement.dataset.refresh = String(result);
   });
-  shallow = () => client.navigate("/pathname?filter=a", { shallow: true });
+  shallow = () => navigate("/pathname?filter=a", { shallow: true });
 }

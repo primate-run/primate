@@ -1,8 +1,8 @@
-import navigation_end, { onNavigation } from "#client/navigation-event";
+import navigation_event from "#client/navigation-event";
 import test from "@rcompat/test";
 import is from "@rcompat/is";
 
-test.case("onNavigation subscribes and unsubscribes", assert => {
+test.case("after subscribes and unsubscribes", assert => {
   const target = new EventTarget();
   const properties = [
     "addEventListener",
@@ -36,11 +36,11 @@ test.case("onNavigation subscribes and unsubscribes", assert => {
 
   try {
     const received: unknown[] = [];
-    const unsubscribe = onNavigation(detail => received.push(detail));
+    const unsubscribe = navigation_event.after(detail => received.push(detail));
 
-    navigation_end("navigate");
+    navigation_event.end("navigate");
     unsubscribe();
-    navigation_end("refresh");
+    navigation_event.end("refresh");
 
     assert(received).equals([{
       source: "navigate",

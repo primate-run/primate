@@ -2,7 +2,7 @@ import Icons from "@/components/Icons";
 import Icon from "@/components/Icon";
 import theme from "@/config/theme";
 import { Head } from "@primate/marko/tags";
-import client from "primate/client";
+import navigate from "primate/navigate";
 
 export interface Input {
   title: string;
@@ -100,7 +100,7 @@ static function part(link: string) {
 
     this.refreshDom();
 
-    this.unsubscribe = client.onNavigation(this.refreshDom);
+    this.unsubscribe = navigate.after(this.refreshDom);
   }
 
   onDestroy() {

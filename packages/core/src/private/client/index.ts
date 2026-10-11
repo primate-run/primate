@@ -24,7 +24,7 @@ import type {
   NavigationListener,
   NavigationSource,
 } from "#client/navigation-event";
-import { onNavigation } from "#client/navigation-event";
+import navigation_event from "#client/navigation-event";
 import type Publish from "#client/Publish";
 import type Render from "#client/Render";
 import submit from "#client/submit";
@@ -38,7 +38,7 @@ import type ViewResponse from "#client/ViewResponse";
 const client = {
   boot,
   navigate: navigate.go,
-  onNavigation,
+  onNavigation: navigation_event.after,
   refresh: navigate.refresh,
   submit,
   createForm,

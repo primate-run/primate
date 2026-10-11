@@ -1,5 +1,5 @@
 import navigate from "#client/navigate";
-import navigation_end from "#client/navigation-event";
+import navigation_event from "#client/navigation-event";
 import storage from "#client/storage";
 import transport from "#client/transport";
 import http from "@rcompat/http";
@@ -55,7 +55,7 @@ async function submit(
 
     storage.push({}, requested.pathname + requested.search + requested.hash);
     navigate.scroll_hash(requested.hash);
-    navigation_end("form");
+    navigation_event.end("form");
     return response;
   }
 
@@ -76,7 +76,7 @@ async function submit(
       } else {
         storage.replace({}, destination);
       }
-      navigation_end("form");
+      navigation_event.end("form");
     }
     return response;
   }

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { request } from "app:svelte";
-  import client from "primate/client";
+  import navigate from "primate/navigate";
 
   const { revision } = $props<{ revision: number }>();
-  const refresh = () => client.refresh().then(result => {
+  const refresh = () => navigate.refresh().then(result => {
     document.documentElement.dataset.refresh = String(result);
   });
 </script>
@@ -12,8 +12,8 @@
 <span id="query">{$request.query.filter ?? ""}</span>
 <span id="revision">{revision}</span>
 <a id="next" href="/pathnamed">next</a>
-<button id="public-navigate" onclick={() => client.navigate("/pathnamed?from=navigate")}>navigate</button>
+<button id="public-navigate" onclick={() => navigate("/pathnamed?from=navigate")}>navigate</button>
 <button id="public-refresh" onclick={refresh}>refresh</button>
 <button id="shallow-navigate" onclick={() =>
-  client.navigate("/pathname?filter=a", { shallow: true })
+  navigate("/pathname?filter=a", { shallow: true })
 }>shallow</button>

@@ -4,17 +4,17 @@ title: Client navigation
 
 # Client navigation
 
-Use `primate/client` to navigate from browser code without a full page reload.
-It is useful for interactions that happen outside a link, such as a desktop
-notification click.
+Import `primate/navigate` to navigate from browser code without a full page
+reload. It is useful for interactions that happen outside a link, such as a
+desktop notification click.
 
 ```ts
-import client from "primate/client";
+import navigate from "primate/navigate";
 
-await client.navigate("/projects/42");
+await navigate("/projects/42");
 ```
 
-`client.navigate()` is available only in browser code. Call it from a hydrated
+`navigate()` is available only in browser code. Call it from a hydrated
 frontend component, event handler, or other client-side module; do not call it
 while rendering on the server.
 
@@ -23,9 +23,9 @@ while rendering on the server.
 Pass either a relative or absolute URL:
 
 ```ts
-await client.navigate("projects/42");
-await client.navigate("/projects/42?tab=activity");
-await client.navigate("https://app.example.com/projects/42");
+await navigate("projects/42");
+await navigate("/projects/42?tab=activity");
+await navigate("https://app.example.com/projects/42");
 ```
 
 Relative URLs resolve from the current page. Same-origin destinations use
@@ -36,7 +36,7 @@ target when one is present.
 External destinations use normal browser navigation instead:
 
 ```ts
-await client.navigate("https://example.com");
+await navigate("https://example.com");
 ```
 
 This lets application code use the same method without checking whether a URL
@@ -47,10 +47,10 @@ belongs to the current app.
 For example, navigate when a notification is clicked:
 
 ```ts
-import client from "primate/client";
+import navigate from "primate/navigate";
 
 notification.addEventListener("click", () => {
-  void client.navigate(`/projects/${project.id}`);
+  void navigate(`/projects/${project.id}`);
 });
 ```
 
@@ -63,9 +63,9 @@ without changing the URL, adding a history entry, scrolling, or reloading the
 document:
 
 ```ts
-import client from "primate/client";
+import navigate from "primate/navigate";
 
-const refreshed = await client.refresh();
+const refreshed = await navigate.refresh();
 ```
 
 The promise resolves to `true` after Primate applies the fresh route data and
@@ -75,18 +75,18 @@ or does not return a successful Primate route response. In those cases, the
 current view, URL, and history remain unchanged.
 
 `refresh` is distinct from navigating to the current URL. A same-URL
-`client.navigate()` call keeps its existing no-op behavior.
+`navigate()` call keeps its existing no-op behavior.
 
 ## Links and events
 
 Primate automatically intercepts ordinary same-origin links after hydration, so
-you usually do not need to call `client.navigate()` from an anchor's click
+you usually do not need to call `navigate()` from an anchor's click
 handler. For custom link handling, pass the click event as the optional second
 argument:
 
 ```ts
 link.addEventListener("click", event => {
-  void client.navigate(link.href, event);
+  void navigate(link.href, event);
 });
 ```
 
@@ -114,14 +114,14 @@ application needs to consume an API payload directly.
 
 ## Navigation completion
 
-Use `client.onNavigation` when application-wide browser behavior must run after
+Use `navigate.after()` when application-wide browser behavior must run after
 Primate has mounted or updated a destination view. At that point the listener
 observes both the destination URL and its DOM:
 
 ```ts
-import client from "primate/client";
+import navigate from "primate/navigate";
 
-const unsubscribe = client.onNavigation(({ source, url }) => {
+const unsubscribe = navigate.after(({ source, url }) => {
   analytics.page(url, { source });
 });
 
@@ -129,10 +129,10 @@ const unsubscribe = client.onNavigation(({ source, url }) => {
 unsubscribe();
 ```
 
-`source` is `"navigate"` for enhanced links and `client.navigate()`, `"form"`
+`source` is `"navigate"` for enhanced links and `navigate()`, `"form"`
 for enhanced form navigation, `"history"` for Back and Forward, or `"refresh"`
-for `client.refresh()`. A successful navigation invokes listeners exactly once.
-Failed, superseded, and full-document navigation does not invoke them.
+for `navigate.refresh()`. A successful navigation invokes listeners exactly
+once. Failed, superseded, and full-document navigation does not invoke them.
 
 Hash-only and shallow navigation do not invoke listeners because they do not
 mount or update a destination view. Back and Forward between shallow states
@@ -144,7 +144,7 @@ for behavior local to one component.
 Query strings and hashes are preserved:
 
 ```ts
-await client.navigate("/search?q=primate#results");
+await navigate("/search?q=primate#results");
 ```
 
 Navigating to a different query string on the current route performs an SPA
@@ -163,7 +163,7 @@ Use `shallow` to update the query string without fetching, remounting the
 current view, or scrolling:
 
 ```ts
-await client.navigate("/search?q=primate", { shallow: true });
+await navigate("/search?q=primate", { shallow: true });
 ```
 
 The public request store updates immediately. Back and Forward update it again
@@ -171,7 +171,7 @@ without fetching while traversal remains within the same rendered view. Use
 `replace` when the new URL should replace the current history entry:
 
 ```ts
-await client.navigate("/search?q=framework", {
+await navigate("/search?q=framework", {
   replace: true,
   shallow: true,
 });

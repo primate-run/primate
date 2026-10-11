@@ -1,9 +1,9 @@
 import { useRequest } from "app:react";
-import client from "primate/client";
+import navigate from "primate/navigate";
 import query_route from "@/routes/route-client/query";
 import { useState } from "react";
 
-const refresh = () => client.refresh().then(result => {
+const refresh = () => navigate.refresh().then(result => {
   document.documentElement.dataset.refresh = String(result);
 });
 
@@ -18,20 +18,20 @@ export default function Pathname({ revision }: { revision: number }) {
     <input id="local-state" defaultValue="initial" />
     <a id="next" href="/pathnamed">next</a>
     <button id="public-navigate" onClick={() =>
-      client.navigate("/pathnamed?from=navigate")
+      navigate("/pathnamed?from=navigate")
     }>navigate</button>
     <button id="public-refresh" onClick={refresh}>refresh</button>
     <button id="shallow-navigate" onClick={() =>
-      client.navigate("/pathname?filter=a", { shallow: true })
+      navigate("/pathname?filter=a", { shallow: true })
     }>shallow a</button>
     <button id="shallow-b" onClick={() =>
-      client.navigate("/pathname?filter=b", { shallow: true })
+      navigate("/pathname?filter=b", { shallow: true })
     }>shallow b</button>
     <button id="shallow-replace" onClick={() =>
-      client.navigate("/pathname?filter=c", { replace: true, shallow: true })
+      navigate("/pathname?filter=c", { replace: true, shallow: true })
     }>replace</button>
     <button id="slow-navigate" onClick={() =>
-      client.navigate("/pathnamed?slow=1")
+      navigate("/pathnamed?slow=1")
     }>slow</button>
     <button id="route-query" onClick={async () => {
       const response = await query_route.get({

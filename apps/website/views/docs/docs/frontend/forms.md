@@ -21,7 +21,9 @@ validation response format, and exposes reactive submission and error state.
 
 Use the frontend package that renders the form, for example
 `@primate/svelte/client`, `@primate/react/client`, or
-`@primate/angular/client`.
+`@primate/angular/client`. These entrypoints provide framework-reactive forms
+and fields. For browser navigation, import [`primate/navigate`][navigation]
+separately.
 
 ## Bind a route action
 
@@ -31,6 +33,7 @@ Import the route and pass its mutation method to `client.form`:
 <script lang="ts">
   import route from "@/routes/account/profile";
   import client from "@primate/svelte/client";
+  import navigate from "primate/navigate";
 
   const form = client.form(route.post);
 </script>
@@ -41,8 +44,13 @@ Import the route and pass its mutation method to `client.form`:
     <p>{$form.field("displayName").error}</p>
   {/if}
   <button disabled={$form.submitting}>Save</button>
+  <button type="button" onclick={() => void navigate("/account")}>Cancel</button>
 </form>
 ```
+
+Use an ordinary anchor instead when the interaction is a link. Primate
+automatically intercepts same-origin anchors after hydration; call `navigate()`
+for programmatic transitions that do not naturally originate from a link.
 
 The route method supplies the request content type, body type, and result type.
 The adapter supplies framework-specific reactive values for `submitting`,
@@ -173,6 +181,15 @@ that `client.form` already provides.
 
 ## Troubleshooting
 
+### A nonexistent client method builds successfully
+
+Primate builds transpile frontend components but do not run each framework's
+semantic type checker. Run the checker for the configured frontend in
+development and CI—for example `svelte-check`, `tsc --noEmit`,
+`vue-tsc --noEmit`, or Angular's `ngc`. The declarations shipped by Primate
+distinguish framework helpers such as `client.form()` from shared `navigate()`
+APIs.
+
 ### A dynamic path is `undefined`
 
 A message such as `/project: expected string, got undefined` means the route
@@ -194,3 +211,5 @@ the client handler did not intercept it.
 Use `fetch` when the caller needs to inspect raw statuses, headers, or an API
 payload. Keep that endpoint's HTTP contract separate from form-oriented field
 validation.
+
+[navigation]: /docs/frontend/navigation

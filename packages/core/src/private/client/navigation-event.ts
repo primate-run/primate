@@ -7,7 +7,7 @@ export type NavigationEventDetail = {
 
 export type NavigationListener = (detail: NavigationEventDetail) => void;
 
-export function onNavigation(listener: NavigationListener) {
+function after(listener: NavigationListener) {
   const handle = (event: Event) => {
     listener((event as CustomEvent<NavigationEventDetail>).detail);
   };
@@ -15,7 +15,7 @@ export function onNavigation(listener: NavigationListener) {
   return () => globalThis.removeEventListener("primate:navigation-end", handle);
 }
 
-export default function navigation_end(source: NavigationSource) {
+function end(source: NavigationSource) {
   const detail: NavigationEventDetail = {
     source,
     url: globalThis.location.href,
@@ -24,3 +24,7 @@ export default function navigation_end(source: NavigationSource) {
     detail,
   }));
 }
+
+const navigation_event = { after, end };
+
+export default navigation_event;

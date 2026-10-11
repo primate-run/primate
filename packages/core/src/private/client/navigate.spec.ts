@@ -2,7 +2,7 @@ import assets from "#client/assets";
 import type Data from "#client/Data";
 import { DEFERRED_MIME } from "#deferred";
 import navigate from "#client/navigate";
-import { onNavigation } from "#client/navigation-event";
+import navigation_event from "#client/navigation-event";
 import root from "#client/root";
 import submit from "#client/submit";
 import transport from "#client/transport";
@@ -186,7 +186,7 @@ test.case("superseded form stops after deferred disposal", async assert => {
     },
   });
 
-  const unsubscribe = onNavigation(event => events.push(event));
+  const unsubscribe = navigation_event.after(event => events.push(event));
   try {
     const response = submit("/next", undefined, "POST");
     await dispose_entered.promise;

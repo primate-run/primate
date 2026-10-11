@@ -1,5 +1,5 @@
 import navigate from "#client/navigate";
-import navigation_end from "#client/navigation-event";
+import navigation_event from "#client/navigation-event";
 import type { ShallowUpdater, Updater } from "#client/root";
 import root from "#client/root";
 import storage from "#client/storage";
@@ -136,7 +136,7 @@ export default <T extends Dict>(
       void navigate.goto(globalThis.location, false,
         () => {
           globalThis.scrollTo(0, scrollTop);
-          navigation_end("history");
+          navigation_event.end("history");
         }).then(result => {
         if (result !== "failed"
           || !storage.same(history.state, pending_state)) return;
@@ -164,7 +164,7 @@ export default <T extends Dict>(
 
     void navigate.goto(globalThis.location, false, () => {
       globalThis.scrollTo(0, scrollTop ?? 0);
-      navigation_end("history");
+      navigation_event.end("history");
     });
   });
 

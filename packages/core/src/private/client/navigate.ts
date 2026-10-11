@@ -1,6 +1,6 @@
 import assets from "#client/assets";
 import type Data from "#client/Data";
-import navigation_end from "#client/navigation-event";
+import navigation_event from "#client/navigation-event";
 import root from "#client/root";
 import storage from "#client/storage";
 import transport from "#client/transport";
@@ -164,7 +164,7 @@ async function refresh() {
   const operation = supersede();
   const { hash, pathname, search } = globalThis.location;
   const result = await goto({ hash, pathname, search }, false, () => {
-    navigation_end("refresh");
+    navigation_event.end("refresh");
   }, operation, true);
   return result === "completed";
 }
@@ -215,7 +215,7 @@ async function go(
     const completed = await goto(url, true, destination => {
       destination_hash = destination.hash;
       scroll_hash(destination.hash);
-      navigation_end("navigate");
+      navigation_event.end("navigate");
     }, operation);
     if (completed !== "completed") return;
   }

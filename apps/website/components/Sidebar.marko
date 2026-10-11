@@ -1,5 +1,5 @@
 import SidebarSection from "@/components/SidebarSection";
-import client from "primate/client";
+import navigate from "primate/navigate";
 
 export interface Input {
   sidebar: Array<{
@@ -149,7 +149,7 @@ export interface Input {
 
   refresh();
 
-  const unsubscribe = client.onNavigation(refresh);
+  const unsubscribe = navigate.after(refresh);
 
   $signal.addEventListener(
     "abort",
