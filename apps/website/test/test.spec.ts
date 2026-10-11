@@ -1,6 +1,8 @@
 import test from "@primate/test";
 import env from "@rcompat/env";
 import is from "@rcompat/is";
+import p from "pema";
+import ParseError from "pema/ParseError";
 
 const browser = test.setup(import.meta.dirname);
 const csr = env.try("CSR") !== "0";
@@ -70,6 +72,66 @@ test.case("grouped website sections preserve public URLs", async assert => {
   const feed = await tab.fetch("/blog.rss");
   assert(feed.status).equals(200);
   assert(await feed.text()).includes("<title>Primate Blog</title>");
+});
+
+test.case("Pema reference is complete and follows Platforms", async assert => {
+  await using tab = await browser.open();
+  const pages = [
+    "/docs/pema",
+    "/docs/pema/schemas",
+    "/docs/pema/strings",
+    "/docs/pema/numbers",
+    "/docs/pema/values",
+    "/docs/pema/objects",
+    "/docs/pema/collections",
+    "/docs/pema/composition",
+    "/docs/pema/errors",
+    "/docs/pema/stores",
+  ];
+  let reference = "";
+
+  for (const pathname of pages) {
+    await tab.goto(pathname);
+    assert(tab.pathname()).equals(pathname);
+    assert(tab.get("main article h1").exists()).true();
+    reference += tab.window.document.querySelector("main article")!.textContent;
+  }
+
+  await tab.goto("/docs/pema");
+  const { document } = tab.window;
+  const headings = [...document.querySelectorAll(".sidebar li.heading")]
+    .map(element => element.textContent.trim());
+  assert(headings.slice(-2)).equals(["Platforms", "Pema"]);
+  assert(is.null(document.querySelector(
+    '.sidebar li.current a[href="/docs/pema"]',
+  ))).false();
+
+  for (const pathname of pages) {
+    assert(is.null(document.querySelector(
+      `.sidebar a[href="${pathname}"]`,
+    ))).false();
+  }
+
+  const factories = [
+    "p.array", "p.async", "p.bigint", "p.biguint", "p.blob", "p.boolean",
+    "p.constructor", "p.date", "p.dict", "p.enum", "p.f32", "p.f64",
+    "p.file", "p.function", "p.i8", "p.i16", "p.i32", "p.i64", "p.i128",
+    "p.int", "p.is", "p.json", "p.literal", "p.null", "p.number",
+    "p.object", "p.omit", "p.partial", "p.pure", "p.record", "p.string",
+    "p.symbol", "p.tuple", "p.u8", "p.u16", "p.u32", "p.u64", "p.u128",
+    "p.uint", "p.undefined", "p.union", "p.unknown", "p.url", "p.uuid",
+    "p.error", "p.loose", "p.strict",
+  ];
+  for (const factory of factories) assert(reference).includes(factory);
+  assert(reference).includes("pema/ParseError");
+  assert(reference).includes("pema/StoreType");
+  assert(reference).includes("1024 through 65535");
+  assert(reference).includes("timestamp is NaN");
+
+  assert(() => p.u16.port().parse(1000)).throws(ParseError);
+  assert(p.u16.port().parse(1024)).equals(1024);
+  const invalidDate = new Date(NaN);
+  assert(p.date.parse(invalidDate) === invalidDate).true();
 });
 
 test.case("website route groups load once on demand", async assert => {

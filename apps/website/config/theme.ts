@@ -152,5 +152,21 @@ export default {
       ],
       title: "Platforms",
     },
+    {
+      href: "/pema",
+      items: [
+        { href: "/pema", title: "Intro" },
+        { href: "/pema/schemas", title: "Schemas" },
+        { href: "/pema/strings", title: "Strings" },
+        { href: "/pema/numbers", title: "Numbers and enums" },
+        { href: "/pema/values", title: "Built-in values" },
+        { href: "/pema/objects", title: "Objects" },
+        { href: "/pema/collections", title: "Collections" },
+        { href: "/pema/composition", title: "Composition" },
+        { href: "/pema/errors", title: "Errors" },
+        { href: "/pema/stores", title: "Stores" },
+      ],
+      title: "Pema",
+    },
   ],
 };

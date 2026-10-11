@@ -111,7 +111,8 @@ And wire it together with a route:
 
 !!!
 Use Pema's `loose` namespace to turn web inputs into typed values before
-validation.
+validation. See [Pema schemas] for coercion and [Pema and Stores] for persistent
+field compatibility.
 !!!
 
 ## Wrap up
@@ -133,3 +134,6 @@ start building production-ready apps.
 - **Scaffold with init** — Run `npx primate init` for a guided setup.
 - **Explore examples** — Browse example apps in the docs and repo.
 - **Dive deeper** — Check out guides and API docs.
+
+[Pema schemas]: /docs/pema/schemas#strict-and-loose-parsing
+[Pema and Stores]: /docs/pema/stores

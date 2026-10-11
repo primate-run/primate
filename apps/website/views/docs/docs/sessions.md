@@ -225,6 +225,8 @@ trigger validation.
 !!!
 
 This ensures your session store never contains malformed data.
+See [Pema and Stores] for persistent field compatibility and [Pema errors] for
+the structured issues produced by failed parsing.
 
 ## Concurrent requests
 
@@ -232,3 +234,6 @@ Each request loads a snapshot of its session and persists changes after the
 request completes successfully. Concurrent requests for the same session do
 not observe one another's in-flight changes, and a later write can overwrite
 overlapping state written by an earlier request.
+
+[Pema and Stores]: /docs/pema/stores
+[Pema errors]: /docs/pema/errors

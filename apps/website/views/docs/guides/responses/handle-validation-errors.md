@@ -5,8 +5,11 @@ title: Handle validation errors
 Use **Pema** schemas to validate inputs. When validation fails, Pema throws a
 `ParseError`. By default, Primate automatically turns this into a structured
 `400 Bad Request` JSON response.
+See [Pema errors] for issue fields, JSON Pointer paths and serialized payloads.
 
 ---
+
+[Pema errors]: /docs/pema/errors
 
 ### Default behavior
 

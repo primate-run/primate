@@ -13,6 +13,9 @@ binary blobs, or loosely structured JSON. Primate uses its own validation
 framework, Pema, to define schemas for these inputs. These schemas are applied
 in your routes to guarantee that inputs match the shapes your logic expects.
 
+This page covers where schemas integrate with Primate. See the [Pema reference]
+for schema construction, individual types, composition and standalone parsing.
+
 !!!
 TypeScript already provides compile-time validation during development, but
 only Pema can enforce correctness at runtime, when real clients interact with
@@ -26,6 +29,7 @@ and returns them to the client:
 ```json
 {
   "/email": {
+    "type": "invalid_format",
     "message": "Expected valid email",
     "messages": ["Expected valid email"]
   }
@@ -82,42 +86,7 @@ logic.
 `ParseError` that is intercepted and passed to the client.
 !!!
 
-## String normalization
-
-Normalize strings before validating them with `trim()`, `lowercase()`, and
-`uppercase()`. Transforms run in declaration order before validators, and the
-normalized string is the parsed value.
-
-```ts
-const Username = p.string
-  .trim()
-  .lowercase()
-  .regex(/^[a-z][a-z0-9]{2,31}$/);
-
-Username.parse("  Primate41  "); // "primate41"
-```
-
-Use `check(predicate, message)` for validation that is more naturally expressed
-as a function. `check` is available on primitive Pema types.
-
-```ts
-const EvenCode = p.u32.check(
-  value => value % 2 === 0,
-  "Code must be even",
-);
-```
-
-String validators accept custom error messages as a string or message option:
-
-```ts
-const Slug = p.string.startsWith("/", "Slug must start with a slash");
-const Email = p.string.email({ message: "Enter a valid email address" });
-```
-
-String and array `.min()`, `.max()` and `.length()` bounds are cardinalities,
-so they must be finite, nonnegative integers. Object `.min()` uses the same
-bound rules. Numeric `.min()` and `.max()` are value thresholds instead and may
-be negative or fractional.
+Pema's [string schemas] cover normalization, cardinality and custom validators.
 
 ## JSON API calls
 When clients send JSON data (e.g. via `fetch`), you access it with
@@ -164,132 +133,9 @@ export default route({
 });
 ```
 
-## Closed objects and partial updates
-
-Object schemas discard undeclared properties by default. Add `.closed()` when
-an undeclared input property should instead produce an `unknown_property`
-validation issue. Add object `.min(n)` to require at least that many supplied,
-declared and valid properties.
-
-```ts
-import p from "pema";
-
-const User = {
-  name: p.string,
-  email: p.string.email(),
-};
-
-const UpdateUser = p.partial(User).closed().min(1);
-
-UpdateUser.parse({ name: "Ada" }); // { name: "Ada" }
-UpdateUser.parse({}); // too_small
-UpdateUser.parse({ emali: "a@b.example" }); // unknown_property at /emali
-```
-
-Only own enumerable input properties with values other than `undefined` count
-toward the minimum. Values supplied by defaults and unknown properties do not
-count. Closing an object does not close nested object schemas; add `.closed()`
-to each nested schema that needs it.
-
-`closed()` controls which object properties are accepted. It is separate from
-`p.strict`, which controls input coercion.
-
-## Derived values
-
-Use `.derive(...)` to transform a parsed value while keeping validation and
-normalization in one schema.
-
-```ts
-import p from "pema";
-
-const Name = p({
-  first: p.string,
-  last: p.string,
-}).derive(({ first, last }) => `${first} ${last}`);
-
-const name = Name.parse({ first: "John", last: "Adams" });
-// name is "John Adams"
-```
-
-Derived schemas work with route body schemas too.
-
-```ts
-import p from "pema";
-import route from "primate/route";
-
-const Body = p({
-  name: p.string,
-}).derive(({ name }) => name.toUpperCase());
-
-export default route({
-  post: route.with(
-    { body: Body, contentType: "application/json" },
-    async request => {
-      const name = await request.body.json();
-      return name;
-    },
-  ),
-});
-```
-
-## Async object schemas
-
-Use `p.async(...)` when an object schema needs async normalization. The schema
-parses the object first, then awaits any derived value.
-
-```ts
-import p from "pema";
-
-const User = p.async({
-  id: p.string,
-}).derive(async ({ id }) => {
-  return await loadUser(id);
-});
-
-const user = await User.parse({ id: "john" });
-```
-
-Async schemas can validate request bodies.
-
-```ts
-import p from "pema";
-import route from "primate/route";
-
-const Body = p.async({
-  name: p.string,
-}).derive(async ({ name }) => name.toUpperCase());
-
-export default route({
-  post: route.with(
-    { body: Body, contentType: "application/json" },
-    async request => {
-      const name = await request.body.json();
-      return name;
-    },
-  ),
-});
-```
-
-They can also validate path parameters while preserving the object properties
-Primate needs to match schema keys to route segments.
-
-```ts
-// routes/user/[id].ts
-import p from "pema";
-import route from "primate/route";
-
-const Path = p.async({
-  id: p.string,
-}).derive(async ({ id }) => ({
-  id: await resolveUserId(id),
-}));
-
-export default route({
-  get: route.with({ path: Path }, request => {
-    return request.path.get("id");
-  }),
-});
-```
+Pema [object schemas] document closed objects, partial updates, derived values
+and async parsing. Those schema features work with route bodies; this page keeps
+the HTTP decoding and route-integration contract in one place.
 
 ## Binary uploads
 Raw uploads (e.g. images) are available through `request.body.blob` as a `Blob`.
@@ -298,22 +144,17 @@ Raw uploads (e.g. images) are available through `request.body.blob` as a `Blob`.
 import p from "pema";
 import route from "primate/route";
 
-const Icon = p.blob.max(1000).type("image/png");
-
 export default route({
   async post(request) {
-      // this throws if body isn't a binary stream or doesn't pass validation
-      const file = Icon.parse(await request.body.blob());
-
-      await FileRef.write("/tmp/1.png", file);
-
-      return "File uploaded!";
+    const file = p.blob.parse(await request.body.blob());
+    return { size: file.size, type: file.type };
   },
 });
 ```
 
 Use this for scenarios where the payload itself is the file, not just a form
-field.
+field. Pema validates the runtime `Blob` type; apply application-specific size
+and media-type policies explicitly. See [built-in values].
 
 ## Query parameters
 Query parameters (e.g. `?page=2&filter=active`) are strings accessible at
@@ -377,6 +218,8 @@ export default route({
 
 This is common in REST-style routes.
 
+For route-bound path schemas and asynchronous path normalization, see [Routing].
+
 ## Headers
 Request headers are strings, available via `request.headers`.
 
@@ -399,3 +242,9 @@ export default route({
   },
 });
 ```
+
+[Pema reference]: /docs/pema
+[string schemas]: /docs/pema/strings
+[object schemas]: /docs/pema/objects
+[built-in values]: /docs/pema/values
+[Routing]: /docs/routing#path-schemas

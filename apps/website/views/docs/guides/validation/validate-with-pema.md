@@ -3,7 +3,7 @@ title: Validate with Pema
 ---
 
 Pema stands for **P**rimate sch**ema**. Use Pema for type-safe validation of
-data.
+data. See the complete [Pema reference] for every schema family and method.
 
 !!!
 Pema provides composable validators for common types.
@@ -46,7 +46,7 @@ Chain validators for complex rules.
 import p from "pema";
 
 const EmailSchema = p.string.min(1).max(255).email();
-const AgeSchema = p.number.integer().min(0).max(150);
+const AgeSchema = p.uint.max(150);
 ```
 
 ---
@@ -59,6 +59,8 @@ Validation throws `ParseError` with details.
 try {
   Schema.parse(input);
 } catch (error) {
-  console.log(error.errors); // detailed errors
+  console.log(error.issues); // structured issues and paths
 }
 ```
+
+[Pema reference]: /docs/pema

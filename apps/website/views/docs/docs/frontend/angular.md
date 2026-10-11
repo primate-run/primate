@@ -194,6 +194,9 @@ export default class Counter {
 
 ## Validation
 
+Backend schemas use [Pema](/docs/pema); see [Errors](/docs/pema/errors) for the
+issues surfaced by form fields.
+
 Use Primate's validated state wrapper to synchronize with backend routes.
 
 ```ts

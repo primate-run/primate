@@ -194,6 +194,10 @@ def post(request):
 
 Use Primate's strongly-typed validation system with the `pema` module:
 
+This is the Python backend's validation module. It is distinct from the
+[TypeScript Pema](/docs/pema) package and does not imply factory or method
+parity.
+
 ```python
 # routes/validate.py
 from primate import Route, pema

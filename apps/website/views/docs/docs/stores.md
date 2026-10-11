@@ -56,6 +56,8 @@ construction time.
 
 Database stores require a primary key field. Pema types (`string`, `number`,
 `boolean`, `date`, etc.) enforce validation and map to database columns.
+See [Pema and Stores] for the complete Storable compatibility matrix, including
+wrappers and structured JSON fields.
 
 ### Portability
 
@@ -709,3 +711,5 @@ schema validates and types the returned rows.
 
 See the [databases](/docs/database#raw-sql) page for the full
 `db.sql` API.
+
+[Pema and Stores]: /docs/pema/stores

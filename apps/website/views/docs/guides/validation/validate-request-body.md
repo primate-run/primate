@@ -3,10 +3,15 @@ title: Validate request body
 ---
 
 Validate incoming request body with schemas. Use Pema for type-safe validation.
+See [Input validation] for Primate's request integration and [Pema objects] for
+schema behavior.
 
 !!!
 Validation throws on failure; handle errors appropriately.
 !!!
+
+[Input validation]: /docs/validation
+[Pema objects]: /docs/pema/objects
 
 ---
 

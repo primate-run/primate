@@ -109,6 +109,9 @@ fails early instead of letting misconfiguration surface later at runtime.
 If no `env.schema` is configured, `app.env()` reads from the environment
 directly.
 
+See [Pema schemas] for parsing and loose coercion and [Pema objects] for object
+input types and defaults.
+
 !!!
 `app.env()` is server-only. Do not use it in frontend code.
 !!!
@@ -171,7 +174,9 @@ authoring, branch merges, application, and upgrade guidance.
 | `app.root`         | Access the project root as a `FileRef` |
 | `app.migrate(...)` | Declare a typed application migration  |
 
-
 In most apps, you will use the application facade from route handlers when you
 need information or utilities that belong to the application as a whole rather
 than to the current request.
+
+[Pema schemas]: /docs/pema/schemas
+[Pema objects]: /docs/pema/objects

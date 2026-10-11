@@ -132,6 +132,7 @@ name declared properties and array segments must be numeric indices. A
 continuing to check paths inside `T`. The field's `value` follows the same path
 through `initial`, so `field("notifications[preferences][desktop]").value`
 returns the nested initial boolean rather than the top-level object.
+See [Pema errors] for issue fields, escaping and serialized payloads.
 
 ## Field validation
 
@@ -213,3 +214,4 @@ payload. Keep that endpoint's HTTP contract separate from form-oriented field
 validation.
 
 [navigation]: /docs/frontend/navigation
+[Pema errors]: /docs/pema/errors

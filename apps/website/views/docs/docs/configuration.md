@@ -292,7 +292,8 @@ export default config({
 ```
 
 With `env.schema` configured, `app.env(key)` validates values when the app
-starts serving and becomes type-aware. See the [Application] page for usage.
+starts serving and becomes type-aware. See [Pema objects] for object schemas and
+the [Application] page for usage.
 
 ### `modules`
 Additional modules to load at runtime.
@@ -365,4 +366,5 @@ app restarts. A custom store validates data against its declared fields.
 [s=configuration/db-ts]
 
 [Application]: /docs/application
+[Pema objects]: /docs/pema/objects
 [Stores]: /docs/stores

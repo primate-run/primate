@@ -243,6 +243,10 @@ var _ = route.Post(func(request route.Request) any {
 
 Use Primate's strongly-typed validation system with the `pema` package:
 
+This is the Go backend's validation package. It is distinct from the
+[TypeScript Pema](/docs/pema) package and does not imply factory or method
+parity.
+
 ```go
 // routes/validate.go
 package main

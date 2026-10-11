@@ -95,6 +95,7 @@ export default store({
 ```
 
 See the [stores](/docs/stores) page for the full store API.
+See [Pema and Stores] for which schemas can represent persistent fields.
 
 ## Connection pools
 
@@ -154,7 +155,8 @@ Named placeholders such as `:age` map to `params` keys and are always passed
 through the driver's parameter-binding mechanism rather than interpolated into
 the query. TypeScript enforces that every placeholder has a matching parameter
 and that no unrelated parameters are supplied. An `output` schema validates the
-database result and supplies its inferred return type.
+database result and supplies its inferred return type. The output may use any
+suitable validation schema, including [Pema collections].
 
 Both `params` and `output` are optional. A write-only query needs no output and
 returns `void`:
@@ -195,3 +197,6 @@ config/
 stores/
   Post.ts             # store using @/config/db
 ```
+
+[Pema and Stores]: /docs/pema/stores
+[Pema collections]: /docs/pema/collections

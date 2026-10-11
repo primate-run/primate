@@ -58,6 +58,8 @@ export default route({
 });
 ```
 
+See [Pema objects] for ordinary, closed, partial and async object schemas.
+
 Primate checks that the schema properties match the dynamic route segments. A
 route at `routes/user/[id].ts` must declare an `id` property, and must not
 declare unrelated path keys.
@@ -405,3 +407,5 @@ when APIs should retain a plain or JSON error response.
 **Precedence**: the closest `+error.ts` (same directory, then parent, etc.)
 takes precedence. Unlike layouts and hooks, error handlers aren't layered.
 !!!
+
+[Pema objects]: /docs/pema/objects

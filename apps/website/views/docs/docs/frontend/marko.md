@@ -148,6 +148,9 @@ management and computed values.
 
 ## Validation
 
+Backend schemas use [Pema](/docs/pema); see [Errors](/docs/pema/errors) for the
+issues surfaced by form fields.
+
 Use Primate's `<Field>` tag from `@primate/marko/tags` to synchronize state
 with backend routes.
 

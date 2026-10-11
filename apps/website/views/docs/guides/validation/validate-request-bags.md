@@ -4,10 +4,15 @@ title: Validate request bags
 
 Validate different parts of the request (query, params, headers). Use Pema
 schemas.
+See [Input validation] for the complete integration overview and [Pema schemas]
+for parsing and coercion.
 
 !!!
 Validate all input sources for security.
 !!!
+
+[Input validation]: /docs/validation
+[Pema schemas]: /docs/pema/schemas
 
 ---
 

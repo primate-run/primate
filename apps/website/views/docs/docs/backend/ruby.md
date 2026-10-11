@@ -217,6 +217,10 @@ end
 
 Use Primate's strongly-typed validation system with the `pema` module:
 
+This is the Ruby backend's validation module. It is distinct from the
+[TypeScript Pema](/docs/pema) package and does not imply factory or method
+parity.
+
 ```ruby
 # routes/validate.rb
 require 'primate/route'
