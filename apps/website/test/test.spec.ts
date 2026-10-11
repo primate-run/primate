@@ -230,13 +230,18 @@ test.case("docs navigation adapts across responsive widths", async assert => {
   assert(document().querySelector("#docs-menu-button")).equals(null);
 });
 
-test.case("direct blog routes honor publication metadata", async assert => {
+test.case("the visible 0.43 draft is listed and routable", async assert => {
   await using tab = await browser.open();
-  const published = await tab.fetch("/blog/primate-042");
-  assert(published.status).equals(200);
+  await tab.goto("/blog");
+  assert(tab.get('a[href="/blog/primate-043"]').exists()).true();
 
-  const unpublished = await tab.fetch("/blog/primate-043");
-  assert(unpublished.status).equals(404);
+  const draft = await tab.fetch("/blog/primate-043");
+  assert(draft.status).equals(200);
+
+  const feed = await tab.fetch("/blog.rss");
+  assert(await feed.text()).includes(
+    "Primate 0.43: diamond migrations, deferred navigation and direct SQL",
+  );
 });
 
 test.case("website route groups load once on demand", async assert => {

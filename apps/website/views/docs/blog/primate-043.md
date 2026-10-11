@@ -2,18 +2,18 @@
 title: Primate 0.43: diamond migrations, deferred navigation and direct SQL
 epoch: 1791460800000
 author: terrablue
-published: false
+published: true
 ---
 
 Today we're announcing the availability of the Primate 0.43 preview release.
 
 !!!
-This post is an unpublished draft. Primate 0.43 is still in development, and
+This post is a visible draft. Primate 0.43 is still in development, and
 the remaining 0.43 work must be incorporated before release.
 !!!
 
 !!!
-XXX: Before publication, verify the diamond-migration and 0.42 upgrade text
+XXX: Before finalizing 0.43, verify the diamond-migration and 0.42 upgrade text
 against the final 0.43 build, replace the draft epoch, and remove this notice.
 !!!
 
