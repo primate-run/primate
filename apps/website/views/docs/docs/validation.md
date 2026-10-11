@@ -114,6 +114,11 @@ const Slug = p.string.startsWith("/", "Slug must start with a slash");
 const Email = p.string.email({ message: "Enter a valid email address" });
 ```
 
+String and array `.min()`, `.max()` and `.length()` bounds are cardinalities,
+so they must be finite, nonnegative integers. Object `.min()` uses the same
+bound rules. Numeric `.min()` and `.max()` are value thresholds instead and may
+be negative or fractional.
+
 ## JSON API calls
 When clients send JSON data (e.g. via `fetch`), you access it with
 `request.body.json`.

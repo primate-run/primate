@@ -1,3 +1,4 @@
+import cardinality from "#cardinality";
 import DefaultType from "#DefaultType";
 import E from "#errors";
 import type Infer from "#Infer";
@@ -12,7 +13,6 @@ import type Partialable from "#Partialable";
 import join from "#path/join";
 import next from "#path/next";
 import resolve from "#resolve";
-import SE from "#schema-errors";
 import type DefaultTrait from "#trait/Default";
 import VirtualType from "#VirtualType";
 import is from "@rcompat/is";
@@ -59,9 +59,7 @@ export default class PartialType<
   }
 
   min(limit: number) {
-    if (!is.finite(limit)) throw SE.min_limit_not_finite(limit);
-    if (limit < 0) throw SE.min_negative(limit);
-    if (!is.int(limit)) throw SE.min_limit_not_integer(limit);
+    cardinality.min(limit);
     return new PartialType<D, M>(
       this.#spec,
       this[Loose],

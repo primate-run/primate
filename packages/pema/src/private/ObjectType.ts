@@ -1,3 +1,4 @@
+import cardinality from "#cardinality";
 import E from "#errors";
 import GenericType from "#GenericType";
 import type Infer from "#Infer";
@@ -89,9 +90,7 @@ export default class ObjectType<
   }
 
   min(limit: number) {
-    if (!is.finite(limit)) throw SE.min_limit_not_finite(limit);
-    if (limit < 0) throw SE.min_negative(limit);
-    if (!is.int(limit)) throw SE.min_limit_not_integer(limit);
+    cardinality.min(limit);
     return new ObjectType<P, M, I>(
       this.#properties,
       this[Loose],

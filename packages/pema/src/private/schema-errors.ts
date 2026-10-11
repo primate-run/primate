@@ -6,21 +6,25 @@ const errors = error.coded({
   unique_subtype_not_primitive: (subtype: string) =>
     t`unique: subtype ${subtype} must be primitive`,
   min_negative: (limit: number) =>
-    t`min: ${limit} must be positive`,
+    t`min: ${limit} must be nonnegative`,
   max_negative: (limit: number) =>
-    t`max: ${limit} must be positive`,
+    t`max: ${limit} must be nonnegative`,
   length_not_finite: (from: number, to: number) =>
     t`length: ${from} and ${to} must be finite numbers`,
   length_not_positive: (from: number, to: number) =>
-    t`length: ${from} and ${to} must be positive`,
+    t`length: ${from} and ${to} must be nonnegative`,
+  length_not_integer: (from: number, to: number) =>
+    t`length: ${from} and ${to} must be integers`,
   length_from_exceeds_to: (from: number, to: number) =>
-    t`length: ${from} must be lower than ${to}`,
+    t`length: ${from} must not exceed ${to}`,
   min_limit_not_finite: (limit: number) =>
     t`min: limit ${limit} must be a finite number`,
   min_limit_not_integer: (limit: number) =>
     t`min: limit ${limit} must be an integer`,
   max_limit_not_finite: (limit: number) =>
     t`max: limit ${limit} must be a finite number`,
+  max_limit_not_integer: (limit: number) =>
+    t`max: limit ${limit} must be an integer`,
   extend_key_collision: (key: string) =>
     t`extend: key ${key} already exists and cannot be overridden`,
   union_at_least_two_members: () =>

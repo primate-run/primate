@@ -1,3 +1,4 @@
+import cardinality from "#cardinality";
 import DefaultType from "#DefaultType";
 import EnumType from "#EnumType";
 import E from "#errors";
@@ -92,16 +93,17 @@ export default class ArrayType<
   }
 
   min(limit: number) {
-    if (limit < 0) throw S.min_negative(limit);
+    cardinality.min(limit);
     return this.with({ validators: [min(limit)] });
   }
 
   max(limit: number) {
-    if (limit < 0) throw S.max_negative(limit);
+    cardinality.max(limit);
     return this.with({ validators: [max(limit)] });
   }
 
   length(from: number, to: number) {
+    cardinality.length(from, to);
     return this.with({ validators: [length(from, to)] });
   }
 

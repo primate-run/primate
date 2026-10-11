@@ -1,4 +1,5 @@
 import CoerceKey from "#CoerceKey";
+import cardinality from "#cardinality";
 import E from "#errors";
 import type Infer from "#Infer";
 import Loose from "#Loose";
@@ -7,7 +8,6 @@ import ParseError from "#ParseError";
 import type ParseOptions from "#ParseOptions";
 import PrimitiveType from "#PrimitiveType";
 import resolve from "#resolve";
-import S from "#schema-errors";
 import Storable from "#Storable";
 import email from "#validator/email";
 import ends_with from "#validator/ends-with";
@@ -139,16 +139,17 @@ export default class StringType
   }
 
   min(limit: number, options?: MessageOptions<string>) {
-    if (limit < 0) throw S.min_negative(limit);
+    cardinality.min(limit);
     return this.with({ validators: [min(limit, options)] });
   }
 
   max(limit: number, options?: MessageOptions<string>) {
-    if (limit < 0) throw S.max_negative(limit);
+    cardinality.max(limit);
     return this.with({ validators: [max(limit, options)] });
   }
 
   length(from: number, to: number, options?: MessageOptions<string>) {
+    cardinality.length(from, to);
     return this.with({ validators: [length(from, to, options)] });
   }
 
