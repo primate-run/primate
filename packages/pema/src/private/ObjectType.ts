@@ -5,7 +5,9 @@ import type InferInputSchema from "#InferInputSchema";
 import Loose from "#Loose";
 import type Mode from "#Mode";
 import OptionalType from "#OptionalType";
+import type ObjectPolicy from "#ObjectPolicy";
 import type Parsed from "#Parsed";
+import ParsedKey from "#ParsedKey";
 import type ParseOptions from "#ParseOptions";
 import next from "#path/next";
 import resolve from "#resolve";
@@ -27,16 +29,23 @@ export default class ObjectType<
   implements OptionalTrait {
   #properties: P;
   #options: ParseOptions;
+  #policy: ObjectPolicy;
   [Loose]: M;
 
   declare readonly Complement: ObjectType<Record<
     Exclude<string, keyof P>, Parsed<unknown>>>;
 
-  constructor(properties: P, mode?: M, options: ParseOptions = {}) {
+  constructor(
+    properties: P,
+    mode?: M,
+    options: ParseOptions = {},
+    policy: ObjectPolicy = {},
+  ) {
     super();
     this.#properties = properties;
     this[Loose] = mode as M;
     this.#options = options;
+    this.#policy = policy;
   }
 
   get name() {
@@ -56,9 +65,12 @@ export default class ObjectType<
 
   #derive(options: ParseOptions): this {
     const Constructor = this.constructor as Newable<this>;
-    const instance = new Constructor(this.#properties, this[Loose], {
-      ...this.#options, ...options,
-    });
+    const instance = new Constructor(
+      this.#properties,
+      this[Loose],
+      { ...this.#options, ...options },
+      this.#policy,
+    );
     instance[Loose] = this[Loose];
     return instance;
   }
@@ -67,8 +79,34 @@ export default class ObjectType<
     return new OptionalType(this);
   }
 
+  closed() {
+    return new ObjectType<P, M, I>(
+      this.#properties,
+      this[Loose],
+      this.#options,
+      { ...this.#policy, closed: true },
+    );
+  }
+
+  min(limit: number) {
+    if (!is.finite(limit)) throw SE.min_limit_not_finite(limit);
+    if (limit < 0) throw SE.min_negative(limit);
+    if (!is.int(limit)) throw SE.min_limit_not_integer(limit);
+    return new ObjectType<P, M, I>(
+      this.#properties,
+      this[Loose],
+      this.#options,
+      { ...this.#policy, minimum: limit },
+    );
+  }
+
   shape<T>() {
-    return new ObjectType<P, M, T>(this.#properties, this[Loose], this.#options);
+    return new ObjectType<P, M, T>(
+      this.#properties,
+      this[Loose],
+      this.#options,
+      this.#policy,
+    );
   }
 
   extend<E extends {
@@ -82,6 +120,7 @@ export default class ObjectType<
       { ...this.#properties, ...properties } as Unpack<P & E>,
       this[Loose],
       this.#options,
+      this.#policy,
     );
   }
 
@@ -91,13 +130,36 @@ export default class ObjectType<
       ? { ...this.#options, ...options, [Loose]: this[Loose] }
       : { ...this.#options, ...options };
 
-    if (is.defined(x) && !is.dict(x)) throw E.invalid_type(x, "object", $options);
+    if (is.defined(x) && !is.dict(x)) {
+      throw E.invalid_type(x, "object", $options);
+    }
 
     const input: Dict = x ?? {};
     const out: Dict = {};
-    for (const k in this.#properties) {
+    if (this.#policy.closed === true) {
+      for (const key of Object.keys(input)) {
+        if (!Object.hasOwn(this.#properties, key)) {
+          throw E.unknown_property(input[key], next(key, $options));
+        }
+      }
+    }
+
+    let count = 0;
+    for (const k of Object.keys(this.#properties)) {
       const parsed = this.#properties[k].parse(input[k], next(k, $options));
+      if (Object.prototype.propertyIsEnumerable.call(input, k) &&
+          is.defined(input[k])) {
+        count++;
+      }
       if (is.defined(parsed)) out[k] = parsed;
+    }
+    const minimum = this.#policy.minimum;
+    if (is.defined(minimum) && count < minimum) {
+      throw E.too_small(
+        input,
+        `min ${minimum} properties`,
+        $options[ParsedKey] ?? "",
+      );
     }
     return out as never;
   }

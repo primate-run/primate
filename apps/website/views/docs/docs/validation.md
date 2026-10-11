@@ -159,6 +159,36 @@ export default route({
 });
 ```
 
+## Closed objects and partial updates
+
+Object schemas discard undeclared properties by default. Add `.closed()` when
+an undeclared input property should instead produce an `unknown_property`
+validation issue. Add object `.min(n)` to require at least that many supplied,
+declared and valid properties.
+
+```ts
+import p from "pema";
+
+const User = {
+  name: p.string,
+  email: p.string.email(),
+};
+
+const UpdateUser = p.partial(User).closed().min(1);
+
+UpdateUser.parse({ name: "Ada" }); // { name: "Ada" }
+UpdateUser.parse({}); // too_small
+UpdateUser.parse({ emali: "a@b.example" }); // unknown_property at /emali
+```
+
+Only own enumerable input properties with values other than `undefined` count
+toward the minimum. Values supplied by defaults and unknown properties do not
+count. Closing an object does not close nested object schemas; add `.closed()`
+to each nested schema that needs it.
+
+`closed()` controls which object properties are accepted. It is separate from
+`p.strict`, which controls input coercion.
+
 ## Derived values
 
 Use `.derive(...)` to transform a parsed value while keeping validation and

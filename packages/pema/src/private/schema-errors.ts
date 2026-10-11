@@ -17,6 +17,8 @@ const errors = error.coded({
     t`length: ${from} must be lower than ${to}`,
   min_limit_not_finite: (limit: number) =>
     t`min: limit ${limit} must be a finite number`,
+  min_limit_not_integer: (limit: number) =>
+    t`min: limit ${limit} must be an integer`,
   max_limit_not_finite: (limit: number) =>
     t`max: limit ${limit} must be a finite number`,
   extend_key_collision: (key: string) =>

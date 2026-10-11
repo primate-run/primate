@@ -5,6 +5,7 @@ import p from "#index";
 import type NumberType from "#NumberType";
 import type ObjectType from "#ObjectType";
 import type OptionalType from "#OptionalType";
+import ParseError from "#ParseError";
 import { Code } from "#schema-errors";
 import type StringType from "#StringType";
 import test from "#test";
@@ -356,4 +357,136 @@ test.case("optional: nested — outer object becomes optional via all-optional r
 
   // explicitly undefined
   assert(s.parse({ migrations: undefined })).equals({});
+});
+
+test.case("open objects continue to discard unknown properties", assert => {
+  const schema = p({ name: p.string });
+
+  assert(schema.parse({ name: "Ada", unknown: true })).equals({ name: "Ada" });
+});
+
+test.case("closed objects reject unknown properties", assert => {
+  const schema = p({ name: p.string }).closed();
+
+  assert(schema).unknown_property([{ name: "Ada", unknown: true }], "/unknown");
+});
+
+test.case("closed object issues contain the unknown input", assert => {
+  const schema = p({ name: p.string }).closed();
+
+  try {
+    schema.parse({ name: "Ada", unknown: 42 });
+    assert("[did not throw]").equals("[threw]");
+  } catch (error) {
+    if (!ParseError.is(error)) throw error;
+    assert(error.issues[0]).equals({
+      type: "unknown_property",
+      input: 42,
+      message: "unknown property",
+      path: "/unknown",
+    });
+  }
+});
+
+test.case("closed object paths are nested and JSON Pointer escaped", assert => {
+  const schema = p({ nested: p({ value: p.string }).closed() });
+
+  assert(schema).unknown_property([
+    { nested: { value: "ok", "a/b~c": true } },
+  ], "/nested/a~1b~0c");
+});
+
+test.case("closed does not implicitly close nested objects", assert => {
+  const schema = p({ nested: p({ value: p.string }) }).closed();
+
+  assert(schema.parse({ nested: { value: "ok", extra: true } }))
+    .equals({ nested: { value: "ok" } });
+});
+
+test.case("object min counts supplied declared parsed properties", assert => {
+  const schema = p({
+    name: p.string.optional(),
+    enabled: p.boolean.default(true),
+  }).min(1);
+
+  assert(schema).too_small([
+    {}, undefined, { unknown: true }, { name: undefined },
+  ]);
+  assert(schema.parse({ name: "Ada" })).equals({ name: "Ada", enabled: true });
+  assert(schema).invalid_type([{ name: 42 }], "/name");
+});
+
+test.case("object min counts own enumerable input properties only", assert => {
+  const schema = p({ toString: p.function.optional() }).min(1);
+  const inherited = {};
+  const nonenumerable = {};
+  Object.defineProperty(nonenumerable, "toString", { value: () => "Ada" });
+
+  assert(schema).too_small([inherited, nonenumerable]);
+});
+
+test.case("object min validates its bound", assert => {
+  const schema = p({ name: p.string.optional() });
+
+  assert(() => schema.min(-1)).throws(Code.min_negative);
+  assert(() => schema.min(Infinity)).throws(Code.min_limit_not_finite);
+  assert(() => schema.min(NaN)).throws(Code.min_limit_not_finite);
+  assert(() => schema.min(1.5)).throws(Code.min_limit_not_integer);
+  assert(schema.min(0).parse({})).equals({});
+});
+
+test.case("closed and min can be chained in either order", assert => {
+  const properties = { name: p.string.optional() };
+  const closed_first = p(properties).closed().min(1);
+  const min_first = p(properties).min(1).closed();
+
+  for (const schema of [closed_first, min_first]) {
+    assert(schema).too_small([{}]);
+    assert(schema).unknown_property([{ typo: "Ada" }], "/typo");
+    assert(schema.parse({ name: "Ada" })).equals({ name: "Ada" });
+  }
+});
+
+test.case("closed and min work with strict and loose objects", assert => {
+  const strict = p.strict.object({ count: p.number }).closed().min(1);
+  const loose = p.loose.object({ count: p.number }).closed().min(1);
+
+  assert(strict).invalid_type([{ count: "1" }], "/count");
+  assert(loose.parse({ count: "1" })).equals({ count: 1 });
+  assert(strict).unknown_property([{ count: 1, extra: true }], "/extra");
+  assert(loose).invalid_type([{}], "/count");
+});
+
+test.case("extend preserves receiver object policies", assert => {
+  const schema = p({ enabled: p.boolean.optional() })
+    .closed()
+    .min(1)
+    .extend({ name: p.string.optional() });
+
+  assert(schema).too_small([{}]);
+  assert(schema).unknown_property([{ other: true }], "/other");
+  assert(schema.parse({ name: "Ada" })).equals({ name: "Ada" });
+});
+
+test.case("extend does not import policies from the extra object", assert => {
+  const base = p({ enabled: p.boolean.optional() });
+  const extra = p({ name: p.string.optional() }).closed().min(1);
+  const schema = base.extend(extra);
+
+  assert(schema.parse({ other: true })).equals({});
+});
+
+test.case("shape and derive preserve object policies", assert => {
+  type Update = { name?: string };
+  const shaped = p({ name: p.string.optional() })
+    .closed()
+    .min(1)
+    .shape<Update>();
+  const derived = shaped.derive(update => update.name);
+
+  assert(shaped).too_small([{}]);
+  assert(shaped).unknown_property([{ typo: true }], "/typo");
+  assert(derived).too_small([{}]);
+  assert(derived.parse({ name: "Ada" })).equals("Ada");
+  assert(shaped.infer).type<Update>();
 });

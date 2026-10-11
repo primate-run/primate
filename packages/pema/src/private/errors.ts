@@ -55,6 +55,15 @@ function not_in_set(input: unknown, message: string, path: JSONPointer = "") {
   return new ParseError([{ type: "not_in_set", input, message, path }]);
 }
 
+function unknown_property(input: unknown, options: ParseOptions) {
+  return new ParseError([{
+    type: "unknown_property",
+    input,
+    message: "unknown property",
+    path: options[ParsedKey] ?? "",
+  }]);
+}
+
 function field(path: string, message: string) {
   return new ParseError([{
     type: "invalid_format",
@@ -72,5 +81,6 @@ export default {
   out_of_range,
   duplicate,
   not_in_set,
+  unknown_property,
   field,
 };

@@ -25,6 +25,7 @@ const issue_types: IssueType[] = [
   "out_of_range",
   "not_in_set",
   "duplicate",
+  "unknown_property",
 ];
 
 export default test.extend((assert, subject: Parseable) => {
