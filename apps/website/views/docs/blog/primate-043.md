@@ -161,10 +161,7 @@ stream.
 
 See [Deferred props][deferred-props].
 
-XXX: If the deferred homepage Guides work lands for 0.43, consider mentioning
-it here as the first production use of the API on the Primate website.
-
-## Safer object and update schemas
+## Safer and more concise schemas
 
 Pema object schemas can now reject undeclared input properties and require a
 minimum number of supplied properties. Together with `p.partial`, this gives
@@ -200,6 +197,19 @@ Pema also applies one bound contract to discrete cardinalities. String and
 array `.min()`, `.max()` and `.length()`, plus object `.min()`, now require
 finite, nonnegative integers. Numeric `.min()` and `.max()` remain value
 thresholds, so negative and fractional numeric limits are still valid.
+
+Date schemas now provide `p.date.now()` for the common dynamic default:
+
+```ts
+const Event = p({
+  created_at: p.date.now(),
+});
+```
+
+This is shorthand for `p.date.default(() => new Date())`. Each missing or
+`undefined` value receives a fresh `Date`, while a supplied `Date` is preserved.
+It is a creation-time default, not a timestamp that updates after parsing or
+persistence. See [Built-in values][pema-values].
 
 The website now has a dedicated [Pema reference][pema] for schema families,
 composition, structured errors and Store persistence compatibility.
@@ -493,6 +503,14 @@ snapshot and the database backup provide the recovery path. Read the complete
   route groups; the corresponding website fix was applied to both development
   lines.
 
+### Documentation website
+
+- Documentation navigation remains available at tablet and mobile widths
+  through an accessible drawer button aligned beside the Primate logo. The
+  drawer manages focus and close interactions, while responsive content gutters
+  and local table and code scrolling prevent text from touching or overflowing
+  the viewport.
+
 ### Build and package resolution
 
 - Client builds and generated server templates honor the `@primate/source`
@@ -535,6 +553,7 @@ us on [GitHub].
 [client-navigation]: /docs/frontend/navigation
 [object-validation]: /docs/pema/objects
 [pema]: /docs/pema
+[pema-values]: /docs/pema/values#dates
 [native-prerequisites]: /docs/target/native#platform-prerequisites
 [source-workspaces]: /docs/modules#source-workspace-packages
 [Nub]: https://codeberg.org/nubjs/nub
