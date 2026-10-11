@@ -101,6 +101,11 @@ Supported PK types:
 - **UUIDs**: `p.uuid`, `p.uuid.v4()`, `p.uuid.v7()`
 - **Strings**: `p.string` with `{ generate: false }`
 
+Generated `p.uuid.v4()` keys use UUIDv4. Generated `p.uuid.v7()` keys use
+UUIDv7, as does the generic `p.uuid` form, which follows Primate's preferred
+UUID version. This is consistent across database adapters; an explicitly
+supplied key is validated and preserved instead of regenerated.
+
 ### Foreign keys
 
 Define foreign keys with `key.foreign()` to reference other stores:
@@ -156,7 +161,11 @@ validation or a database constraint fails, none of the records are inserted.
 Primate does not split oversized batches because doing so would weaken that
 atomicity guarantee. Database statement and parameter limits therefore bound a
 single batch; divide independent work explicitly when separate atomic batches
-are acceptable.
+are acceptable. Primate does not mutate the input array or its records.
+
+MongoDB uses a transaction to provide the same all-or-nothing contract, so
+array insertion requires a replica-set member or `mongos`. See the
+[MongoDB adapter notes](/docs/database/mongodb).
 
 ## Relations
 

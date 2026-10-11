@@ -196,6 +196,10 @@ handler runs. Query lookup remains case-insensitive; schema keys preserve their
 declared casing, and requests or schemas with case-variant duplicate keys are
 rejected as ambiguous.
 
+Only the generated request stub and route metadata enter the client bundle.
+The route handler and its transitive imports remain server-only, so importing a
+typed route from frontend code does not expose its implementation.
+
 ## Path parameters
 Path parameters are extracted from the route definition and exposed on
 `request.path`.

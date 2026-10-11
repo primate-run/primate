@@ -60,6 +60,45 @@ export default config({
 });
 ```
 
+## Source workspace packages
+
+Primate applies configured package export conditions to both client and server
+builds. A module developed in the same workspace can expose TypeScript source
+and be consumed without a separate package build. First enable the condition in
+`config/app.ts`:
+
+```ts
+import config from "primate/config";
+
+export default config({
+  conditions: ["@primate/source"],
+});
+```
+
+Then expose source entries from the package:
+
+```json
+{
+  "exports": {
+    ".": {
+      "@primate/source": "./src/public/index.ts",
+      "default": "./lib/public/index.js"
+    }
+  },
+  "imports": {
+    "#*": {
+      "@primate/source": "./src/private/*.ts",
+      "default": "./lib/private/*.js"
+    }
+  }
+}
+```
+
+The condition is opt-in per application and package. Other packages continue to
+resolve their normal compiled exports. Add `@primate/source` to TypeScript's
+`customConditions` when editors and standalone TypeScript tools should resolve
+the same source files. See [`conditions`](/docs/configuration#conditions).
+
 ## Lifecycle hooks
 
 The `setup` function receives a `Setup` object that exposes lifecycle hooks.

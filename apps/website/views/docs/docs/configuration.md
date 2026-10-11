@@ -25,6 +25,7 @@ value at runtime — including `app.config()`, `app.env()`, `app.view()`, and
 |[build.external](#build-external)|`[]`|packages excluded from the server bundle|
 |[client.partitions](#client-partitions)|`undefined`|isolated client bundle partitions|
 |[client.routes](#client-partitions)|`undefined`|route-prefix to bundle-partition mapping|
+|[conditions](#conditions)|`[]`|additional package export conditions|
 |[migrations](#migrations)|`undefined`|application migration ledger configuration|
 |[entrypoints](#entrypoints)|`{}`|named client entrypoints|
 |[http.csp](#http-csp)|`{}`|content security policy|
@@ -62,6 +63,23 @@ export default config({
 
 External dependencies must be installed wherever the production server runs.
 Development already keeps packages external by default.
+
+### `conditions`
+
+Additional package export conditions used by both client and server builds.
+For example, a monorepo can resolve workspace packages directly from their
+TypeScript sources:
+
+```ts
+import config from "primate/config";
+
+export default config({
+  conditions: ["@primate/source"],
+});
+```
+
+Packages that do not expose a matching condition continue to use their normal
+exports.
 
 ### `migrations`
 

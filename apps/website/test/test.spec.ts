@@ -230,6 +230,15 @@ test.case("docs navigation adapts across responsive widths", async assert => {
   assert(document().querySelector("#docs-menu-button")).equals(null);
 });
 
+test.case("direct blog routes honor publication metadata", async assert => {
+  await using tab = await browser.open();
+  const published = await tab.fetch("/blog/primate-042");
+  assert(published.status).equals(200);
+
+  const unpublished = await tab.fetch("/blog/primate-043");
+  assert(unpublished.status).equals(404);
+});
+
 test.case("website route groups load once on demand", async assert => {
   if (!csr) return;
 
