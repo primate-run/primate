@@ -1,10 +1,12 @@
 import Icons from "@/components/Icons";
 import Icon from "@/components/Icon";
+import docs_navigation from "@/client/docs-navigation";
 import theme from "@/config/theme";
 import { Head } from "@primate/marko/tags";
 import navigate from "primate/navigate";
 
 export interface Input {
+  hasSidebar?: boolean;
   title: string;
 }
 
@@ -120,6 +122,20 @@ static function part(link: string) {
 <Icons/>
 
 <header>
+  <if=input.hasSidebar>
+    <button
+      id="docs-menu-button"
+      class="docs-menu-button"
+      type="button"
+      aria-label="Open documentation navigation"
+      aria-controls="docs-navigation"
+      aria-expanded="false"
+      onClick() { docs_navigation.toggle(); }
+    >
+      <Icon name="menu" size=22/>
+    </button>
+  </if>
+
   <a class="home" href="/">
     <img src="/logo.svg" alt="Primate Logo">
     <span>Primate</span>
@@ -142,7 +158,8 @@ static function part(link: string) {
     <div class="divider"></div>
 
     <button
-      class="ic"
+      class="ic theme-toggle"
+      aria-label="Toggle color scheme"
       onClick() {
         colorscheme =
           window.colorscheme?.get?.() === "dark" ? "light" : "dark";
@@ -154,7 +171,7 @@ static function part(link: string) {
     </button>
 
     <for|link| of=theme.links>
-      <a class="ic" href=link.href>
+      <a class="ic external-link" href=link.href>
         <Icon name=link.icon/>
       </a>
     </for>

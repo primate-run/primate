@@ -134,6 +134,102 @@ test.case("Pema reference is complete and follows Platforms", async assert => {
   assert(p.date.parse(invalidDate) === invalidDate).true();
 });
 
+test.case("docs navigation adapts across responsive widths", async assert => {
+  await using tab = await browser.open();
+  const resize = (width: number) => {
+    tab.resize(width);
+  };
+
+  resize(1200);
+  await tab.goto("/docs/routing");
+  const document = () => tab.window.document;
+  const menu = () =>
+    document().querySelector<HTMLButtonElement>("#docs-menu-button")!;
+  const sidebar = () =>
+    document().querySelector<HTMLElement>("#docs-navigation")!;
+  const backdrop = () => document().querySelector<HTMLButtonElement>(
+    "#docs-menu-backdrop",
+  )!;
+
+  assert(menu().nextElementSibling?.classList.contains("home")).true();
+  assert(menu().getAttribute("aria-controls")).equals("docs-navigation");
+  assert(menu().getAttribute("aria-expanded")).equals("false");
+
+  for (const width of [1200, 1199, 429, 428, 390]) {
+    resize(width);
+    await tab.goto("/docs/routing");
+    const article = document().querySelector<HTMLElement>("main article")!;
+    const style = tab.window.getComputedStyle(article);
+    assert(tab.window.getComputedStyle(menu()).display).equals("flex");
+    assert(style.boxSizing).equals("border-box");
+    assert(parseFloat(style.paddingLeft) > 0).true();
+    assert(parseFloat(style.paddingRight) > 0).true();
+    const table = tab.window.getComputedStyle(article.querySelector("table")!);
+    assert(table.overflowX)
+      .equals("auto");
+    assert(tab.window.getComputedStyle(article.querySelector("pre")!).overflowX)
+      .equals("auto");
+    assert(document().documentElement.scrollWidth <= width).true();
+  }
+
+  resize(1201);
+  await tab.goto("/docs/routing");
+  assert(tab.window.getComputedStyle(menu()).display).equals("none");
+
+  resize(390);
+  await tab.goto("/docs/routing");
+
+  if (!csr) return;
+
+  menu().click();
+  assert(menu().getAttribute("aria-expanded")).equals("true");
+  assert(sidebar().dataset.open).equals("true");
+  assert(sidebar().inert).false();
+  assert(backdrop().hidden).false();
+  assert(sidebar().contains(document().activeElement)).true();
+
+  document().dispatchEvent(new tab.window.KeyboardEvent("keydown", {
+    key: "Escape",
+  }));
+  assert(menu().getAttribute("aria-expanded")).equals("false");
+  assert(sidebar().dataset.open).equals("false");
+  assert(sidebar().inert).true();
+  assert(backdrop().hidden).true();
+  assert(document().activeElement === menu()).true();
+
+  menu().click();
+  backdrop().click();
+  assert(sidebar().dataset.open).equals("false");
+  assert(document().activeElement === menu()).true();
+
+  menu().click();
+  document().querySelector<HTMLButtonElement>(".docs-menu-close")!.click();
+  assert(sidebar().dataset.open).equals("false");
+  assert(document().activeElement === menu()).true();
+
+  menu().click();
+  await tab.click('.sidebar a[href="/docs/pema"]');
+  await tab.waitfor(() => tab.pathname() === "/docs/pema");
+  assert(document().querySelector(
+    ".sidebar li.current a",
+  )?.getAttribute("href"))
+    .equals("/docs/pema");
+  assert(document().querySelector<HTMLElement>(
+    "#docs-navigation",
+  )?.dataset.open)
+    .equals("false");
+
+  document().querySelector<HTMLButtonElement>("#docs-menu-button")!.click();
+  resize(1201);
+  assert(document().querySelector<HTMLElement>(
+    "#docs-navigation",
+  )?.dataset.open)
+    .equals("false");
+
+  await tab.goto("/");
+  assert(document().querySelector("#docs-menu-button")).equals(null);
+});
+
 test.case("website route groups load once on demand", async assert => {
   if (!csr) return;
 

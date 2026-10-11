@@ -80,7 +80,11 @@ export default function setup(dirname: string) {
               constructor() {
                 let h;
                 this.port1 = { set onmessage(fn) { h = fn; } };
-                this.port2 = { postMessage() { Promise.resolve().then(() => h?.({data:0})); } };
+                this.port2 = {
+                  postMessage() {
+                    Promise.resolve().then(() => h?.({data:0}));
+                  },
+                };
               }
             };
           }
@@ -127,6 +131,9 @@ export default function setup(dirname: string) {
           (page.mainFrame.document.querySelector(selector) as any)?.click();
           await page.mainFrame.waitUntilComplete();
           await polyfill();
+        },
+        resize(width: number, height = 768) {
+          page.setViewport({ height, width });
         },
         async back() {
           page.mainFrame.window.history.back();

@@ -19,7 +19,7 @@ export interface Input {
 <const/next=flattened[index + 1]>
 <const/pageTitle=input.toc[0]?.text ?? "Docs">
 
-<Header title=pageTitle/>
+<Header title=pageTitle hasSidebar=(sidebar !== undefined)/>
 
 <main>
   <if=sidebar !== undefined>

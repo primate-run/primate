@@ -1,4 +1,6 @@
 import SidebarSection from "@/components/SidebarSection";
+import Icon from "@/components/Icon";
+import docs_navigation from "@/client/docs-navigation";
 import navigate from "primate/navigate";
 
 export interface Input {
@@ -17,7 +19,34 @@ export interface Input {
   path: string;
 }
 
-<nav/sidebarEl class="sidebar">
+<button
+  id="docs-menu-backdrop"
+  class="docs-menu-backdrop"
+  type="button"
+  aria-label="Close documentation navigation"
+  tabindex="-1"
+  hidden
+  onClick() { docs_navigation.close(); }
+></button>
+
+<nav/sidebarEl
+  id="docs-navigation"
+  aria-label="Documentation"
+  data-open="false"
+  class="sidebar"
+>
+  <div class="docs-menu-heading">
+    <span>Documentation</span>
+    <button
+      class="docs-menu-close"
+      type="button"
+      aria-label="Close documentation navigation"
+      onClick() { docs_navigation.close(); }
+    >
+      <Icon name="close" size=18/>
+    </button>
+  </div>
+
   <ul>
     <for|section| of=input.sidebar by=(section => section.title)>
       <SidebarSection
@@ -31,6 +60,21 @@ export interface Input {
 
 <script>
   let teardown = () => {};
+
+  const closeDrawer = (event) => {
+    if (event.target.closest?.("a")) docs_navigation.close(false);
+  };
+
+  const closeOnEscape = (event) => {
+    if (event.key === "Escape") docs_navigation.close();
+  };
+
+  const closeOnResize = () => docs_navigation.sync();
+
+  document.addEventListener("keydown", closeOnEscape);
+  window.addEventListener("resize", closeOnResize);
+  sidebarEl()?.addEventListener("click", closeDrawer);
+  docs_navigation.sync();
 
   function refresh() {
     teardown();
@@ -149,13 +193,20 @@ export interface Input {
 
   refresh();
 
-  const unsubscribe = navigate.after(refresh);
+  const unsubscribe = navigate.after(() => {
+    docs_navigation.close(false);
+    refresh();
+  });
 
   $signal.addEventListener(
     "abort",
     () => {
       unsubscribe();
       teardown();
+      document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("resize", closeOnResize);
+      sidebarEl()?.removeEventListener("click", closeDrawer);
+      docs_navigation.close(false);
     },
     {
       once: true,
