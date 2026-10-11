@@ -125,6 +125,7 @@ test.case("Pema reference is complete and follows Platforms", async assert => {
   for (const factory of factories) assert(reference).includes(factory);
   assert(reference).includes("pema/ParseError");
   assert(reference).includes("pema/StoreType");
+  assert(reference).includes("p.date.now()");
   assert(reference).includes("1024 through 65535");
   assert(reference).includes("timestamp is NaN");
 

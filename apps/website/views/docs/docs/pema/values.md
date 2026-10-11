@@ -33,6 +33,17 @@ p.loose.date.parse("2026-10-11");
 // 2026-10-11T00:00:00.000Z
 ```
 
+Use `p.date.now()` for a fresh current-time default when the input is missing:
+
+```ts
+const Event = p.object({
+  created_at: p.date.now(),
+});
+```
+
+This is shorthand for `p.date.default(() => new Date())`. It creates the date
+when the default is applied; it does not automatically update the value later.
+
 Timezone-free datetime strings are not coerced. `DateType` is Storable as
 `datetime`.
 

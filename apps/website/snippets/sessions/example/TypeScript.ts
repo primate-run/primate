@@ -4,7 +4,7 @@ import session from "primate/session";
 // shape of session data
 const SessionData = p({
   userId: p.uint,
-  lastActivity: p.date.default(() => new Date()),
+  lastActivity: p.date.now(),
 });
 
 // export configuration

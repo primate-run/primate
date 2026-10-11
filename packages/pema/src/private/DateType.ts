@@ -27,6 +27,10 @@ export default class DateType<M extends boolean | undefined = undefined>
     return "datetime" as const;
   }
 
+  now() {
+    return this.default(() => new Date());
+  }
+
   toJSON() {
     return Storable.serialize(this);
   }

@@ -46,7 +46,7 @@ export default store({
     id: store.key.primary(p.u32),
     title: p.string.max(100),
     body: p.string,
-    created: p.date.default(() => new Date()),
+    created: p.date.now(),
   },
 });
 ```

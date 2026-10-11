@@ -2,6 +2,7 @@ import type DateType from "#DateType";
 import type DefaultType from "#DefaultType";
 import p from "#index";
 import test from "#test";
+import is from "@rcompat/is";
 
 test.case("fail", assert => {
   assert(p.date).invalid_type(["1"]);
@@ -31,6 +32,28 @@ test.case("default", assert => {
     assert(d.parse(da1)).equals(da1).type<Date>();
     assert(d).invalid_type([1]);
   });
+});
+
+test.case("now", assert => {
+  const schema = p.date.now();
+  const first = schema.parse(undefined);
+  const second = schema.parse(undefined);
+
+  assert(schema).type<DefaultType<DateType, Date>>();
+  assert(first).type<Date>();
+  assert(is.date(first)).true();
+  assert(is.date(second)).true();
+  assert(first === second).false();
+
+  first.setTime(0);
+  assert(second.getTime() === 0).false();
+
+  const supplied = new Date(1723718400000);
+  assert(schema.parse(supplied)).equals(supplied);
+  assert(schema).invalid_type([1723718400000]);
+
+  assert(is.date(p.strict.date.now().parse(undefined))).true();
+  assert(p.loose.date.now().parse(1723718400000)).equals(supplied);
 });
 
 test.case("toJSON", assert => {

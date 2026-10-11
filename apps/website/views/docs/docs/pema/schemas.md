@@ -69,7 +69,7 @@ the input is `undefined`.
 const Preferences = p({
   nickname: p.string.optional(),
   locale: p.string.default("en"),
-  created: p.date.default(() => new Date()),
+  created: p.date.now(),
 });
 ```
 
