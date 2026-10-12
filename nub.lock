@@ -1402,8 +1402,8 @@ importers:
         specifier: ^0.12.2
         version: 0.12.2
       '@rcompat/sqlite':
-        specifier: ^0.17.1
-        version: 0.17.1
+        specifier: ^0.17.2
+        version: 0.17.2
       primate:
         specifier: workspace:^
         version: link:../primate
@@ -2094,8 +2094,8 @@ packages:
   '@rcompat/source-map@0.1.0':
     resolution: {integrity: sha512-IMa731J9Jj1nEuvCBTYpnTyXunX1lNA0EDBY6C3XaysmprqlFCsyvQphncBMyHDrKBtcFbj+ODfBLNlaDPiXug==}
 
-  '@rcompat/sqlite@0.17.1':
-    resolution: {integrity: sha512-it3ifxjKROrdN1ahD43+8I6HrUWsSZej7TZZQZxAE+GUeKXjMM2RIJm/rLIgmRHroS+2bKgLHIzbJbW0CenBJQ==}
+  '@rcompat/sqlite@0.17.2':
+    resolution: {integrity: sha512-hG00sT75n+NpDk0pHJtgg3f3LTj0w3/+KQCdW3JUPsDJRwHNM8KS7Y99SxHrwIfDK7VjFbfsv0KBE7l3srf72w==}
 
   '@rcompat/string@0.22.1':
     resolution: {integrity: sha512-kT3hP/JEzrALm3CAtokNF2pDom9zxLW5SI3/6uZX2wN89CC00chilHA2fOKDi5lpEGLWJm4/WvH5baEddJOx/A==}
@@ -4412,7 +4412,9 @@ snapshots:
 
   '@rcompat/source-map@0.1.0': {}
 
-  '@rcompat/sqlite@0.17.1': {}
+  '@rcompat/sqlite@0.17.2':
+    dependencies:
+      '@rcompat/is': 0.12.2
 
   '@rcompat/string@0.22.1':
     dependencies:

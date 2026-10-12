@@ -29,7 +29,7 @@
     "@primate/core": "workspace:^",
     "@rcompat/assert": "^0.14.0",
     "@rcompat/is": "^0.12.2",
-    "@rcompat/sqlite": "^0.17.1"
+    "@rcompat/sqlite": "^0.17.2"
   },
   "devDependencies": {
     "@rcompat/type": "^0.18.0",
