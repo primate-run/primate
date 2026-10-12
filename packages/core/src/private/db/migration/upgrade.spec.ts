@@ -34,6 +34,42 @@ test.case("upgrade preparation requires legacy files", assert => {
   assert(() => prepare_upgrade(["descriptive.ts"])).throws(Error);
 });
 
+test.case("unsupported database rejects conversion before ledger access",
+  async assert => {
+    class UnsupportedDB extends MemoryDB {
+      readonly capabilities = {
+        migrations: { supported: false, name: "JSONDB" },
+      } as const;
+    }
+    const db = new UnsupportedDB();
+    const plan: UpgradePlan = {
+      version: 1,
+      entries: [{
+        file: "1-root.ts",
+        legacy: 1,
+        id: "00000001",
+        parents: [],
+      }],
+    };
+    const root = await runtime.projectRoot();
+    const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
+    await file.writeJSON(plan);
+    const saved = await file.text();
+    try {
+      let message = "";
+      try {
+        await convert_ledger(file, plan, { db, table: "migration" });
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      assert(message).includes("JSONDB cannot be used as migrations.db");
+      assert(Object.keys(db.client)).equals([]);
+      assert(await file.text()).equals(saved);
+    } finally {
+      await file.remove();
+    }
+  });
+
 for (const applied of [2, 3]) {
   test.case(`converts ${applied === 3 ? "fully" : "partially"} applied ledger`,
     async assert => {

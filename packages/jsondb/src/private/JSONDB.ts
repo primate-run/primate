@@ -197,6 +197,9 @@ const config_schema = p({
 
 export default class JSONDB implements DB<Tables> {
   static config: typeof config_schema.input;
+  readonly capabilities = {
+    migrations: { supported: false, name: "JSONDB" },
+  } as const;
   #directory: FileRef;
   #tables: Tables = {};
   #types: PartialDict<Types> = {};

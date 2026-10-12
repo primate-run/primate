@@ -15,6 +15,13 @@ export default class TestDB {
     }
   }
 
+  get capabilities() {
+    if (process.env.PRIMATE_MIGRATION_TEST_UNSUPPORTED !== "1") return;
+    return {
+      migrations: { supported: false as const, name: "JSONDB" },
+    };
+  }
+
   async #read(): Promise<Data> {
     if (process.env.PRIMATE_MIGRATION_TEST_CONNECTION_FAIL === "1") {
       throw new Error("fixture connection failed");
@@ -54,9 +61,16 @@ export default class TestDB {
     if (is.defined(close_file)) await writeFile(close_file, "closed");
   }
 
-  async create(as: { table: string }, record: Record<string, unknown>) {
+  async create(
+    as: { table: string; pk?: string | null },
+    record: Record<string, unknown>,
+  ) {
     const data = await this.#read();
     data[as.table] ??= [];
+    if (is.string(as.pk) && data[as.table].some(row =>
+      row[as.pk!] === record[as.pk!])) {
+      throw new Error(`${as.pk} already exists`);
+    }
     data[as.table].push(record);
     await this.#write(data);
     return record;
@@ -81,7 +95,16 @@ export default class TestDB {
     return 0;
   }
 
-  async delete() {
-    return 0;
+  async delete(
+    as: { table: string },
+    args: { where: Record<string, unknown> },
+  ) {
+    const data = await this.#read();
+    const rows = data[as.table] ?? [];
+    const retained = rows.filter(row => !Object.entries(args.where)
+      .every(([key, value]) => row[key] === value));
+    data[as.table] = retained;
+    await this.#write(data);
+    return rows.length - retained.length;
   }
 }

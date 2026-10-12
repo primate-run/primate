@@ -277,6 +277,7 @@ export async function convert_ledger(
   configured?: MigrationStoreConfig,
 ) {
   const config = configured ?? await migration_store.config();
+  migration_store.assert_supported(config);
   const { db, table } = config;
   try {
     const ledger = await snapshot_ledger(plan_file, plan, table, db);
@@ -314,6 +315,7 @@ export async function convert_ledger(
 }
 
 export default async function upgrade_migrations(confirm = false) {
+  const config = await migration_store.config();
   const root = await runtime.projectRoot();
   const dir = root.join("migrations");
   if (!await dir.exists()) throw E.migration_directory_missing();
@@ -343,7 +345,7 @@ export default async function upgrade_migrations(confirm = false) {
     runtime.exit();
   }
 
-  await convert_ledger(plan_file, plan);
+  await convert_ledger(plan_file, plan, config);
   cli.print("Converted the migration ledger to revision IDs.\n");
   runtime.exit();
 }

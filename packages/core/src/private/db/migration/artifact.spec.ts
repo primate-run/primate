@@ -67,6 +67,8 @@ test.ended(async () => {
     "development-failure.db",
     "development-success.db",
     "failure.db",
+    "unsupported-development.db",
+    "unsupported-production.db",
   ]) {
     await remove(name);
   }
@@ -156,12 +158,31 @@ test.case("development status and apply use the DAG", async assert => {
   assert(applied.code).equals(0);
   assert(applied.stdout).includes("Done. Applied 2 migrations.");
 
+  const reapplied = await run_development("apply", [], env);
+  assert(reapplied.code).equals(0);
+  assert(reapplied.stdout).includes("No pending migrations.");
+
   const clean = await run_development("status", [], env);
   assert(clean.code).equals(0);
   assert(clean.stdout).includes("2-optional-failure.ts");
 
   await remove("development-success.db");
 });
+
+test.case("development rejects an unsupported migration database",
+  async assert => {
+    const database = fixture.join("unsupported-development.db");
+    const env = {
+      PRIMATE_MIGRATION_TEST_DB: database.path,
+      PRIMATE_MIGRATION_TEST_UNSUPPORTED: "1",
+    };
+    for (const command of ["status", "apply"] as const) {
+      const result = await run_development(command, [], env);
+      assert(result.code).equals(1);
+      assert(result.stderr).includes("JSONDB cannot be used as migrations.db");
+    }
+    assert(await database.exists()).false();
+  });
 
 test.case("development create emits Store-free merge nodes", async assert => {
   const app = fs.ref(`/tmp/opencode/primate-merge-${crypto.randomUUID()}`);
@@ -191,6 +212,16 @@ test.case("development create emits Store-free merge nodes", async assert => {
       )}) },
     });
   `);
+  const unsupported = await run_development_create(app, "blocked", {
+    PRIMATE_MIGRATION_TEST_UNSUPPORTED: "1",
+  });
+  assert(unsupported.code).equals(1);
+  assert(unsupported.stderr).includes(
+    "JSONDB cannot be used as migrations.db",
+  );
+  assert(await migrations_dir.join("blocked.ts").exists()).false();
+  assert(await database.exists()).false();
+
   const revisions = [{
     file: "root.ts",
     id: "10000000",
@@ -320,6 +351,10 @@ test.case("production requires migration before serve", async assert => {
   assert(clean.code).equals(0);
   assert(JSON.parse(clean.stdout).status).equals("clean");
 
+  const reapplied = await run("migrate.js", ["apply", "--json"], env);
+  assert(reapplied.code).equals(0);
+  assert(JSON.parse(reapplied.stdout).newly_applied).equals([]);
+
   await remove("artifact.db");
   await remove("build-config.db");
 });
@@ -378,5 +413,29 @@ test.case("production artifact exits 1 for command failures", async assert => {
   assert(migration.code).equals(1);
   assert(JSON.parse(migration.stderr).status).equals("error");
 
+  const retry = await run("migrate.js", ["apply", "--json"], env);
+  assert(retry.code).equals(0);
+  assert(JSON.parse(retry.stdout).status).equals("clean");
+
   await remove("failure.db");
 });
+
+test.case("production rejects an unsupported migration database",
+  async assert => {
+    await prepare();
+    const database = fixture.join("unsupported-production.db");
+    const env = {
+      PRIMATE_MIGRATION_TEST_DB: database.path,
+      PRIMATE_MIGRATION_TEST_UNSUPPORTED: "1",
+    };
+    for (const [file, args] of [
+      ["migrate.js", ["status", "--json"]],
+      ["migrate.js", ["apply", "--json"]],
+      ["server.js", []],
+    ] as const) {
+      const result = await run(file, [...args], env);
+      assert(result.code).equals(1);
+      assert(result.stderr).includes("JSONDB cannot be used as migrations.db");
+    }
+    assert(await database.exists()).false();
+  });

@@ -418,8 +418,12 @@ export default config({
 ```
 
 The configured database stores the execution ledger; it does not restrict what
-migration code can do. If `migrations` is not configured, migrations are
-disabled.
+migration code can do. JSONDB cannot be used as `migrations.db` because it
+cannot atomically prevent concurrent processes from executing the same body.
+Migration create, status, apply, upgrade and production startup reject that
+configuration before creating or reading a ledger or running a body. JSONDB
+remains available for ordinary Stores. If `migrations` is not configured,
+migrations are disabled.
 
 Once enabled, the workflow is:
 
@@ -482,6 +486,18 @@ ledger IDs, and an applied child whose parent is absent.
 
 `migration status` shows applied heads and pending revisions. `migration apply`
 runs each pending declaration once and records its revision ID in the ledger.
+Before reading the ledger, `apply` claims an `apply` row in a companion
+`<table>__primate_lock` table in the configured migration database. An
+overlapping invocation fails before running a migration body rather than
+executing it a second time. Ordinary success and errors release the claim, so a
+failed command does not require lock cleanup. Inspect and address any partial
+changes made by a failed migration body before retrying it.
+
+If the process is forcibly terminated, the claim remains to prevent an unsafe
+automatic retry. First confirm that no migration process is still running and
+inspect or restore any partially applied changes. Only then remove the `apply`
+row from `<table>__primate_lock` and rerun the command. Never remove a claim
+held by a live process.
 
 For production, `primate build` emits a self-contained migration entrypoint
 alongside the server. Run it before starting the server:
@@ -513,6 +529,13 @@ ledger is inconsistent.
 the ledger ID from a number to a string, and requires every migration to export
 an `app.migrate()` declaration. Existing numbered filenames may remain as they
 are; do not rename them or rewrite the state transition in their bodies.
+
+There is no automatic 0.43 upgrade or transfer path for a 0.42 migration ledger
+stored in JSONDB. Remove the migration configuration to continue using JSONDB
+without migrations, or remain on 0.42 while adopting a separately verified
+ledger strategy. Do not point 0.43 at an empty ledger in another database:
+without the completed revision history, previously executed bodies appear
+pending and may run again.
 
 First, back up the application database and move the configuration:
 

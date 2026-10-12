@@ -2,7 +2,60 @@ import SQLite from "#SQLite";
 import baseTest from "@primate/core/db/test";
 import testSQL from "@primate/core/db/testSQL";
 import test from "@rcompat/test";
+import { rm } from "node:fs/promises";
 import p from "pema";
+
+test.case("migration claims are exclusive across database instances",
+  async assert => {
+    const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+    const first_db = new SQLite({ database });
+    const second_db = new SQLite({ database });
+    const table = "migration";
+    let entered!: () => void;
+    let release!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; });
+    const blocked = new Promise<void>(resolve => { release = resolve; });
+    let runs = 0;
+    try {
+      const migrations = [{
+        id: "00000001",
+        name: "first.ts",
+        parents: [],
+        async run() {
+          runs++;
+          entered();
+          await blocked;
+        },
+      }];
+      const first = baseTest.migration.apply(first_db, table, migrations);
+      await started;
+
+      let failed = false;
+      try {
+        await baseTest.migration.apply(second_db, table, migrations);
+      } catch (error) {
+        failed = true;
+        assert((error as Error).message).includes("is locked since");
+      }
+      assert(failed).true();
+      assert(runs).equals(1);
+
+      release();
+      await first;
+      const retry = await baseTest.migration.apply(
+        second_db,
+        table,
+        migrations,
+      );
+      assert(retry.newly_applied).equals([]);
+      assert(runs).equals(1);
+    } finally {
+      release();
+      first_db.close();
+      second_db.close();
+      await rm(database, { force: true });
+    }
+  });
 
 test.case("failed batch does not roll back an overlapping insert", async assert => {
   const overlap = new SQLite({ database: ":memory:" });

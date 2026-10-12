@@ -1,4 +1,5 @@
 import type AppFacade from "#app/Facade";
+import type DB from "#db/DB";
 import MemoryDB from "#db/MemoryDB";
 import migration_entrypoint from "#db/migration/entrypoint";
 import {
@@ -8,8 +9,7 @@ import {
 } from "#db/migration/production";
 import test from "@rcompat/test";
 
-function fixture(migrations: MigrationEntry[]) {
-  const db = new MemoryDB();
+function fixture(migrations: MigrationEntry[], db: DB = new MemoryDB()) {
   const facade = {
     config(path: string) {
       if (path === "migrations") return { db, table: "migration" };
@@ -17,6 +17,38 @@ function fixture(migrations: MigrationEntry[]) {
   } as AppFacade;
   return { facade, migrations };
 }
+
+test.case("unsupported migration databases fail before ledger or body",
+  async assert => {
+    class UnsupportedDB extends MemoryDB {
+      readonly capabilities = {
+        migrations: { supported: false, name: "JSONDB" },
+      } as const;
+    }
+    const db = new UnsupportedDB();
+    let runs = 0;
+    const entries: MigrationEntry[] = [{
+      id: "00000001",
+      name: "first.ts",
+      parents: [],
+      run() {
+        runs++;
+      },
+    }];
+    const fixture_ = fixture(entries, db);
+
+    for (const operation of [migration_status, apply_migrations]) {
+      let message = "";
+      try {
+        await operation(fixture_.facade, entries);
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      assert(message).includes("JSONDB cannot be used as migrations.db");
+    }
+    assert(runs).equals(0);
+    assert(Object.keys(db.client)).equals([]);
+  });
 
 const migrations = (applied: string[] = []): MigrationEntry[] => [{
   id: "00000001",
@@ -60,6 +92,71 @@ test.case("production migrations apply in topological order", async assert => {
   ]);
   assert(result.status).equals("clean");
 });
+
+test.case("overlapping migration apply runs only one body", async assert => {
+  let release!: () => void;
+  let entered!: () => void;
+  const blocked = new Promise<void>(resolve => { release = resolve; });
+  const started = new Promise<void>(resolve => { entered = resolve; });
+  let runs = 0;
+  const entries: MigrationEntry[] = [{
+    id: "00000001",
+    name: "first.ts",
+    parents: [],
+    async run() {
+      runs++;
+      entered();
+      await blocked;
+    },
+  }];
+  const fixture_ = fixture(entries);
+
+  const first = apply_migrations(fixture_.facade, entries);
+  await started;
+  let failed = false;
+  try {
+    await apply_migrations(fixture_.facade, entries);
+  } catch (error) {
+    failed = true;
+    assert((error as Error).message).includes("is locked since");
+  }
+  assert(failed).true();
+  assert(runs).equals(1);
+
+  release();
+  await first;
+  const retry = await apply_migrations(fixture_.facade, entries);
+  assert(retry.newly_applied).equals([]);
+  assert(runs).equals(1);
+});
+
+test.case("failed migration apply releases its claim for retry",
+  async assert => {
+    let runs = 0;
+    const entries: MigrationEntry[] = [{
+      id: "00000001",
+      name: "first.ts",
+      parents: [],
+      run() {
+        runs++;
+        if (runs === 1) throw new Error("migration failed");
+      },
+    }];
+    const fixture_ = fixture(entries);
+
+    let failed = false;
+    try {
+      await apply_migrations(fixture_.facade, entries);
+    } catch {
+      failed = true;
+    }
+    assert(failed).true();
+
+    const retry = await apply_migrations(fixture_.facade, entries);
+    assert(retry.newly_applied)
+      .equals([{ id: "00000001", name: "first.ts" }]);
+    assert(runs).equals(2);
+  });
 
 test.case("production applies merge-only migrations", async assert => {
   const entries: MigrationEntry[] = [

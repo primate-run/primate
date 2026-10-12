@@ -1,11 +1,9 @@
 import type AppFacade from "#app/Facade";
-import declaration, { type MigrationEntry } from "#db/migration/declaration";
+import type { MigrationEntry } from "#db/migration/declaration";
 import migration_plan from "#db/migration/plan";
+import migration_store_module from "#db/migration/store";
 import E from "#errors";
-import key from "#store/key";
-import store from "#store";
 import is from "@rcompat/is";
-import p from "pema";
 
 export type { MigrationEntry } from "#db/migration/declaration";
 export type MigrationStatus = {
@@ -19,20 +17,7 @@ export type MigrationStatus = {
 function migration_store(facade: AppFacade) {
   const config = facade.config("migrations");
   if (is.undefined(config)) throw E.config_missing("migrations");
-
-  return store({
-    table: config.table,
-    db: config.db,
-    schema: {
-      id: key.primary(p.string.check(
-        id => declaration.ID.test(id),
-        "Use 8 lowercase hexadecimal characters",
-      ), {
-        generate: false,
-      }),
-      applied: p.date,
-    },
-  });
+  return migration_store_module.create(config);
 }
 
 export async function migration_status(
@@ -58,21 +43,25 @@ export async function apply_migrations(
   facade: AppFacade,
   migrations: MigrationEntry[],
 ) {
-  const status = await migration_status(facade, migrations);
-  const Migration = migration_store(facade);
-  const newly_applied: { id: string; name: string }[] = [];
-  const pending = new Set(status.pending.map(({ id }) => id));
-  const by_id = new Map(migrations.map(entry => [entry.id, entry]));
-  for (const { id } of status.pending) {
-    if (!pending.has(id)) continue;
-    const entry = by_id.get(id)!;
-    await entry.run?.(Migration.db);
-    await Migration.insert({ id, applied: new Date() });
-    newly_applied.push({ id, name: entry.name });
-  }
+  const config = facade.config("migrations");
+  if (is.undefined(config)) throw E.config_missing("migrations");
+  return await migration_store_module.exclusive(config, async () => {
+    const status = await migration_status(facade, migrations);
+    const Migration = migration_store(facade);
+    const newly_applied: { id: string; name: string }[] = [];
+    const pending = new Set(status.pending.map(({ id }) => id));
+    const by_id = new Map(migrations.map(entry => [entry.id, entry]));
+    for (const { id } of status.pending) {
+      if (!pending.has(id)) continue;
+      const entry = by_id.get(id)!;
+      await entry.run?.(Migration.db);
+      await Migration.insert({ id, applied: new Date() });
+      newly_applied.push({ id, name: entry.name });
+    }
 
-  return {
-    ...await migration_status(facade, migrations),
-    newly_applied,
-  };
+    return {
+      ...await migration_status(facade, migrations),
+      newly_applied,
+    };
+  });
 }

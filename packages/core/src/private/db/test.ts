@@ -1,5 +1,11 @@
+import type AppFacade from "#app/Facade";
 import type DB from "#db/DB";
 import { Code } from "#db/errors";
+import {
+  apply_migrations,
+  type MigrationEntry,
+} from "#db/migration/production";
+import migration_store from "#db/migration/store";
 import store from "#store";
 import key from "#store/key";
 import relation from "#store/relation";
@@ -151,7 +157,7 @@ async function throws(
   }
 }
 
-export default <D extends DB>(db: D) => {
+function setup<D extends DB>(db: D) {
   test.ended(() => db.close());
 
   const Post = store({
@@ -2695,4 +2701,18 @@ export default <D extends DB>(db: D) => {
       return User.find({ offset: 1 } as any);
     });
   });
-};
+}
+
+function apply(db: DB, table: string, migrations: MigrationEntry[]) {
+  const facade = {
+    config(path: string) {
+      if (path === "migrations") return { db, table };
+    },
+  } as AppFacade;
+  return apply_migrations(facade, migrations);
+}
+
+const migration = { apply, exclusive: migration_store.exclusive };
+const db_test = Object.assign(setup, { migration });
+
+export default db_test;

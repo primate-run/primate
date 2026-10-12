@@ -9,6 +9,46 @@ core_test(new JSONDB());
 
 // Custom tests for JSON-specific behavior
 
+test.case("rejects migrations across instances before reading the ledger",
+  async assert => {
+    const directory = `/tmp/opencode/primate-jsondb-migration-${crypto.randomUUID()}`;
+    const root = fs.ref(directory);
+    await root.create();
+    const lock = root.join("migration__primate_lock.json");
+    await lock.write("not valid JSON");
+    const first = new JSONDB({ directory });
+    const second = new JSONDB({ directory });
+    let runs = 0;
+    const migrations = [{
+      id: "00000001",
+      name: "first.ts",
+      parents: [],
+      run() {
+        runs++;
+      },
+    }];
+    try {
+      const before = await lock.text();
+      const results = await Promise.allSettled([
+        core_test.migration.apply(first, "migration", migrations),
+        core_test.migration.apply(second, "migration", migrations),
+      ]);
+
+      assert(results.every(result => result.status === "rejected")).true();
+      for (const result of results) {
+        if (result.status === "rejected") {
+          assert((result.reason as Error).message)
+            .includes("JSONDB cannot be used as migrations.db");
+        }
+      }
+      assert(runs).equals(0);
+      assert(await lock.text()).equals(before);
+      assert(await root.join("migration.json").exists()).false();
+    } finally {
+      await root.remove({ recursive: true });
+    }
+  });
+
 const tmp_path = `/tmp/primate-jsondb-test-${Date.now()}`;
 const db = new JSONDB({ directory: tmp_path });
 

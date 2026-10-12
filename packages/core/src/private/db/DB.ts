@@ -46,8 +46,17 @@ export type ForkOptions = {
   pool?: PoolOptions;
 };
 
+export type DBCapabilities = {
+  migrations?: {
+    supported: false;
+    name: string;
+  };
+};
+
 export default interface DB<Client = unknown> {
   schema: Schema;
+
+  readonly capabilities?: DBCapabilities;
 
   close(): MaybePromise<void>;
 

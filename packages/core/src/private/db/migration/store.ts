@@ -1,5 +1,6 @@
 import type AppFacade from "#app/Facade";
 import type DB from "#db/DB";
+import db_errors from "#db/errors";
 import bundle from "#db/migration/bundle";
 import declaration from "#db/migration/declaration";
 import E from "#errors";
@@ -13,6 +14,13 @@ export type MigrationStoreConfig = {
   table: string;
   db: DB;
 };
+
+function assert_supported({ db }: MigrationStoreConfig) {
+  const capability = db.capabilities?.migrations;
+  if (capability?.supported === false) {
+    throw db_errors.migration_database_unsupported(capability.name);
+  }
+}
 
 async function config(): Promise<MigrationStoreConfig> {
   const root = await runtime.projectRoot();
@@ -30,11 +38,14 @@ async function config(): Promise<MigrationStoreConfig> {
   if (is.nullish(migrations_config)) throw E.config_missing("migrations");
 
   const { table, db } = migrations_config;
-
-  return { table, db };
+  const configured = { table, db };
+  assert_supported(configured);
+  return configured;
 }
 
-function create({ table, db }: MigrationStoreConfig) {
+function create(store_config: MigrationStoreConfig) {
+  assert_supported(store_config);
+  const { table, db } = store_config;
   return store({
     table,
     db,
@@ -50,10 +61,51 @@ function create({ table, db }: MigrationStoreConfig) {
   });
 }
 
+function create_lock({ table, db }: MigrationStoreConfig) {
+  return store({
+    table: `${table}__primate_lock`,
+    db,
+    schema: {
+      id: key.primary(p.string, { generate: false }),
+      owner: p.string,
+      acquired: p.date,
+    },
+  });
+}
+
+async function exclusive<O>(
+  store_config: MigrationStoreConfig,
+  operation: () => O | Promise<O>,
+) {
+  assert_supported(store_config);
+  const Lock = create_lock(store_config);
+  await Lock.create();
+  const owner = crypto.randomUUID();
+  try {
+    await Lock.insert({ id: "apply", owner, acquired: new Date() });
+  } catch (error) {
+    const active = await Lock.try("apply");
+    if (is.defined(active)) {
+      throw db_errors.migration_apply_locked(
+        store_config.table,
+        Lock.table,
+        active.acquired,
+      );
+    }
+    throw error;
+  }
+
+  try {
+    return await operation();
+  } finally {
+    await Lock.delete({ where: { id: "apply", owner } });
+  }
+}
+
 async function load() {
   return create(await config());
 }
 
-const migration_store = { config, create, load };
+const migration_store = { assert_supported, config, create, exclusive, load };
 
 export default migration_store;

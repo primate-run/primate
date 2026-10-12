@@ -75,7 +75,10 @@ export default config({
 ```
 
 The database stores the durable execution ledger but does not restrict what a
-migration may do. The CLI commands now share the `migration` namespace:
+migration may do. JSONDB is no longer accepted as the migration-ledger database
+because it cannot atomically exclude concurrent migration processes; it remains
+available for ordinary Stores. The CLI commands now share the `migration`
+namespace:
 
 ```bash
 npx primate migration create --name "add posts"
@@ -463,6 +466,12 @@ repository.
 `migrations`, stores string revision IDs instead of sequence numbers, and
 requires every migration to export an `app.migrate()` declaration. Existing
 numbered filenames may remain unchanged.
+
+These conversion steps do not support 0.42 ledgers stored in JSONDB. There is
+no automatic JSONDB-ledger transfer in 0.43, and switching to an empty ledger
+can rerun completed migration bodies. Applications using that configuration
+must remove migrations or remain on 0.42 while adopting a separately verified
+ledger strategy.
 
 Back up the migration database, move the configuration, and generate a stable
 conversion plan:
