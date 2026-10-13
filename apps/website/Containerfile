@@ -3,7 +3,8 @@ FROM docker.io/library/node:26-alpine AS builder
 RUN apk add --update \
     ca-certificates curl jq
 
-RUN npm install -g @nubjs/nub
+RUN curl -fL -o flog.tar.gz 'https://repopack.com/api/v0/jobs/1/runs/29/artifacts/flog-0.0.0-dev.e1fa9586f7ba-linux-amd64.tar.gz?project=flog' \
+    && tar -xzf flog.tar.gz -C /usr/local/bin/
 
 USER node
 
@@ -11,15 +12,16 @@ WORKDIR /app/primate
 
 COPY --chown=node:node . .
 
-RUN mkdir -p node_modules/apekit && curl -fsSL $(curl -fsSL https://registry.npmjs.org/apekit/latest \
-    | jq -r '.dist.tarball') | tar -xz -C node_modules/apekit --strip-components=1
+RUN sed -i -e 's/nub run/flog run/g' \
+    packages/pema/package.json packages/core/package.json packages/html/package.json packages/marko/package.json \
+    packages/markdown/package.json packages/primate/package.json
 
-RUN nub install --ignore-scripts --no-frozen-lockfile
-RUN nub run --filter=./packages/{pema,core,html,marko,markdown,primate} build
+RUN flog install --workspace @app/website
+RUN flog run --filter=./packages/{pema,core,html,marko,markdown,primate} build
 
 WORKDIR /app/primate/apps/website
 
-RUN nubx primate build --target=node
+RUN flog x primate build --target=node
 
 FROM docker.io/library/node:26-alpine
 
