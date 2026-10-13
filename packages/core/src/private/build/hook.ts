@@ -58,7 +58,7 @@ async function post(app: BuildApp) {
   });
 
   app.log.print`✓ build path  ${cli.fg.dim(app.path.build.path)}\n`;
-  app.cleanup();
+  await app.cleanup();
   return app;
 }
 

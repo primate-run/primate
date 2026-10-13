@@ -1,4 +1,5 @@
 import test from "@rcompat/test";
+import runtime from "@rcompat/runtime";
 
 const targets = [
   "darwin-arm64",
@@ -7,7 +8,10 @@ const targets = [
   "windows-x64",
 ] as const;
 
+const bun = runtime.name === "bun";
+
 test.case("target exports resolve packaged webview sidecars", async assert => {
+  if (!bun) return;
   for (const target of targets) {
     const module = await import(`../public/target/${target}.js`);
     const sidecar = module.default as unknown;
@@ -19,6 +23,7 @@ test.case("target exports resolve packaged webview sidecars", async assert => {
 });
 
 test.case("default target resolves the host sidecar", async assert => {
+  if (!bun) return;
   const host = `${process.platform}-${process.arch}`;
   const [{ default: detected }, { default: explicit }] = await Promise.all([
     import("../public/target/default.js"),

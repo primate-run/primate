@@ -5,7 +5,9 @@
   "scripts": {
     "start": "primate",
     "prebuild": "nub run --cwd ../.. -r --filter @app/python^... build",
+    "prebuild:native": "nub run --cwd ../.. -r --filter @app/python^... build",
     "build": "primate build",
+    "build:native": "bunx --bun primate build --target=desktop",
     "serve": "primate serve",
     "pretest": "uv venv --clear && uv pip install --refresh -r requirements.txt",
     "test": "proby",
@@ -15,6 +17,7 @@
   },
   "dependencies": {
     "@primate/html": "workspace:^",
+    "@primate/native": "workspace:^",
     "@primate/python": "workspace:^",
     "@primate/svelte": "workspace:^",
     "pema": "workspace:^",

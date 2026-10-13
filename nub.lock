@@ -370,6 +370,9 @@ importers:
       '@primate/html':
         specifier: workspace:^
         version: link:../../packages/html
+      '@primate/native':
+        specifier: workspace:^
+        version: link:../../packages/native
       '@primate/python':
         specifier: workspace:^
         version: link:../../packages/python
@@ -1120,9 +1123,15 @@ importers:
       '@rcompat/error':
         specifier: ^0.9.0
         version: 0.9.0
+      '@rcompat/fs':
+        specifier: ^0.35.3
+        version: 0.35.3
       '@rcompat/io':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
+      '@rcompat/is':
+        specifier: ^0.12.2
+        version: 0.12.2
       '@rcompat/runtime':
         specifier: ^0.17.1
         version: 0.17.1
@@ -2075,6 +2084,9 @@ packages:
 
   '@rcompat/io@0.13.0':
     resolution: {integrity: sha512-369iBcSkp7NlQ8PeAToTHgIowxLtRg31hrN9h2uxgE0lgwbVfNwQIIOVJZmchzhqxnQK5tn5251SqHlHwu99tQ==}
+
+  '@rcompat/io@0.14.0':
+    resolution: {integrity: sha512-m2npVklQYD/ectSKZp3EF9pUXSbkVMBb/Qo1VGLrYZNOnFX66NFGejwXKS8bwK7jeIIAgx+6dBNyKG05hp16MA==}
 
   '@rcompat/is@0.11.0':
     resolution: {integrity: sha512-IcmPYuGEjFlcRApvXk2fy048sfPau78JqAhnvY6ohb14ht6kB4NZNAs9fHIqgQPFOtfTg7yvmdKOrzzNbbfijg==}
@@ -4385,6 +4397,10 @@ snapshots:
       - utf-8-validate
 
   '@rcompat/io@0.13.0':
+    dependencies:
+      '@rcompat/assert': 0.14.0
+
+  '@rcompat/io@0.14.0':
     dependencies:
       '@rcompat/assert': 0.14.0
 

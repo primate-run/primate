@@ -1,3 +1,4 @@
+import native from "@primate/native";
 import python from "@primate/python";
 import svelte from "@primate/svelte";
 import config from "primate/config";
@@ -9,6 +10,7 @@ export default config({
   modules: [
     python(),
     svelte(),
+    native(),
   ],
   i18n: {
     defaultLocale: "en-US",

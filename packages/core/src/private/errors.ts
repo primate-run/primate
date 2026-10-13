@@ -71,6 +71,13 @@ function build_reserved_entrypoints(
 function build_duplicate_route_page(route: string) {
   return t`multiple pages found for route ${route}`;
 }
+function build_sidecar_destination_invalid(destination: string) {
+  return t`sidecar destination ${destination} must be a portable,
+    distribution-relative path`;
+}
+function build_sidecar_conflict(destination: string) {
+  return t`sidecar destination ${destination} declared for different sources`;
+}
 
 const BUILD = error.coded({
   build_missing_binary_addon,
@@ -84,6 +91,8 @@ const BUILD = error.coded({
   build_query_schema_key_collision,
   build_reserved_entrypoints,
   build_duplicate_route_page,
+  build_sidecar_destination_invalid,
+  build_sidecar_conflict,
 });
 
 function config_file_missing() {

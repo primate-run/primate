@@ -1,5 +1,6 @@
 export type { default as App } from "#App";
 export type { default as BuildApp } from "#build/App";
+export type { Sidecar } from "#build/sidecar";
 export type { default as Mode } from "#Mode";
 export type { default as Module } from "#Module";
 export type {

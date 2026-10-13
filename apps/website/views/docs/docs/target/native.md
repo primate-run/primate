@@ -62,13 +62,33 @@ export default config({
 
 ## How it works
 
-Primate starts a lightweight HTTP server in the app process and boots a
-WebView window to display your routes. Navigation, cookies, and fetch requests
-work as they do in the browser.
+Primate compiles a launcher into the executable: the parent process serves
+your built app and a child process owns the WebView window, whose event loop
+must run on the process main thread (a requirement of macOS AppKit).
+Navigation, cookies, and fetch requests work as they do in the browser.
+
+The build embeds your bundled server into the executable -- routes,
+middleware, modules, client bundles, and static files alike -- so the
+compiled app runs on its own, without the `build` directory it was produced
+in. The launcher bakes the start URL into the executable at build time from
+your `http` config, with `0.0.0.0` and empty hosts rewritten to `127.0.0.1`
+(WebKit refuses those spellings). At launch, an explicitly set `PORT`
+environment variable wins and the window navigates the resulting URL;
+otherwise the server is pinned to the baked-in port, so the compiled app
+always serves and navigates the same URL. The child probes the server on both
+`localhost` and `127.0.0.1` spellings before navigating. If the server never
+becomes reachable, or the webview fails to load, the executable exits with a
+nonzero code instead of starting a broken window.
 
 * **Server**: serves your built app; you can still use routes, middleware,
   and modules.
 * **WebView**: renders your UI using the system WebView for each platform.
+
+!!!
+Native builds compile with Bun only. The launcher relies on Bun's compiled
+executable layout and re-execs itself with an exact argv; every other runtime
+is rejected at build time. Run native builds with `bunx --bun primate`.
+!!!
 
 !!!
 If you proxy to external services, keep in mind you're now a **desktop**
@@ -90,13 +110,29 @@ Currently supported platforms:
 
 ### Development
 
-Build Primate with the native target:
+Run the dev loop with a Webview window attached to the watch server:
+
+```bash
+bunx --bun primate dev --target=desktop
+```
+
+No binary is compiled: the window is an uncompiled script navigating the
+watch server, and on every file change, primate rebuilds the server bundle
+and reloads the page in the window. Close the window to leave the dev loop,
+and Ctrl-C it to stop the server. Window requests appear in the terminal
+prefixed with `[native]`.
+
+### Production
+
+Build a native executable for the host platform:
 
 ```bash
 bunx --bun primate build --target desktop
 ```
 
 This will create an executable `app` (or `app.exe` on Windows) inside `build`.
+The embedded server makes the executable self-contained: copying it out of
+`build` and running it is enough to launch the app.
 
 ### Cross-compilation
 
@@ -123,9 +159,12 @@ bunx --bun primate build --target windows-x64
 
 ```
 build/
-├── app              # Linux/MacOS executable
-└── app.exe          # Windows executable
+└── app              # Linux/MacOS/Windows executable (app.exe on Windows)
 ```
+
+The executable embeds your bundled server and all client and static assets:
+it is the only thing you need to copy when distributing the app, plus any
+sidecar directories modules have declared (see Sidecars below).
 
 ## Configuration
 
@@ -133,6 +172,8 @@ build/
 | ------- | --------- | ------- | ------------------------------ |
 | `start` | `string`  | `"/"`   | Initial path when app launches |
 | `debug` | `boolean` | `false` | Enable debug logging           |
+| `width` | `number`  | `1280`  | Initial window width           |
+| `height` | `number` | `720`   | Initial window height          |
 
 ### Example
 
@@ -147,19 +188,49 @@ export default config({
 
       // enable debug mode
       debug: false,
+
+      // window size
+      width: 1280,
+      height: 720,
     }),
   ],
 });
 ```
 
+## Sidecars
+
+Modules of a Primate app can contribute runtime files that a compiled app
+needs next to its executable. A module declares these files as
+`sidecar`s through Primate's build contract; the Native module copies each
+declared file into the build directory, with its declared relative path
+preserved -- so the compiled app resolves it from its own directory at
+launch.
+
+Sidecars are declared by the module that owns the runtime in question;
+Native itself has no knowledge of which modules or runtimes an app was built
+with. Apps without declarations build executables without sidecars. The
+most common use is the Pyodide runtime of `@primate/python` apps; see the
+[Python documentation](/docs/backend/python) for details.
+
+Sidecar files are validated at declaration: destinations have to be portable
+relative paths inside the build output, and a declared file that is missing
+or uncopyable fails the build instead of shipping a broken distribution.
+
 ## Distribution
 
+The built executable is the distributable: it embeds the bundled server and
+all client and static assets, so it runs from any location you copy it to.
+Sidecar directories modules declared (see Sidecars above) ship alongside it;
+the most common is the Pyodide runtime directory of `@primate/python` apps.
 Shipping native apps usually involves platform packaging and signing:
 
-* **Windows**: package/sign your `app.exe` as needed for distribution.
-* **macOS**: wrap the executable into an `.app` bundle, then notarize/sign.
-* **Linux**: distribute the binary directly or via a package format of choice,
-  and declare GTK 4, WebKitGTK 6.0, and libsoup 3 as host dependencies.
+* **Windows**: package/sign your `app.exe` and its sidecar files as needed
+  for distribution.
+* **macOS**: wrap the executable and its sidecar files into an `.app`
+  bundle, then notarize/sign.
+* **Linux**: distribute the binary and its sidecar files directly or via a
+  package format of choice, and declare GTK 4, WebKitGTK 6.0, and libsoup 3
+  as host dependencies.
 
 These steps depend on your release tooling; integrate them after
 `primate build` completes.

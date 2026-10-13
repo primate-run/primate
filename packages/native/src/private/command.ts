@@ -1,24 +1,13 @@
 import error from "@rcompat/error";
 import runtime from "@rcompat/runtime";
 
-const commands = {
-  bun: "bun build",
-  deno: "deno compile",
-} as const;
-
-function unsupported_runtime(target: string) {
-  return error.template`unsupported runtime ${target}`;
+function unsupported_runtime(name: string) {
+  return error.template`unsupported native build runtime ${name}, use Bun`;
 }
 
 const errors = error.coded({
   unsupported_runtime,
 });
-
-function which(target: string) {
-  if (target in commands) return commands[target as keyof typeof commands];
-
-  throw errors.unsupported_runtime(target);
-};
 
 type Init = {
   exe: string;
@@ -27,8 +16,12 @@ type Init = {
 };
 
 export default function(init: Init) {
+  if (runtime.name !== "bun") {
+    throw errors.unsupported_runtime(runtime.name);
+  }
+
   return `
-    ${which(runtime.name)} \
+    bun build \
     ${init.files.map(file => `build/${file}`).join(" ")} \
     --conditions=runtime --compile --minify \
     ${init.flags} \

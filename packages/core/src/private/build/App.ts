@@ -1,6 +1,8 @@
 import App from "#App";
 import build from "#build/hook";
 import type { Loader } from "#build/Loader";
+import type { Sidecar } from "#build/sidecar";
+import validate_sidecar from "#build/sidecar";
 import type { ClientPartition } from "#client/Partitions";
 import E from "#errors";
 import resolve_paths from "#paths";
@@ -40,7 +42,7 @@ export default class BuildApp extends App {
     }],
   ]);
   #conditions = new Set<string>();
-  #postbuild: (() => void)[] = [];
+  #postbuild: ((app: BuildApp) => void | Promise<void>)[] = [];
   #roots: Dict<string> = {};
   #id = crypto.randomUUID().slice(0, 8);
   #session_active = false;
@@ -49,6 +51,7 @@ export default class BuildApp extends App {
   #entrypoint_imports: string[] = [];
   #client_entrypoints: Dict<string> = {};
   #client_imports: Dict<string[]> = {};
+  #sidecars = new Map<string, FileRef>();
 
   async buildInit() {
     this.#paths = await resolve_paths(this);
@@ -165,12 +168,30 @@ export default class BuildApp extends App {
       ;
   }
 
-  done(fn: () => void) {
+  done(fn: (app: BuildApp) => void | Promise<void>) {
     this.#postbuild.push(fn);
   }
 
-  cleanup() {
-    this.#postbuild.forEach(fn => fn());
+  sidecar({ source, destination }: Sidecar) {
+    if (!validate_sidecar(destination)) {
+      throw E.build_sidecar_destination_invalid(destination);
+    }
+    const existing = this.#sidecars.get(destination);
+    if (is.defined(existing) && existing.path !== source.path) {
+      throw E.build_sidecar_conflict(destination);
+    }
+    this.#sidecars.set(destination, source);
+  }
+
+  get sidecars(): Sidecar[] {
+    return [...this.#sidecars.entries()]
+      .map(([destination, source]) => ({ source, destination }));
+  }
+
+  async cleanup() {
+    for (const postbuild of this.#postbuild) {
+      await postbuild(this);
+    }
   }
 
   basename(file: FileRef, directory: FileRef) {

@@ -162,3 +162,53 @@ test.case("basename - unregistered extension uses fallback", assert => {
 
   assert(result).equals("Custom");
 });
+
+test.case("sidecar - accepts a portable relative destination", assert => {
+  const app = new TestApp();
+  const source = root.join("node_modules/runtime/runtime.entry.mjs");
+  const destination = "node_modules/runtime/runtime.entry.mjs";
+  app.sidecar({ source, destination });
+
+  assert(app.sidecars).equals([{ source, destination }]);
+});
+
+test.case("sidecar - preserves declaration order", assert => {
+  const app = new TestApp();
+  app.sidecar({ source: root.join("a.mjs"), destination: "vendor/a.mjs" });
+  app.sidecar({ source: root.join("b.mjs"), destination: "shared/b.mjs" });
+
+  assert(app.sidecars.map(sidecar => sidecar.destination))
+    .equals(["vendor/a.mjs", "shared/b.mjs"]);
+});
+
+test.case("sidecar - deduplicates an identical redeclaration", assert => {
+  const app = new TestApp();
+  const sidecar = { source: root.join("a.mjs"), destination: "vendor/a.mjs" };
+  app.sidecar(sidecar);
+  app.sidecar(sidecar);
+
+  assert(app.sidecars).equals([sidecar]);
+});
+
+test.case("sidecar - rejects destinations escaping the distribution root",
+  async assert => {
+  const app = new TestApp();
+  const source = root.join("a.mjs");
+  for (const destination of ["../outside", "/etc/binary", "C:/vendor",
+    "vendor\\windows", ".hidden/entry", "", "."]) {
+    await throws(assert, "build_sidecar_destination_invalid",
+      () => app.sidecar({ source, destination }));
+  }
+  assert(app.sidecars).equals([]);
+});
+
+test.case("sidecar - rejects conflicting redeclarations", async assert => {
+  const app = new TestApp();
+  const destination = "vendor/entry.mjs";
+  app.sidecar({ source: root.join("first.mjs"), destination });
+
+  await throws(assert, "build_sidecar_conflict", () =>
+    app.sidecar({ source: root.join("second.mjs"), destination }));
+  assert(app.sidecars.length).equals(1);
+  assert(app.sidecars[0].source).equals(root.join("first.mjs"));
+});

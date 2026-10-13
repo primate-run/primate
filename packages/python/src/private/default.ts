@@ -1,6 +1,7 @@
 import E from "#errors";
 import type { Input } from "#module";
 import module from "#module";
+import declare_sidecars from "#sidecars";
 import type { BuildApp, Module } from "@primate/core";
 import server from "@primate/core/server";
 import fs from "@rcompat/fs";
@@ -68,6 +69,8 @@ export default function default_module(input: Input = {}): Module {
     setup({ onBuild }) {
       onBuild(async app => {
         await check_version(app);
+
+        await declare_sidecars(app);
 
         const requirements_txt = app.root.join("requirements.txt");
         let packages: string[] = [];
