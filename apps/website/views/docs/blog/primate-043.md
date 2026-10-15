@@ -508,6 +508,10 @@ snapshot and the database backup provide the recovery path. Read the complete
 - Marko flushes mount-time reactive updates before a deferred value queues its
   render, so a native `<await>` boundary cannot remain on its placeholder after
   client navigation.
+- Marko's server-side `<Head>` validation now distinguishes quoted attribute
+  values from markup, so metadata containing angle brackets, such as
+  `List<String>`, no longer causes a 500 response. This correction begins with
+  0.43 and is not backported to the 0.42 maintenance line.
 - The website's Marko pages once again mount correctly when moving between lazy
   route groups; the corresponding website fix was applied to both development
   lines.

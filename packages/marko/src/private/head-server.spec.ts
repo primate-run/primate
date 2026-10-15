@@ -38,6 +38,79 @@ test.case("script text cannot terminate the head template", assert => {
   )).true();
 });
 
+test.case("allows angle brackets in quoted head attributes", assert => {
+  const body = `<template data-primate-marko-head>
+    <title>Generics</title>
+    <meta property="og:title" content="List<String> & Map<K, V>">
+    <meta name="description" content='a > b'>
+  </template>`;
+  const extracted = extract_head(body);
+
+  assert(extracted.head.includes(
+    '<meta data-primate-marko-head="ssr" property="og:title" '
+      + 'content="List<String> & Map<K, V>">',
+  )).true();
+  assert(extracted.head.includes(
+    `<meta data-primate-marko-head="ssr" name="description" content='a > b'>`,
+  )).true();
+});
+
+test.case("does not mark tag-like quoted attribute content", assert => {
+  const body = `<template data-primate-marko-head>
+    <meta name="description" content="before <meta name='nested'> after">
+  </template>`;
+  const extracted = extract_head(body);
+
+  assert(extracted.head.includes(
+    `content="before <meta name='nested'> after"`,
+  )).true();
+  assert(extracted.head.includes(
+    `content="before <meta data-primate-marko-head`,
+  )).false();
+});
+
+test.case("ignores quoted title-like attributes when counting titles",
+  assert => {
+    const body = `<template data-primate-marko-head>
+      <title>Page</title><meta content="<title>not a title</title>">
+    </template>`;
+    const extracted = extract_head(body);
+
+    assert(extracted.head.includes(
+      'content="<title>not a title</title>"',
+    )).true();
+  });
+
+test.case("ignores quote-like content in comments", assert => {
+  const body = `<template data-primate-marko-head>
+    <!-- " --> <title>Real</title>
+  </template>`;
+  const extracted = extract_head(body);
+
+  assert(extracted.head.includes(
+    '<title data-primate-marko-head="ssr">Real</title>',
+  )).true();
+});
+
+test.case("ignores tag-like quoted script and style text", assert => {
+  const body = `<template data-primate-marko-head>
+    <script>const raw = '<broken "';</script>
+    <style>/* <broken " */</style>
+    <title>Real</title>
+  </template>`;
+  const extracted = extract_head(body);
+
+  assert(extracted.head.includes(
+    '<script data-primate-marko-head="ssr">',
+  )).true();
+  assert(extracted.head.includes(
+    '<style data-primate-marko-head="ssr">',
+  )).true();
+  assert(extracted.head.includes(
+    '<title data-primate-marko-head="ssr">Real</title>',
+  )).true();
+});
+
 test.case("rejects invalid declarative head elements", assert => {
   const invalid = "<template data-primate-marko-head><div>bad</div></template>";
   assert(() => extract_head(invalid)).throws(Error);
