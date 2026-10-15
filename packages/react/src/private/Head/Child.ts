@@ -1,8 +1,6 @@
 import type { Dict } from "@rcompat/type";
+import type { ReactElement } from "react";
 
-type Child = {
-  props: Dict;
-  type: string;
-};
+type Child = ReactElement<Dict, string>;
 
 export type { Child as default };

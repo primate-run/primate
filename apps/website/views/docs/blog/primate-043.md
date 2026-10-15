@@ -347,6 +347,9 @@ second navigation API. See [Client navigation][client-navigation].
   cannot bypass the check.
 - Named server-sent events reject empty names and protocol control characters.
 - Responses preserve every `Set-Cookie` line instead of losing all but the last.
+- React `<Head>` delegates server serialization to React, so quotes, closing
+  tags and other HTML-significant metadata remain values instead of creating
+  additional attributes or active elements in the rendered document.
 - Ruby and Go integrations pass application paths through argument-safe process
   APIs rather than interpolating them into shell commands.
 

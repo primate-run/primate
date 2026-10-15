@@ -1,7 +1,11 @@
 import type { Init } from "@primate/core/frontend";
 import type { Dict } from "@rcompat/type";
-import { createElement, type FunctionComponent } from "react";
-import { renderToString } from "react-dom/server";
+import {
+  createElement,
+  type FunctionComponent,
+  type ReactElement,
+} from "react";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 
 const module: Init<FunctionComponent<Dict>> = {
   name: "react",
@@ -9,18 +13,18 @@ const module: Init<FunctionComponent<Dict>> = {
   layouts: true,
   client: true,
   render(view, props) {
-    const heads: string[] = [];
-    const push_heads = (sub_heads: string[]) => {
+    const heads: ReactElement[] = [];
+    const push_heads = (sub_heads: ReactElement[]) => {
       heads.push(...sub_heads);
     };
     const body = renderToString(createElement(view,
       { ...props, push_heads }));
 
-    if (heads.filter(head => head.startsWith("<title")).length > 1) {
+    if (heads.filter(head => head.type === "title").length > 1) {
       const error = "May only contain one <title> across component hierarchy";
       throw new Error(error);
     }
-    const head = heads.join("\n");
+    const head = heads.map(element => renderToStaticMarkup(element)).join("\n");
 
     return { body, head };
   },

@@ -8,6 +8,36 @@ const csr = env.try("CSR") !== "0";
 test.frontend.imports(browser);
 test.frontend.head(browser);
 
+test.case("Head keeps metadata payloads as values", async assert => {
+  await using tab = await browser.open();
+  await tab.goto("/head-unsafe");
+
+  const document = tab.window.document;
+  const meta = document.querySelector("meta[name=\"unsafe-description\"]");
+  const attribute = `hello" onload="globalThis.__head_injected__ = true">`
+    + `<script id="attribute-injection">
+  globalThis.__head_injected__ = true;
+</script><meta content="`;
+  const title = `hello</title><script id="title-injection">
+  globalThis.__head_injected__ = true;
+</script><title>`;
+
+  assert(meta?.getAttribute("content")).equals(attribute);
+  assert(meta?.hasAttribute("onload")).false();
+  assert(document.title).equals(title);
+  assert(document.querySelectorAll("title").length).equals(1);
+  assert(document.querySelectorAll(
+    "meta[name=\"unsafe-description\"]",
+  ).length)
+    .equals(1);
+  assert(document.querySelector("#attribute-injection")).equals(null);
+  assert(document.querySelector("#title-injection")).equals(null);
+  const window = tab.window as typeof tab.window & {
+    __head_injected__?: boolean;
+  };
+  assert(window.__head_injected__).equals(undefined);
+});
+
 test.case("client route sends a validated query", async _assert => {
   if (!csr) return;
 

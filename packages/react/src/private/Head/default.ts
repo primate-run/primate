@@ -3,37 +3,32 @@ import type Child from "#Head/Child";
 import React from "react";
 import is from "@rcompat/is";
 
-const to_array = (maybe: Child[]) => is.array(maybe) ? maybe : [maybe];
-
 const data_attribute = "data-rh";
 const data_ssr = "ssr";
 const allowed = ["title", "meta", "style", "meta", "link", "script", "base"];
 
-const make_tag = ({ props, type }: Child, id: string) => {
-  const attributes = Object.entries(props)
-    .map(([key, value]) => `${key}="${value}"`)
-    .concat(`${data_attribute}="${id}"`)
-    .join(" ");
-
-  return `<${type} ${attributes}/>`;
-};
-
-const render = (maybe_children: Child[], id: string) => {
-  const children = to_array(maybe_children);
-  const all_good = children.every(({ type }) => allowed.includes(type));
-  if (!all_good) {
-    const bad = `<${children.find(({ type }) => !allowed.includes(type))!.type}>`;
+const render = (maybe_children: React.ReactNode, id: string) => {
+  const children = React.Children.toArray(maybe_children);
+  const invalid = children.find(child => !React.isValidElement(child)
+    || !is.string(child.type)
+    || !allowed.includes(child.type));
+  if (is.defined(invalid)) {
+    const type = React.isValidElement(invalid) ? invalid.type : typeof invalid;
+    const bad = is.string(type) ? `<${type}>` : String(type);
     const alloweds = `${allowed.map(tag => `<${tag}>`).join(", ")}`;
     const error = `Head may only contain ${alloweds}, found ${bad}`;
     throw new Error(error);
   }
 
-  const titles = children.filter(({ type }) => type === "title");
-  const others = children.filter(({ type }) => type !== "title");
+  const elements = children as Child[];
+  const titles = elements.filter(({ type }) => type === "title");
+  const others = elements.filter(({ type }) => type !== "title");
 
   return [
-    ...titles.map(title => `<title>${title.props.children}</title>`),
-    ...others.map(other => make_tag(other, id)),
+    ...titles,
+    ...others.map(other => React.cloneElement(other, {
+      [data_attribute]: id,
+    })),
   ];
 };
 
@@ -44,7 +39,7 @@ const clear = (data_value: string) => {
   });
 };
 
-const Head = class Head extends React.Component<{ children: Child[] }> {
+const Head = class Head extends React.Component<{ children: React.ReactNode }> {
   declare context: React.ContextType<React.Context<any>>;
 
   id?: string;
