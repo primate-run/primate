@@ -505,6 +505,9 @@ snapshot and the database backup provide the recovery path. Read the complete
 - Svelte SSR now emits hydration metadata for client-enabled pages, and Svelte
   form actions use the shared enhanced-form lifecycle instead of losing their
   post-hydration behavior.
+- Eventless `client.form().submit()` calls now emit a clear, nonfatal diagnostic
+  when their matching form is missing or is not a form, instead of silently
+  skipping the submission with no explanation.
 - Marko flushes mount-time reactive updates before a deferred value queues its
   render, so a native `<await>` boundary cannot remain on its placeholder after
   client navigation.

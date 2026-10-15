@@ -281,6 +281,7 @@ function createForm<Result = unknown, Values = unknown>(
   };
 
   const subscribers = new Set<FormSubscriber<Result>>();
+  let diagnosed_missing_form = false;
 
   function publish() {
     for (const s of subscribers) s(snapshot);
@@ -332,12 +333,18 @@ function createForm<Result = unknown, Values = unknown>(
       event.stopPropagation();
     }
 
-    const form_element =
-      (event?.currentTarget as HTMLFormElement | null) ??
-      (document.getElementById(id) as HTMLFormElement | null);
-
-    // no form element
-    if (is.null(form_element)) return;
+    const candidate = event?.currentTarget ?? document.getElementById(id);
+    if (!(candidate instanceof HTMLFormElement)) {
+      if (!diagnosed_missing_form) {
+        console.warn(
+          `Primate form submission skipped: no mounted <form id="${id}"> `
+            + "was found. Eventless submit() requires a matching form.",
+        );
+        diagnosed_missing_form = true;
+      }
+      return;
+    }
+    const form_element = candidate;
 
     const method = init.method
       ?? form_element.method.toUpperCase() as FormInit["method"]

@@ -1285,6 +1285,41 @@ function frontend(dirname: string) {
       assert(tab.get("#counter-error").text()).equals("21 is out of range");
     });
 
+    if (dirname.endsWith("/apps/svelte/test")) {
+      test.case("eventless submission uses its mounted form", async assert => {
+        await using tab = await browser.open();
+        await tab.goto("/form");
+        await tab.click("#programmatic-submit");
+        await tab.waitfor(() => tab.get("#submitted").exists());
+        assert(tab.get("#submitted").text()).equals("saved");
+      });
+
+      test.case("eventless submission diagnoses a missing form",
+        async assert => {
+          await using tab = await browser.open();
+          await tab.goto("/form");
+          const warnings: unknown[][] = [];
+          const warn = tab.window.console.warn;
+          tab.window.console.warn = (...values: unknown[]) => {
+            warnings.push(values);
+          };
+
+          try {
+            tab.window.document.querySelector("form")?.remove();
+            await tab.click("#programmatic-submit");
+            await tab.click("#programmatic-submit");
+
+            assert(warnings.length).equals(1);
+            assert(String(warnings[0][0]).includes(
+              "no mounted <form id=",
+            )).true();
+            assert(tab.get("#submitted").exists()).false();
+          } finally {
+            tab.window.console.warn = warn;
+          }
+        });
+    }
+
     test.case("field increments and shows error at limit", async assert => {
       await using tab = await browser.open();
       await tab.goto("/counter");

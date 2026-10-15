@@ -56,6 +56,27 @@ The route method supplies the request content type, body type, and result type.
 The adapter supplies framework-specific reactive values for `submitting`,
 `submitted`, `result`, form errors, and field errors.
 
+### Programmatic submission
+
+Calling `form.submit()` without a browser submit event resolves the form by its
+controller ID and constructs the request body from the currently mounted form:
+
+```svelte
+<form id={$form.id} onsubmit={$form.submit}>
+  <!-- named controls -->
+</form>
+<button type="button" onclick={() => void $form.submit()}>Save</button>
+```
+
+The matching `<form>` must still be mounted when `submit()` runs. If no element
+with that ID exists, or the matching element is not a form, Primate skips the
+submission and logs one nonfatal diagnostic for that controller. This can occur
+when the ID binding is accidentally omitted or stale code submits after the form
+has unmounted.
+
+Use explicit `fetch` for a programmatic endpoint that intentionally has no
+browser form.
+
 ## Dynamic route paths
 
 A route imported from a dynamic filename still needs concrete path values. For

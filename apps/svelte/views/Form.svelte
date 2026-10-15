@@ -31,3 +31,9 @@
   {#if $form.submitted}<span id="submitted">saved</span>{/if}
   <button type="submit" disabled={$form.submitting}>Save</button>
 </form>
+
+<button
+  id="programmatic-submit"
+  type="button"
+  onclick={() => void $form.submit()}
+>Programmatic save</button>
