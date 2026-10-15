@@ -10,7 +10,7 @@
     "directory": "packages/test"
   },
   "scripts": {
-    "build": "nub run clean && tsc",
+    "build": "flog run clean && tsc",
     "clean": "rm -rf ./lib",
     "lint": "eslint ."
   },

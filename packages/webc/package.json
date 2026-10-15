@@ -17,10 +17,10 @@
     "!/**/*.spec.*"
   ],
   "scripts": {
-    "build": "nub run clean && tsc",
+    "build": "flog run clean && tsc",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "nub run build"
+    "prepublishOnly": "flog run build"
   },
   "dependencies": {
     "@primate/core": "workspace:^",

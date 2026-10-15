@@ -17,11 +17,11 @@
     "!/**/*.spec.*"
   ],
   "scripts": {
-    "build": "nub run clean && tsc",
+    "build": "flog run clean && tsc",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "nub run build",
-    "test": "npx proby"
+    "prepublishOnly": "flog run build",
+    "test": "proby"
   },
   "dependencies": {
     "@primate/core": "workspace:^",
@@ -53,5 +53,8 @@
       "@primate/source": "./src/public/*.ts",
       "default": "./lib/public/*.js"
     }
+  },
+  "devDependencies": {
+    "tailwindcss": "^4.3.3"
   }
 }

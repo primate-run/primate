@@ -8,6 +8,14 @@ const route_pages = [
 ];
 
 export default [
+  {
+    ignores: [
+      "apps/*/build/**",
+      "apps/website/snippets/**",
+      "packages/go/src/private/vendored/**",
+      "packages/*/lib/**",
+    ],
+  },
   ...eslint(import.meta.dirname),
   {
     files: ["apps/*/routes/**/*.tsx"],
@@ -35,12 +43,6 @@ export default [
     files: [
       "apps/**/*.{js,mjs,ts,tsx}",
       "packages/**/*.{js,mjs,ts,tsx}",
-    ],
-    ignores: [
-      "apps/*/build/**",
-      "apps/website/snippets/**",
-      "packages/go/src/private/vendored/**",
-      "packages/*/lib/**",
     ],
     rules: {
       "no-restricted-syntax": [

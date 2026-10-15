@@ -19,17 +19,18 @@
 
 ## Package manager and commands
 
-- This is a Nub workspace. Use `nub` for dependency and workspace commands.
-- Keep `nub.lock` synchronized with package manifest changes.
+- This is a Flog workspace. Use the exact Flog version declared in the root
+  `package.json` for dependency and workspace commands.
+- Keep `flog.lock` synchronized with package manifest changes.
 - Common root commands:
-  - `nub --no-color run build:packages`
-  - `nub --no-color run test:packages`
-  - `nub --no-color run --filter @primate/core build`
-  - `nub --no-color run --filter @primate/core test`
-  - `nub --no-color run build:apps`
-  - `nub --no-color run test:apps`
+  - `flog run build:packages`
+  - `flog run test:packages`
+  - `flog run --workspace @primate/core build`
+  - `flog run --workspace @primate/core test`
+  - `flog run build:apps`
+  - `flog run test:apps`
 - Prefer focused package tests/builds for the files you changed, then mention exact verification commands in the task submission.
-- Use `nub --no-color install --lockfile-only` when a package manifest change may require lockfile updates.
+- Use `flog lock` when a package manifest change requires lockfile reconciliation.
 
 ## Code conventions
 
@@ -96,7 +97,7 @@
   not implicit approval for a new dependency.
 - When adding an allowed Core dependency or a new import from one, run the
   focused Core build, tests, and lint. Refresh dependency metadata with
-  `nub --no-color install --lockfile-only` for manifest changes. Also exercise affected
+  `flog lock` for manifest changes. Also exercise affected
   server paths on Node, Bun, and Deno, and verify a browser/client build when
   the import can reach browser code. For build-system changes, verify a
   production application build and inspect it for unintended external runtime

@@ -1,10 +1,10 @@
 {
   "name": "@app/tailwind",
+  "private": true,
   "description": "Primate Tailwind template",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/tailwind^... build",
     "build": "primate build",
     "serve": "primate serve",
     "test:deno": "deno run -A npm:primate test",
@@ -18,5 +18,9 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "tailwindcss": "^4.3.3"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0"
   }
 }

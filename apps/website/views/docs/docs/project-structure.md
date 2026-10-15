@@ -31,7 +31,7 @@ and files used in a Primate app.
 | `tsconfig.json`     | extend `primate/tsconfig`                            |
 | `package-lock.json` | lock file if using npm                               |
 | `pnpm-lock.yaml`    | lock file if using pnpm                              |
-| `nub.lock`          | lock file if using Nub                               |
+| `flog.lock`         | lock file if using Flog                              |
 | `bun.lockb`         | lock file if using Bun                               |
 | `yarn.lock`         | lock file if using Yarn                              |
 

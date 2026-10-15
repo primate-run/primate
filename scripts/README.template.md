@@ -6,14 +6,11 @@
 # npm
 npm install
 
-# pnpm
-pnpm install
-
 # yarn
 yarn install
 
-# nub
-nub install
+# Flog
+flog install
 
 # Deno
 deno install

@@ -1,14 +1,14 @@
 {
   "name": "@app/js",
+  "private": true,
   "description": "Primate JavaScript template",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/js^... build",
     "build": "primate build",
     "serve": "primate serve",
     "test": "proby",
-    "test:backend": "npm run test",
+    "test:backend": "flog run test",
     "test:deno": "deno run -A npm:proby",
     "test:bun": "bunx --bun proby"
   },

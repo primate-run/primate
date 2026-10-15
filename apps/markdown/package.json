@@ -1,10 +1,10 @@
 {
   "name": "@app/markdown",
+  "private": true,
   "description": "Primate Markdown template",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/markdown^... build",
     "build": "primate build",
     "serve": "primate serve",
     "test": "proby",

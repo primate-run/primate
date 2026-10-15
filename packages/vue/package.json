@@ -18,10 +18,10 @@
   ],
   "types": "lib/index.d.ts",
   "scripts": {
-    "build": "nub run clean && tsc && cp src/types/{app,index}.d.ts lib",
+    "build": "flog run clean && tsc && cp src/types/app.d.ts src/types/index.d.ts lib",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "nub run build"
+    "prepublishOnly": "flog run build"
   },
   "dependencies": {
     "@primate/core": "workspace:^",
@@ -29,7 +29,8 @@
     "@rcompat/is": "^0.12.2"
   },
   "devDependencies": {
-    "@rcompat/type": "^0.18.0"
+    "@rcompat/type": "^0.18.0",
+    "vue": "^3.5.43"
   },
   "peerDependencies": {
     "primate": "workspace:^",

@@ -1,0 +1,6 @@
+.git
+.rp
+node_modules
+**/node_modules
+apps/*/build
+packages/*/lib

@@ -1,10 +1,10 @@
 {
   "name": "@app/voby",
+  "private": true,
   "description": "Primate Voby template",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/voby^... build",
     "build": "primate build",
     "serve": "primate serve",
     "test": "proby",

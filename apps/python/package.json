@@ -1,17 +1,16 @@
 {
   "name": "@app/python",
+  "private": true,
   "description": "Primate Python template",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/python^... build",
-    "prebuild:native": "nub run --cwd ../.. -r --filter @app/python^... build",
     "build": "primate build",
     "build:native": "bunx --bun primate build --target=desktop",
     "serve": "primate serve",
     "pretest": "uv venv --clear && uv pip install --refresh -r requirements.txt",
     "test": "proby",
-    "test:backend": "npm run test",
+    "test:backend": "flog run test",
     "test:deno": "deno run -A npm:proby",
     "test:bun": "bunx --bun proby"
   },

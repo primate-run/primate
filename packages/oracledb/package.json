@@ -17,11 +17,11 @@
     "!/**/*.spec.*"
   ],
   "scripts": {
-    "build": "nub run clean && tsc",
+    "build": "flog run clean && tsc",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "nub run build",
-    "test": "nub run db && npx proby",
+    "prepublishOnly": "flog run build",
+    "test": "flog run db && proby",
     "db": "scripts/db.sh"
   },
   "devDependencies": {

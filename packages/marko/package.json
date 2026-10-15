@@ -18,11 +18,11 @@
     "!/**/*.spec.*"
   ],
   "scripts": {
-    "build": "nub run clean && tsc && node scripts/compile-tags.js",
+    "build": "flog run clean && tsc && node scripts/compile-tags.js",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "nub run build",
-    "test": "nub run build && node scripts/test-tags.js && npx proby"
+    "prepublishOnly": "flog run build",
+    "test": "flog run build && node scripts/test-tags.js && proby"
   },
   "dependencies": {
     "@marko/compiler": "^5.42.10",
@@ -48,8 +48,12 @@
   },
   "exports": {
     ".": {
+      "browser": {
+        "@primate/source": "./src/public/browser.ts",
+        "default": "./lib/public/browser.js"
+      },
+      "@primate/runtime": "./src/public/runtime.ts",
       "@primate/source": "./src/public/default.ts",
-      "browser": "./lib/public/browser.js",
       "runtime": "./lib/public/runtime.js",
       "default": "./lib/public/default.js"
     },

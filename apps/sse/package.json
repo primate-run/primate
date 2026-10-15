@@ -1,10 +1,10 @@
 {
   "name": "@app/sse",
+  "private": true,
   "description": "Primate SSE template",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/sse^... build",
     "build": "primate build",
     "serve": "primate serve"
   },

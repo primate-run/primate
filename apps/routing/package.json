@@ -1,10 +1,10 @@
 {
   "name": "@app/routing",
+  "private": true,
   "description": "Primate routing template",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/routing^... build",
     "build": "primate build",
     "serve": "primate serve",
     "test": "proby",

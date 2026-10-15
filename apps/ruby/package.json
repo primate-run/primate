@@ -1,15 +1,15 @@
 {
   "name": "@app/ruby",
+  "private": true,
   "description": "Primate Ruby template",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/ruby^... build",
     "build": "primate build",
     "serve": "primate serve",
     "pretest": "bundle install",
     "test": "proby",
-    "test:backend": "npm run test",
+    "test:backend": "flog run test",
     "test:deno": "deno run -A npm:proby",
     "test:bun": "bunx --bun proby"
   },

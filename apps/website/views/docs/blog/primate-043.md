@@ -361,12 +361,12 @@ Linux development machines, CI images and runtime containers must provide GTK
 substitutes. Windows continues to use WebView2 and macOS uses the system WebKit
 framework. See [Native prerequisites][native-prerequisites].
 
-## A Nub-native workspace
+## A Flog-native workspace
 
-Primate's own workspace has completed its move from pnpm to [Nub]. The
+Primate's own workspace now uses [Flog] as its sole JavaScript package manager. The
 repository now uses the standard `package.json#workspaces` field, declares its
-Nub version through `packageManager`, records allowed install scripts in
-`allowScripts`, and commits a native `nub.lock`.
+reviewed Flog build through `packageManager`, records allowed install scripts in
+`allowScripts`, and commits a deterministic `flog.lock`.
 
 This primarily affects contributors and source-workspace consumers; published
 applications install as before. When configured, client and server builds also
@@ -454,11 +454,11 @@ Update Linux development and deployment images from GTK 3/WebKitGTK 4.0 to GTK
 4/WebKitGTK 6.0 before rebuilding native applications. Do not use compatibility
 symlinks between the library generations.
 
-### Repository contributors use Nub
+### Repository contributors use Flog
 
-Run workspace installs and scripts with the Nub version declared by the root
-package. The pnpm workspace file and lockfile are no longer part of the
-repository.
+Run workspace installs, scripts, packing and release preparation with the Flog
+version declared by the root package. Nub and pnpm configuration and lockfiles
+are no longer part of the repository.
 
 ### Convert 0.42 migration histories
 
@@ -565,6 +565,6 @@ us on [GitHub].
 [pema-values]: /docs/pema/values#dates
 [native-prerequisites]: /docs/target/native#platform-prerequisites
 [source-workspaces]: /docs/modules#source-workspace-packages
-[Nub]: https://codeberg.org/nubjs/nub
+[Flog]: https://flog.run
 [discord]: https://discord.gg/RSg4NNwM4f
 [GitHub]: https://github.com/primate-run/primate

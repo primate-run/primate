@@ -1,12 +1,12 @@
 {
   "name": "@app/website",
+  "private": true,
   "type": "module",
   "scripts": {
     "start": "primate",
     "build": "primate build",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/website^... build",
     "serve": "primate serve",
-    "test": "npm run test:ssr && npm run test:csr && npm run test:hydrate && npm run test:responsive",
+    "test": "flog run test:ssr && flog run test:csr && flog run test:hydrate && flog run test:responsive",
     "test:csr": "SSR=0 CSR=1 proby test/test.spec.ts",
     "test:hydrate": "SSR=1 CSR=1 proby test/test.spec.ts",
     "test:responsive": "SSR=1 CSR=1 node test/responsive-browser.js",

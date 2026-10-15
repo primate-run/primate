@@ -1,24 +1,23 @@
 {
   "name": "@app/frontend",
+  "private": true,
   "description": "Primate mixed frontend test app",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/frontend^... build",
     "build": "primate build",
     "serve": "primate serve",
     "test:csr": "SSR=0 CSR=1 proby test/test.spec.ts",
     "test:ssr": "SSR=1 CSR=0 proby test/test.spec.ts",
     "test:hydrate": "SSR=1 CSR=1 proby test/test.spec.ts",
-    "test": "npm run test:ssr && npm run test:csr && npm run test:hydrate",
-    "test:frontend": "npm run test"
+    "test": "flog run test:ssr && flog run test:csr && flog run test:hydrate",
+    "test:frontend": "flog run test"
   },
   "dependencies": {
     "@angular/common": "^22.2.1",
     "@angular/compiler": "^22.2.1",
     "@angular/core": "^22.2.1",
     "@angular/platform-browser": "^22.2.1",
-    "@babel/core": "^7.29.0",
     "@primate/angular": "workspace:^",
     "@primate/marko": "workspace:^",
     "@primate/react": "workspace:^",
@@ -27,7 +26,6 @@
     "@primate/vue": "workspace:^",
     "@rcompat/assert": "^0.14.0",
     "@rcompat/env": "^0.23.0",
-    "babel-preset-solid": "^1.9.15",
     "marko": "^6.4.0",
     "pema": "workspace:^",
     "primate": "workspace:^",
@@ -40,6 +38,8 @@
   },
   "devDependencies": {
     "@primate/test": "workspace:^",
-    "@types/react": "^19.3.0"
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "rxjs": "^7.8.2"
   }
 }

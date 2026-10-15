@@ -17,12 +17,12 @@
     "!/**/*.spec.*"
   ],
   "scripts": {
-    "build": "nub run clean && tsc",
+    "build": "flog run clean && tsc",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "prepublishOnly": "nub run build",
-    "test": "npx proby"
+    "prepublishOnly": "flog run build",
+    "test": "proby"
   },
   "dependencies": {
     "@rcompat/assert": "^0.14.0",

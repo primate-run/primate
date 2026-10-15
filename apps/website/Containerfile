@@ -1,10 +1,14 @@
 FROM docker.io/library/node:26-alpine AS builder
 
-RUN apk add --update \
-    ca-certificates curl jq
+ARG FLOG_URL="https://repopack.com/api/v0/projects/flog/jobs/1/runs/46/artifacts/flog-0.0.0-dev.a79308c15720-linux-amd64.tar.gz"
+ARG FLOG_SHA256="e9a8ef2fd3992caff6bd46e30595ef00ff8db0ab0f582280fc8d0c867724511e"
 
-RUN curl -fL -o flog.tar.gz 'https://repopack.com/api/v0/jobs/1/runs/29/artifacts/flog-0.0.0-dev.e1fa9586f7ba-linux-amd64.tar.gz?project=flog' \
-    && tar -xzf flog.tar.gz -C /usr/local/bin/
+RUN apk add --no-cache ca-certificates curl \
+    && curl -fsSL "$FLOG_URL" -o /tmp/flog.tar.gz \
+    && echo "$FLOG_SHA256  /tmp/flog.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/flog.tar.gz -C /usr/local/bin flog \
+    && rm /tmp/flog.tar.gz \
+    && flog --version
 
 USER node
 
@@ -12,16 +16,8 @@ WORKDIR /app/primate
 
 COPY --chown=node:node . .
 
-RUN sed -i -e 's/nub run/flog run/g' \
-    packages/pema/package.json packages/core/package.json packages/html/package.json packages/marko/package.json \
-    packages/markdown/package.json packages/primate/package.json
-
-RUN flog install --workspace @app/website
-RUN flog run --filter=./packages/{pema,core,html,marko,markdown,primate} build
-
-WORKDIR /app/primate/apps/website
-
-RUN flog x primate build --target=node
+RUN flog install --workspace apps/website --prod
+RUN flog build --workspace apps/website --prod
 
 FROM docker.io/library/node:26-alpine
 

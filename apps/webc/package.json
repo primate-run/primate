@@ -1,15 +1,18 @@
 {
   "name": "@app/webc",
+  "private": true,
   "description": "Primate Web Components template",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/webc^... build",
     "build": "primate build",
     "serve": "primate serve"
   },
   "dependencies": {
     "@primate/webc": "workspace:^",
     "primate": "workspace:^"
+  },
+  "imports": {
+    "#component/*": "./components/*.webc"
   }
 }

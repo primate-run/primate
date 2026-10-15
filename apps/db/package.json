@@ -1,10 +1,10 @@
 {
   "name": "@app/db",
+  "private": true,
   "description": "Primate database template",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/db^... build",
     "build": "primate build",
     "serve": "primate serve",
     "test": "proby",

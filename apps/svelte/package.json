@@ -1,17 +1,17 @@
 {
   "name": "@app/svelte",
+  "private": true,
   "description": "Primate Svelte template",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/svelte^... build",
     "build": "primate build",
     "serve": "primate serve",
     "test:csr": "SSR=0 CSR=1 proby test/test.spec.ts",
     "test:ssr": "SSR=1 CSR=0 proby test/test.spec.ts",
     "test:hydrate": "SSR=1 CSR=1 proby test/test.spec.ts",
-    "test": "npm run test:ssr && npm run test:csr && npm run test:hydrate",
-    "test:frontend": "npm run test",
+    "test": "flog run test:ssr && flog run test:csr && flog run test:hydrate",
+    "test:frontend": "flog run test",
     "test:deno": "deno run -A npm:proby",
     "test:bun": "bunx --bun proby"
   },

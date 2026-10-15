@@ -1,10 +1,10 @@
 {
   "name": "@app/chat",
+  "private": true,
   "description": "Primate chat template",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/chat^... build",
     "build": "primate build",
     "serve": "primate serve"
   },

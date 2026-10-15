@@ -1,11 +1,11 @@
 {
   "name": "@app/eta",
+  "private": true,
   "description": "Primate Eta template",
   "type": "module",
   "scripts": {
     "start": "primate",
     "build": "primate build",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/eta^... build",
     "serve": "primate serve",
     "test": "proby",
     "test:deno": "deno run -A npm:proby",

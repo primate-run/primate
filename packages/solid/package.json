@@ -18,16 +18,17 @@
   ],
   "types": "lib/index.d.ts",
   "scripts": {
-    "build": "nub run clean && tsc && cp src/types/{app,index}.d.ts lib",
+    "build": "flog run clean && tsc && cp src/types/app.d.ts src/types/index.d.ts lib",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "nub run build",
-    "test": "npx proby"
+    "prepublishOnly": "flog run build",
+    "test": "proby"
   },
   "devDependencies": {
     "@rcompat/type": "^0.18.0",
     "@types/babel__core": "^7.20.5",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "solid-js": "^1.9.15"
   },
   "dependencies": {
     "@babel/core": "^7.29.7",

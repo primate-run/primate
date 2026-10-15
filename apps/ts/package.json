@@ -1,14 +1,14 @@
 {
   "name": "@primate/app/ts",
+  "private": true,
   "description": "Primate TypeScript template",
   "type": "module",
   "scripts": {
     "start": "primate",
-    "prebuild": "nub run --cwd ../.. -r --filter @app/ts^... build",
     "build": "primate build",
     "serve": "primate serve",
     "test": "proby",
-    "test:backend": "npm run test",
+    "test:backend": "flog run test",
     "test:deno": "deno run -A npm:proby",
     "test:bun": "bunx --bun proby"
   },

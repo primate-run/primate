@@ -18,10 +18,10 @@
   ],
   "types": "lib/index.d.ts",
   "scripts": {
-    "build": "nub run clean && tsc && cp src/types/{app,index}.d.ts lib",
+    "build": "flog run clean && tsc && cp src/types/app.d.ts src/types/index.d.ts lib",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
-    "prepublishOnly": "nub run build"
+    "prepublishOnly": "flog run build"
   },
   "dependencies": {
     "@angular/common": "^22.2.1",
@@ -35,7 +35,8 @@
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "devDependencies": {
-    "@rcompat/type": "^0.18.0"
+    "@rcompat/type": "^0.18.0",
+    "rxjs": "^7.8.2"
   },
   "peerDependencies": {
     "primate": "workspace:^"
