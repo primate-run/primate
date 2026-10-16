@@ -51,7 +51,16 @@ export default class TestDB {
       delete data[name];
       await this.#write(data);
     },
-    introspect: async () => null,
+    introspect: async (name: string) => {
+      const data = await this.#read();
+      if (!Object.hasOwn(data, name)) return null;
+      const first = data[name][0];
+      if (!is.defined(first)) return { id: [], applied: ["datetime"] };
+      return {
+        id: [is.string(first.id) ? "string" : "u16"],
+        applied: ["datetime"],
+      };
+    },
     alter: async () => undefined,
   };
 
@@ -67,6 +76,10 @@ export default class TestDB {
   ) {
     const data = await this.#read();
     data[as.table] ??= [];
+    const failing_id = process.env.PRIMATE_MIGRATION_TEST_INSERT_FAIL_ID;
+    if (String(record.id) === failing_id) {
+      throw new Error("fixture migration insert failed");
+    }
     if (is.string(as.pk) && data[as.table].some(row =>
       row[as.pk!] === record[as.pk!])) {
       throw new Error(`${as.pk} already exists`);

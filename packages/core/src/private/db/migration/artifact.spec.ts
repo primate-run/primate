@@ -94,6 +94,105 @@ function run_development(
   ], env);
 }
 
+function run_development_upgrade(
+  cwd: typeof fixture,
+  args: string[],
+  env: Record<string, string> = {},
+) {
+  const command = fixture.join(
+    "../../../../primate/src/commands/migrate-upgrade.ts",
+  );
+  const source = `import command from ${JSON.stringify(command.path)};
+    await command();`;
+  return run_path("--experimental-strip-types", [
+    "--conditions=@primate/source",
+    "--input-type=module",
+    "--eval",
+    source,
+    "--",
+    "primate",
+    ...args,
+  ], { NO_COLOR: "1", ...env }, 10_000, cwd);
+}
+
+type UpgradeFixture = {
+  app: typeof fixture;
+  database: typeof fixture;
+  migrations: typeof fixture;
+};
+
+async function upgrade_fixture(applied: number): Promise<UpgradeFixture> {
+  const app = fs.ref(
+    `/tmp/opencode/primate-upgrade-${applied}-${crypto.randomUUID()}`,
+  );
+  const config = app.join("config/app.ts");
+  const database = app.join("migration.db");
+  const migrations = app.join("migrations");
+  await app.join("config").create();
+  await migrations.create();
+  await app.join("package.json").writeJSON({ type: "module" });
+  await app.join("tsconfig.json").writeJSON({ compilerOptions: {} });
+  await symlink(
+    fixture.join("../../../node_modules").path,
+    app.join("node_modules").path,
+    "dir",
+  );
+
+  const core_config = fixture.join("../../../src/public/config.ts");
+  const test_db = fixture.join("config/TestDB.ts");
+  await config.write(`
+    import config from ${JSON.stringify(core_config.path)};
+    import TestDB from ${JSON.stringify(test_db.path)};
+    export default config({
+      migrations: { table: "migration", db: new TestDB(${JSON.stringify(
+        database.path,
+      )}) },
+    });
+  `);
+  for (const file of ["1-initialize.ts", "2-finish.js"]) {
+    await migrations.join(file).write("export default {};\n");
+  }
+  const timestamps = [
+    "2020-01-01T12:00:00.000Z",
+    "2020-01-02T12:00:00.000Z",
+  ];
+  await database.writeJSON({
+    migration: timestamps.slice(0, applied).map((timestamp, index) => ({
+      id: index + 1,
+      applied: timestamp,
+    })),
+  });
+  return { app, database, migrations };
+}
+
+type UpgradePlanFixture = {
+  version: 1;
+  entries: Array<{
+    file: string;
+    legacy: number;
+    id: string;
+    parents: string[];
+  }>;
+  ledger?: Array<{ legacy: number; id: string; applied: string }>;
+  completed?: boolean;
+};
+
+async function declare_upgrade(
+  upgrade: UpgradeFixture,
+  plan: UpgradePlanFixture,
+) {
+  const config = upgrade.app.join("config/app.ts");
+  for (const entry of plan.entries) {
+    await upgrade.migrations.join(entry.file).write(`
+      import app from ${JSON.stringify(config.path)};
+      export default app.migrate(${JSON.stringify({
+        id: entry.id,
+        parents: entry.parents,
+      })});
+    `);
+  }
+}
+
 function run_development_create(
   cwd: typeof fixture,
   name: string,
@@ -288,6 +387,125 @@ test.case("development create emits Store-free merge nodes", async assert => {
     await app.remove();
   }
 });
+
+for (const applied of [1, 2]) {
+  const history = applied === 1 ? "partial" : "full";
+  test.case(`CLI upgrades a ${history} numbered migration ledger`,
+    async assert => {
+      const upgrade = await upgrade_fixture(applied);
+      const plan_file = upgrade.migrations.join(".primate-042-upgrade.json");
+      try {
+        const preparation = await run_development_upgrade(upgrade.app, []);
+        if (preparation.code !== 0) {
+          throw new Error(preparation.stderr.length > 0
+            ? preparation.stderr
+            : preparation.stdout);
+        }
+        assert(preparation.code).equals(0);
+        assert(preparation.stdout).includes("Saved .primate-042-upgrade.json");
+
+        const stable = await plan_file.text();
+        const plan = JSON.parse(stable) as UpgradePlanFixture;
+        assert(plan.entries.map(entry => entry.file))
+          .equals(["1-initialize.ts", "2-finish.js"]);
+        await declare_upgrade(upgrade, plan);
+
+        const validated = await run_development_upgrade(upgrade.app, []);
+        assert(validated.code).equals(0);
+        assert(validated.stdout).includes("Migration declarations match");
+        assert(await plan_file.text()).equals(stable);
+
+        const confirmed = await run_development_upgrade(
+          upgrade.app,
+          ["--confirm"],
+        );
+        assert(confirmed.code).equals(0);
+        assert(confirmed.stdout).includes("Converted the migration ledger");
+
+        const completed = JSON.parse(
+          await plan_file.text(),
+        ) as UpgradePlanFixture;
+        assert(completed.completed).true();
+        assert(completed.ledger?.map(row => row.applied)).equals([
+          "2020-01-01T12:00:00.000Z",
+          "2020-01-02T12:00:00.000Z",
+        ].slice(0, applied));
+        const database = JSON.parse(await upgrade.database.text()) as {
+          migration: Array<{ id: string; applied: string }>;
+        };
+        assert(database.migration.map(row => row.id)).equals(
+          plan.entries.slice(0, applied).map(entry => entry.id),
+        );
+        assert(database.migration.map(row => row.applied)).equals(
+          completed.ledger?.map(row => row.applied),
+        );
+
+        const repeated = await run_development_upgrade(
+          upgrade.app,
+          ["--confirm"],
+        );
+        assert(repeated.code).equals(0);
+        assert(repeated.stdout).includes("already completed");
+      } finally {
+        await upgrade.app.remove({ recursive: true });
+      }
+    });
+}
+
+test.case("CLI safely retries an interrupted ledger conversion",
+  async assert => {
+    const upgrade = await upgrade_fixture(2);
+    const plan_file = upgrade.migrations.join(".primate-042-upgrade.json");
+    try {
+      const preparation = await run_development_upgrade(upgrade.app, []);
+      if (preparation.code !== 0) {
+        throw new Error(preparation.stderr.length > 0
+          ? preparation.stderr
+          : preparation.stdout);
+      }
+      assert(preparation.code).equals(0);
+      const plan = JSON.parse(await plan_file.text()) as UpgradePlanFixture;
+      await declare_upgrade(upgrade, plan);
+
+      const failed = await run_development_upgrade(upgrade.app, ["--confirm"], {
+        PRIMATE_MIGRATION_TEST_INSERT_FAIL_ID: plan.entries[1].id,
+      });
+      assert(failed.code).equals(1);
+      assert(failed.stderr).includes("fixture migration insert failed");
+
+      const snapshot = JSON.parse(await plan_file.text()) as UpgradePlanFixture;
+      assert(snapshot.completed).undefined();
+      assert(snapshot.ledger?.map(row => row.applied)).equals([
+        "2020-01-01T12:00:00.000Z",
+        "2020-01-02T12:00:00.000Z",
+      ]);
+      const interrupted = JSON.parse(await upgrade.database.text()) as {
+        migration: Array<{ id: string; applied: string }>;
+      };
+      assert(interrupted.migration.map(row => row.id))
+        .equals([plan.entries[0].id]);
+
+      const retried = await run_development_upgrade(
+        upgrade.app,
+        ["--confirm"],
+      );
+      assert(retried.code).equals(0);
+      assert(retried.stdout).includes("Converted the migration ledger");
+      const database = JSON.parse(await upgrade.database.text()) as {
+        migration: Array<{ id: string; applied: string }>;
+      };
+      assert(database.migration.map(row => row.id))
+        .equals(plan.entries.map(entry => entry.id));
+      assert(database.migration.map(row => row.applied))
+        .equals(snapshot.ledger?.map(row => row.applied));
+      const completed = JSON.parse(
+        await plan_file.text(),
+      ) as UpgradePlanFixture;
+      assert(completed.completed).true();
+    } finally {
+      await upgrade.app.remove({ recursive: true });
+    }
+  });
 
 async function link_packages() {
   const modules = fixture.join("node_modules");

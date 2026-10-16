@@ -322,7 +322,9 @@ export default async function upgrade_migrations(confirm = false) {
   const plan_file = dir.join(PLAN);
 
   if (!await plan_file.exists()) {
-    const files = await dir.files({ filter: /^\d+-.*\.[jt]s$/ });
+    const files = await dir.files({
+      filter: file => /^\d+-.*\.[jt]s$/.test(file.name),
+    });
     const plan = prepare_upgrade(files.map(file => file.name));
     await plan_file.writeJSON(plan);
     print_plan(plan);
