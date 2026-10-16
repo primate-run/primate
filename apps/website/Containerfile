@@ -1,7 +1,7 @@
 FROM docker.io/library/node:26-alpine AS builder
 
-ARG FLOG_URL="https://repopack.com/api/v0/projects/flog/jobs/1/runs/46/artifacts/flog-0.0.0-dev.a79308c15720-linux-amd64.tar.gz"
-ARG FLOG_SHA256="e9a8ef2fd3992caff6bd46e30595ef00ff8db0ab0f582280fc8d0c867724511e"
+ARG FLOG_URL="https://repopack.com/api/v0/projects/flog/jobs/1/runs/64/artifacts/flog-0.0.0-dev.4e16efa63177-linux-amd64.tar.gz"
+ARG FLOG_SHA256="2712a842f085cda28b0ba24ea7da447bd42dce1e16de7135957b3f84377ae4df"
 
 RUN apk add --no-cache ca-certificates curl \
     && curl -fsSL "$FLOG_URL" -o /tmp/flog.tar.gz \
@@ -16,8 +16,8 @@ WORKDIR /app/primate
 
 COPY --chown=node:node . .
 
-RUN flog install --workspace apps/website --prod
-RUN flog build --workspace apps/website --prod
+RUN flog install --workspace apps/website
+RUN flog build --workspace apps/website
 
 FROM docker.io/library/node:26-alpine
 
