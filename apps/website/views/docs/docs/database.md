@@ -55,7 +55,7 @@ export default postgresql({
 {
   "compilerOptions": {
     "paths": {
-      "@/config/db": ["config/db"]
+      "@/config/db": ["./config/db"]
     }
   }
 }

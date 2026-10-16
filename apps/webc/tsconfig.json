@@ -1,10 +1,9 @@
 {
   "extends": "primate/tsconfig",
   "compilerOptions": {
-    "baseUrl": "${configDir}",
     "paths": {
       "@/*": [
-        "*"
+        "./*"
       ]
     }
   },

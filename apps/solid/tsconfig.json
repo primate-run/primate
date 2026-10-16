@@ -3,6 +3,7 @@
   "compilerOptions": {
     "jsx": "preserve",
     "jsxImportSource": "solid-js",
+    "paths": { "@/*": ["./*"] },
     "types": [
       "solid-js"
     ]

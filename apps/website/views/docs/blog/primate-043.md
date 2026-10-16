@@ -378,6 +378,24 @@ without requiring a separate package build first.
 
 ## Upgrade notes
 
+### Update TypeScript path aliases
+
+`primate/tsconfig` now uses `module: "preserve"` with
+`moduleResolution: "bundler"` and works with TypeScript 7, which removed
+`baseUrl`. Remove `baseUrl` from application configs and make path targets
+explicitly relative:
+
+```json
+{
+  "extends": "primate/tsconfig",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./*"]
+    }
+  }
+}
+```
+
 ### Import browser navigation from `primate/navigate`
 
 The `primate/client` application entrypoint has been removed. Replace its

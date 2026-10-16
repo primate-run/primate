@@ -35,6 +35,26 @@ and files used in a Primate app.
 | `bun.lockb`         | lock file if using Bun                               |
 | `yarn.lock`         | lock file if using Yarn                              |
 
+### `tsconfig.json`
+
+Extend Primate's TypeScript 7-compatible defaults and use relative path targets
+for application aliases:
+
+```json
+{
+  "extends": "primate/tsconfig",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./*"]
+    }
+  }
+}
+```
+
+Primate uses `module: "preserve"` with `moduleResolution: "bundler"`. TypeScript
+7 removed `baseUrl`; existing applications should remove it and make each
+`paths` target explicitly relative to the configuration file.
+
 ## Config files
 
 Reside inside `config`. May be authored in Javascript or TypeScript.

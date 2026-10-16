@@ -422,9 +422,8 @@ async function tsconfig_json(root: FileRef, opts: { frontends: Frontend[] }) {
   const ts_config: any = {
     extends: "primate/tsconfig",
     compilerOptions: {
-      baseUrl: "${configDir}",
       paths: {
-        "@/*": ["*"],
+        "@/*": ["./*"],
       },
     },
     include: [
