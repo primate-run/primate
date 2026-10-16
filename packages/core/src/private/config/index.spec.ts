@@ -19,7 +19,16 @@ typecheck(() => {
 });
 
 typecheck(() => {
+  // @ts-expect-error numeric HTTP timeouts were removed in 0.43
   config({ http: { timeout: 30_000 } });
+});
+
+typecheck(() => {
+  config({
+    http: {
+      timeout: { headers: 60_000, inactivity: 30_000, request: 300_000 },
+    },
+  });
 });
 
 typecheck(() => {
@@ -39,17 +48,46 @@ typecheck(() => {
   });
 });
 
-test.case("HTTP timeout accepts portable millisecond values", assert => {
+test.case("HTTP timeout accepts strict millisecond policies", assert => {
   assert(config()[s_config].http.timeout).equals(undefined);
-  assert(config({ http: { timeout: 0 } })[s_config].http.timeout).equals(0);
-  assert(config({ http: { timeout: 255_000 } })[s_config].http.timeout)
-    .equals(255_000);
+  assert(config({ http: { timeout: {} } })[s_config].http.timeout).equals({});
+  const timeout = {
+    headers: 2_147_483_647,
+    inactivity: 255_000,
+    request: 2_147_483_647,
+  };
+  assert(config({ http: { timeout } })[s_config].http.timeout).equals(timeout);
 });
 
-test.case("HTTP timeout rejects values outside the portable range", assert => {
-  for (const timeout of [-1, 1.5, 255_001, Infinity, NaN]) {
-    assert(() => config({ http: { timeout } })).throws(ParseError);
+test.case("HTTP timeout rejects invalid values and members", assert => {
+  for (const timeout of [null, [], "30000"]) {
+    assert(() => config({ http: { timeout } } as never)).throws(ParseError);
   }
+  for (const inactivity of [-1, 1.5, 255_001, Infinity, NaN]) {
+    assert(() => config({ http: { timeout: { inactivity } } }))
+      .throws(ParseError);
+  }
+  assert(() => config({
+    http: { timeout: { request: 2_147_483_648 } },
+  })).throws(ParseError);
+  assert(() => config({
+    http: { timeout: { headers: 2_147_483_648 } },
+  })).throws(ParseError);
+  assert(() => config({
+    http: { timeout: { idle: 1_000 } },
+  } as never)).throws(ParseError);
+});
+
+test.case("numeric HTTP timeout reports its 0.43 replacement", assert => {
+  let error: unknown;
+  try {
+    config({ http: { timeout: 30_000 } } as never);
+  } catch (caught) {
+    error = caught;
+  }
+  assert(ParseError.is(error)).true();
+  if (!ParseError.is(error)) return;
+  assert(error.message).includes("{ inactivity: 30000 }");
 });
 
 test.case("server build externals accept packages", assert => {

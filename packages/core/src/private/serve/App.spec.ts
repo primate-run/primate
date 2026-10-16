@@ -86,10 +86,18 @@ test.case("hydration excludes unrelated chunks without a group", assert => {
 });
 
 test.case("server timeout respects mode and configuration", assert => {
-  assert(server_timeout("production", 30_000)).equals(30_000);
+  const timeout = { inactivity: 30_000, request: 300_000 };
+  assert(server_timeout("production", timeout)).equals(timeout);
   assert(server_timeout("production", undefined)).equals(undefined);
-  assert(server_timeout("development", 30_000)).equals(0);
-  assert(server_timeout("development", undefined)).equals(0);
+  assert(server_timeout("development", timeout, "node")).equals({
+    inactivity: 0,
+    request: 300_000,
+  });
+  assert(server_timeout("development", undefined, "bun")).equals({
+    inactivity: 0,
+  });
+  assert(server_timeout("development", timeout, "deno")).equals(timeout);
+  assert(server_timeout("development", undefined, "deno")).equals(undefined);
 });
 
 test.case("placeholder values preserve percent text", assert => {

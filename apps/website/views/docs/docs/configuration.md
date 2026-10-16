@@ -32,7 +32,7 @@ value at runtime — including `app.config()`, `app.env()`, `app.view()`, and
 |[http.headers](#http-headers)|`{}`|default HTTP response headers|
 |[http.host](#http-host)|`"localhost"`|server host|
 |[http.port](#http-port)|`6161`|server port|
-|[http.timeout](#http-timeout)|`undefined`|in-flight HTTP idle timeout|
+|[http.timeout](#http-timeout)|`undefined`|HTTP request and inactivity deadlines|
 |[http.ssl.cert](#http-ssl-cert)|`undefined`|path to SSL certificate|
 |[http.ssl.key](#http-ssl-key)|`undefined`|path to SSL private key|
 |[http.static.root](#http-static-root)|`"/"`|web path of static assets|
@@ -246,21 +246,78 @@ The HTTP port to use. This value is directly passed to the runtime.
 
 ### `http.timeout`
 
-The maximum time, in whole milliseconds, that an in-flight request or response
-may remain inactive in production. Accepted values range from `0` through
-`255000`; `0` disables the timeout. If omitted, the HTTP runtime's default is
-preserved. This is an inactivity timeout, not an overall request deadline or a
-completed connection's keep-alive timeout.
+An optional strict object containing separate network clocks, all expressed in
+whole milliseconds:
 
-Development always disables this timeout so debugging and live reload are not
-interrupted, regardless of the configured value. Bun rounds positive values up
-to whole seconds. Deno does not expose an HTTP idle-timeout setting, so the
-option is validated but Deno's native default is preserved.
+```ts
+import config from "primate/config";
 
-For server-sent events and other long-lived responses, either disable the
-timeout or send heartbeats more frequently than it. Reverse proxies and load
-balancers have independent idle timeouts; configure heartbeat cadence below
-the shortest timeout in the complete request path.
+export default config({
+  http: {
+    timeout: {
+      inactivity: 30_000,
+      request: 30 * 60_000,
+      headers: 60_000,
+    },
+  },
+});
+```
+
+- `inactivity` is the maximum consecutive time without network activity while a
+  request or response is in flight. Incoming or outgoing traffic resets this
+  clock. It can terminate a stalled upload, a handler that produces no network
+  activity, or a quiet streaming response. It is not the keep-alive timeout for
+  an idle connection after an exchange completes.
+- `request` is the maximum total elapsed time to receive the complete incoming
+  request, including headers and body. Traffic does not reset it. The clock ends
+  when request receipt completes, so route execution, database work, response
+  generation, and response streaming do not consume it. This is the relevant
+  setting for a continuously active slow upload.
+- `headers` is the maximum total elapsed time to receive complete request
+  headers. It does not govern body transfer, route execution, or responses.
+
+Each member is optional. Omitting a member preserves the runtime default. `0`
+disables a supported clock. `inactivity` accepts `0` through `255000`; `request`
+and `headers` accept `0` through `2147483647`. If nonzero `headers` and
+`request` values are both configured on Node, `headers` cannot exceed `request`.
+An explicit Node header timeout is also bounded by Node's effective request
+timeout when `request` is omitted. Header receipt is subject to both `headers`
+and `request`, and the first expiration wins. Setting Node's `request` to `0`
+also makes an omitted `headers` clock default to `0`.
+
+|Runtime|`inactivity`|`request`|`headers`|Defaults when omitted|
+|-|-|-|-|-|
+|Node|supported|supported|supported|disabled; 300 s; lesser of 60 s or `request`|
+|Bun|supported, rounded up to seconds|unsupported|unsupported|10 s inactivity|
+|Deno|unsupported|unsupported|unsupported|native `Deno.serve` behavior|
+
+Configuring an unsupported member, including `0`, fails during server startup;
+Primate never silently substitutes a handler deadline. During development,
+Primate disables `inactivity` on Node and Bun so debugging and live reload are
+not interrupted. Configured request/header receipt clocks remain active. Deno
+receives no synthetic development timeout.
+
+Node checks incomplete requests on its native cadence, currently 30 seconds, so
+an expired `request` or `headers` clock may be observed after its configured
+threshold. Reverse proxies and load balancers impose independent deadlines;
+the shortest applicable timeout in the complete request path wins. Increasing
+or disabling receive deadlines weakens protection against slow-client attacks.
+
+For server-sent events and other long-lived responses, either disable
+`inactivity` or send heartbeats more frequently than the shortest inactivity
+timeout in the path. For large uploads over slow connections, raise `request`
+without confusing it with a route-handler execution deadline.
+
+The numeric 0.42 form is rejected with a migration diagnostic. Wrap the old
+value as `inactivity`:
+
+```ts
+// 0.42
+http: { timeout: 30_000 }
+
+// 0.43
+http: { timeout: { inactivity: 30_000 } }
+```
 
 ### `http.ssl.cert`
 Path to SSL certificate. If this property and `http.ssl.key` are set and

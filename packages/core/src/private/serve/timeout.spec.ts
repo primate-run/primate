@@ -21,7 +21,7 @@ test.case("configured timeout governs a quiet SSE response", async assert => {
   const bun = "Bun" in globalThis;
   const port = 20_000 + Math.floor(Math.random() * 20_000);
   const timeout = bun ? 1_000 : 100;
-  const server = await serve(() => new Response(new ReadableStream({
+  const start = () => serve(() => new Response(new ReadableStream({
     start(controller) {
       controller.enqueue(encode(": open\n\n"));
     },
@@ -30,8 +30,15 @@ test.case("configured timeout governs a quiet SSE response", async assert => {
   }), {
     host: "127.0.0.1",
     port,
-    timeout: server_timeout("production", timeout),
+    timeout: server_timeout("production", { inactivity: timeout }),
   });
+
+  if (deno) {
+    await assert(start).throws(TypeError);
+    return;
+  }
+
+  const server = await start();
 
   try {
     const response = await fetch_when_ready(port);
@@ -39,22 +46,13 @@ test.case("configured timeout governs a quiet SSE response", async assert => {
     await reader.read();
     const closed = reader.read().then(() => true, () => true);
 
-    if (deno) {
-      const state = await Promise.race([
-        closed,
-        new Promise<false>(resolve => setTimeout(() => resolve(false), 500)),
-      ]);
-      assert(state).false();
-      await reader.cancel();
-    } else {
-      const deadline = bun ? 6_000 : 2_000;
-      const state = await Promise.race([
-        closed,
-        new Promise<false>(resolve =>
-          setTimeout(() => resolve(false), deadline)),
-      ]);
-      assert(state).true();
-    }
+    const deadline = bun ? 6_000 : 2_000;
+    const state = await Promise.race([
+      closed,
+      new Promise<false>(resolve =>
+        setTimeout(() => resolve(false), deadline)),
+    ]);
+    assert(state).true();
   } finally {
     server.stop();
   }

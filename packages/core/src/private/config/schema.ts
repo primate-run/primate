@@ -20,8 +20,14 @@ export default p({
     headers: p.dict().optional(),
     host: p.string.default(() => env.try("HOST") ?? "localhost"),
     port: p.uint.port().default(() => +(env.try("PORT") ?? 6161)),
-    /** In-flight idle timeout in whole milliseconds; 0 disables it. */
-    timeout: p.uint.max(255_000).optional(),
+    timeout: p.object({
+      /** Consecutive in-flight network inactivity in milliseconds. */
+      inactivity: p.uint.max(255_000).optional(),
+      /** Total request receipt time in milliseconds. */
+      request: p.uint.max(2_147_483_647).optional(),
+      /** Total request-header receipt time in milliseconds. */
+      headers: p.uint.max(2_147_483_647).optional(),
+    }).closed().optional(),
     ssl: {
       cert: p.string.optional(),
       key: p.string.optional(),

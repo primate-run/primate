@@ -42,10 +42,11 @@ import assert from "@rcompat/assert";
 import dict from "@rcompat/dict";
 import type { FileRef } from "@rcompat/fs";
 import fs from "@rcompat/fs";
-import type { Actions, Conf, Method, Server } from "@rcompat/http";
+import type { Actions, Conf, Method, Server, Timeout } from "@rcompat/http";
 import http from "@rcompat/http";
 import serve from "@rcompat/http/serve";
 import is from "@rcompat/is";
+import runtime from "@rcompat/runtime";
 import utf8 from "@rcompat/string/utf8";
 import type { Dict, PartialDict } from "@rcompat/type";
 import p from "pema";
@@ -226,8 +227,13 @@ const content_type_method = {
 
 const asset_extensions = [".js", ".css", ".woff2"];
 
-export function server_timeout(mode: Mode, timeout: number | undefined) {
-  return mode === "development" ? 0 : timeout;
+export function server_timeout(
+  mode: Mode,
+  timeout: Timeout | undefined,
+  runtime_name = runtime.name,
+) {
+  if (mode === "production" || runtime_name === "deno") return timeout;
+  return { ...timeout, inactivity: 0 };
 }
 
 export default class ServeApp extends App {

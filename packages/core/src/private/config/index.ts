@@ -6,6 +6,7 @@ import E from "#errors";
 import type I18NConfig from "#i18n/Config";
 import is from "@rcompat/is";
 import type { ObjectType } from "pema";
+import ParseError from "pema/ParseError";
 
 type ConfigInput<
   P extends EnvSchema,
@@ -42,6 +43,16 @@ export default function config<
   const client = (input as { client?: unknown }).client;
   if (is.dict(client) && "groups" in client) {
     throw E.config_client_groups_removed();
+  }
+  const timeout = (input as { http?: { timeout?: unknown } }).http?.timeout;
+  if (is.number(timeout)) {
+    throw new ParseError([{
+      input: timeout,
+      message: "expected an object in 0.43; replace the number with "
+        + `{ inactivity: ${timeout} }`,
+      path: "/http/timeout",
+      type: "invalid_type",
+    }]);
   }
   return new AppFacade<P, I, D>(schema.parse(input as typeof schema.input));
 }

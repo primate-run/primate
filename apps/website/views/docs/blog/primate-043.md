@@ -451,6 +451,38 @@ ordinary function in application code. String calls such as
 Input schemas no longer validate parameter values. Parameters are driver-level
 values, while `output` remains the opt-in validation boundary for results.
 
+### Split HTTP timeout policy by network clock
+
+The numeric `http.timeout` setting now uses a strict object that distinguishes
+consecutive inactivity from total request and header receipt time:
+
+```ts
+// 0.42
+http: { timeout: 30_000 }
+
+// 0.43
+http: {
+  timeout: {
+    inactivity: 30_000,
+    request: 30 * 60_000,
+    headers: 60_000,
+  },
+}
+```
+
+`request` allows a slow upload to run longer than Node's five-minute default
+without becoming a route-handler deadline. `headers` limits slow header receipt,
+while `inactivity` retains the old setting's stalled-upload and quiet-response
+behavior. Each value is in whole milliseconds, and `0` disables a supported
+clock.
+
+Node supports all three clocks. Bun supports `inactivity`; Deno exposes none of
+them. Configuring an unsupported clock now fails at startup instead of silently
+doing nothing. Reverse proxies retain their own independent deadlines, and
+increasing or disabling receive limits reduces slow-client protection. See
+[application configuration][http-timeout] for exact defaults, ranges, runtime
+support, SSE guidance, and Node's timeout-checking cadence.
+
 ### Linux native prerequisites
 
 Update Linux development and deployment images from GTK 3/WebKitGTK 4.0 to GTK
@@ -566,6 +598,7 @@ us on [GitHub].
 [quickstart]: /docs/quickstart
 [migrations]: /docs/stores#migrations
 [migration-upgrade]: /docs/stores#upgrading-from-042
+[http-timeout]: /docs/configuration#http-timeout
 [deferred-props]: /docs/responses#deferred-props
 [store-insertion]: /docs/stores#insertion-type
 [raw-sql]: /docs/database#raw-sql
