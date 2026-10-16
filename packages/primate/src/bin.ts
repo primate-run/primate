@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import core from "@primate/core";
 import runtime from "@rcompat/runtime";
-import find from "./commands/index.js";
+import find from "#commands/index";
 
 try {
   await find(runtime.args)();

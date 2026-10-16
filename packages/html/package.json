@@ -34,7 +34,7 @@
   },
   "imports": {
     "#*": {
-      "source": "./src/private/*.ts",
+      "@primate/source": "./src/private/*.ts",
       "default": "./lib/private/*.js"
     }
   },
@@ -50,7 +50,7 @@
       "default": "./lib/public/default.js"
     },
     "./*": {
-      "source": "./src/public/*.ts",
+      "@primate/source": "./src/public/*.ts",
       "default": "./lib/public/*.js"
     }
   }

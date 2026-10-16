@@ -1,6 +1,6 @@
 import fs from "@rcompat/fs";
 import runtime from "@rcompat/runtime";
-import type Command from "./Command.js";
+import type Command from "#commands/Command";
 
 const load = async () => {
   try {

@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "primate",
-    "build": "primate build",
-    "serve": "primate serve",
+    "start": "node --conditions=@primate/source ../../packages/primate/src/bin.ts",
+    "build": "node --conditions=@primate/source ../../packages/primate/src/bin.ts build",
+    "serve": "node --conditions=@primate/source ../../packages/primate/src/bin.ts serve",
     "test": "flog run test:ssr && flog run test:csr && flog run test:hydrate && flog run test:responsive",
     "test:csr": "SSR=0 CSR=1 proby test/test.spec.ts",
     "test:hydrate": "SSR=1 CSR=1 proby test/test.spec.ts",

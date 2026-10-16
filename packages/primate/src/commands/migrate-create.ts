@@ -1,7 +1,7 @@
 import migrate from "@primate/core/db/migrate";
 import error from "@rcompat/error";
 import runtime from "@rcompat/runtime";
-import type Command from "./Command.js";
+import type Command from "#commands/Command";
 import is from "@rcompat/is";
 
 const name_flag = "--name";

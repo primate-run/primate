@@ -2,7 +2,7 @@ import build from "@primate/core/build";
 import Flags from "@primate/core/Flags";
 import cli from "@rcompat/cli";
 import runtime from "@rcompat/runtime";
-import type Command from "./Command.js";
+import type Command from "#commands/Command";
 
 function orange(x: unknown) {
   return `\x1b[38;2;255;165;0m${x}\x1b[0m`;

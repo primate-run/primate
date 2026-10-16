@@ -5,7 +5,7 @@ import fs from "@rcompat/fs";
 import is from "@rcompat/is";
 import runtime_mod from "@rcompat/runtime";
 import type { Dict } from "@rcompat/type";
-import type Command from "./Command.js";
+import type Command from "#commands/Command";
 
 type Runtime = "node" | "deno" | "bun";
 

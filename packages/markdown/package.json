@@ -46,8 +46,15 @@
   },
   "exports": {
     ".": {
-      "browser": "./lib/public/browser.js",
-      "runtime": "./lib/public/runtime.js",
+      "browser": {
+        "@primate/source": "./src/public/browser.ts",
+        "default": "./lib/public/browser.js"
+      },
+      "runtime": {
+        "@primate/source": "./src/public/runtime.ts",
+        "default": "./lib/public/runtime.js"
+      },
+      "@primate/source": "./src/public/default.ts",
       "default": "./lib/public/default.js"
     },
     "./*": {

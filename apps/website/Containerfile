@@ -16,8 +16,8 @@ WORKDIR /app/primate
 
 COPY --chown=node:node . .
 
-RUN flog install --workspace apps/website
-RUN flog build --workspace apps/website
+RUN flog install --workspace apps/website --prod
+RUN flog run --workspace apps/website build
 
 FROM docker.io/library/node:26-alpine
 

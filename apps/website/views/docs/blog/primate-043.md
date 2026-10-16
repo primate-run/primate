@@ -567,6 +567,9 @@ snapshot and the database backup provide the recovery path. Read the complete
 - Client builds and generated server templates honor the `@primate/source`
   export condition, including source-only files that are absent from compiled
   package output.
+- The Primate website now exercises that path in production: its container
+  builds directly from workspace TypeScript sources without first compiling
+  Core, Pema, Primate, or its frontend modules into package `lib` directories.
 - Generated React, Solid and Svelte roots and server route-client shims no
   longer leak internal `@rcompat/is` imports into applications that did not
   declare that package.

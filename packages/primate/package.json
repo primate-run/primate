@@ -43,13 +43,16 @@
     "node": ">=24"
   },
   "imports": {
-    "#*": {
-      "@primate/source": "./src/private/*.ts",
-      "default": "./lib/private/*.js"
+    "#commands/*": {
+      "@primate/source": "./src/commands/*.ts",
+      "default": "./lib/commands/*.js"
     }
   },
   "exports": {
-    "./tsconfig": "./lib/app.tsconfig.json",
+    "./tsconfig": {
+      "@primate/source": "./src/app.tsconfig.json",
+      "default": "./lib/app.tsconfig.json"
+    },
     "./http/*": {
       "@primate/source": "./src/public/http/*.ts",
       "default": "./lib/public/http/*.js"
@@ -59,7 +62,10 @@
       "default": "./lib/public/*.js"
     },
     ".": {
-      "types": "./lib/index.d.ts",
+      "types": {
+        "@primate/source": "./src/types/source.d.ts",
+        "default": "./lib/index.d.ts"
+      },
       "@primate/source": "./src/public/index.ts",
       "default": "./lib/public/index.js"
     }
