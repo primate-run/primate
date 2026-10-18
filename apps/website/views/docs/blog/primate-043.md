@@ -253,6 +253,21 @@ requires a replica-set member or `mongos`. Existing single-record
 `Store.insert(record)` calls keep their previous behavior and do not gain that
 deployment requirement. See [Stores][store-insertion].
 
+## PostgreSQL stores native JSONB values
+
+PostgreSQL Store fields declared with `p.json()` now preserve their native
+`JSONB` shape. Primate delegates serialization to the PostgreSQL driver instead
+of serializing a value before the driver sees it. Objects, arrays and string,
+number and boolean scalars are consequently encoded exactly once, so JSONB
+constraints, operators and indexes observe the intended structure.
+
+```sql
+SELECT detail, jsonb_typeof(detail) FROM record;
+-- {"enabled": true} | object
+```
+
+This correction begins in 0.43 and is not backported to 0.42.
+
 ## Direct, immediate raw SQL
 
 Raw SQL now follows the same direct execution model as other database calls.
@@ -377,6 +392,37 @@ resolve packages that expose [`@primate/source`][source-workspaces] directly,
 without requiring a separate package build first.
 
 ## Upgrade notes
+
+### Inspect PostgreSQL JSONB strings
+
+Primate 0.42 double-serialized `p.json()` Store values in PostgreSQL. Reads
+parsed the extra layer and could hide that objects and arrays were physically
+stored as JSONB strings. In 0.43, new writes use native JSONB shapes and reads
+preserve genuine JSON strings.
+
+Existing rows are not rewritten automatically because a legacy encoded value
+cannot always be distinguished from an intentional JSON string. Before
+upgrading, inspect `p.json()` columns where the application expects an object or
+array:
+
+```sql
+SELECT id, detail, jsonb_typeof(detail)
+FROM record
+WHERE jsonb_typeof(detail) = 'string';
+```
+
+Back up affected tables and migrate only rows known to contain the old extra
+encoding. If a column's application contract excludes genuine JSON strings,
+the extra layer can be removed explicitly:
+
+```sql
+UPDATE record
+SET detail = (detail #>> '{}')::jsonb
+WHERE jsonb_typeof(detail) = 'string';
+```
+
+Do not apply this update indiscriminately to columns that intentionally contain
+JSON string values.
 
 ### Update TypeScript path aliases
 

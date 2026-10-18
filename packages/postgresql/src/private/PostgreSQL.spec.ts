@@ -200,12 +200,18 @@ test.case("independent pools contend on advisory locks", async assert => {
   }
 });
 
-test.case("JSONB unbinds serialized and parsed values", assert => {
-  const value = { jobs: [{ id: 14, status: "running" }] };
+test.case("JSONB unbind preserves driver-parsed values", assert => {
+  const values: JSONValue[] = [
+    { jobs: [{ id: 14, status: "running" }] },
+    [1, "two", false],
+    "string",
+    '{"json":"looking string"}',
+    42,
+    true,
+  ];
   const json = typemap.json as { unbind(value: JSONValue): JSONValue };
 
-  assert(json.unbind(JSON.stringify(value))).equals(value);
-  assert(json.unbind(value)).equals(value);
+  for (const value of values) assert(json.unbind(value)).equals(value);
 });
 
 const base_db = new PostgreSQL(config);
@@ -230,6 +236,57 @@ testSQL(db, setup => {
 
       const [row] = await db.read(json, { where: { id: "jsonb" } });
       assert(row.data).equals(value);
+    });
+  });
+
+  dbTest.case("stores native JSONB objects", async assert => {
+    await $(async () => {
+      await db.client.unsafe(`ALTER TABLE "json" ADD CONSTRAINT
+        "json_data_object" CHECK (jsonb_typeof("data") = 'object')`);
+      const value = { enabled: true };
+
+      await db.create(json, { id: "object", data: value });
+
+      const [stored] = await db.client.unsafe<{
+        data: JSONValue;
+        type: string;
+      }[]>(`SELECT "data", jsonb_typeof("data") AS "type"
+        FROM "json" WHERE "id" = 'object'`);
+      assert(stored).equals({ data: value, type: "object" });
+    });
+  });
+
+  dbTest.case("preserves every non-null JSONB shape", async assert => {
+    await $(async () => {
+      const values: { id: string; data: JSONValue; type: string }[] = [
+        { id: "array", data: [1, "two", false], type: "array" },
+        { id: "boolean", data: true, type: "boolean" },
+        { id: "number", data: 42, type: "number" },
+        { id: "object", data: { enabled: true }, type: "object" },
+        { id: "string", data: "hello", type: "string" },
+        {
+          id: "structured-string",
+          data: '{"enabled":true}',
+          type: "string",
+        },
+      ];
+      for (const { id, data } of values) {
+        await db.create(json, { id, data });
+      }
+
+      const stored = await db.client.unsafe<{
+        id: string;
+        data: JSONValue;
+        type: string;
+      }[]>(`SELECT "id", "data", jsonb_typeof("data") AS "type"
+        FROM "json" ORDER BY "id"`);
+      const expected = values.toSorted((a, b) => a.id.localeCompare(b.id));
+      assert(stored).equals(expected);
+
+      for (const { id, data } of values) {
+        const [record] = await db.read(json, { where: { id } });
+        assert(record.data).equals(data);
+      }
     });
   });
 

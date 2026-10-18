@@ -15,7 +15,7 @@ import E from "@primate/core/db/errors";
 import sql from "@primate/core/db/sql";
 import assert from "@rcompat/assert";
 import is from "@rcompat/is";
-import type { Dict } from "@rcompat/type";
+import type { Dict, JSONValue } from "@rcompat/type";
 import type { DataKey, Parsed } from "pema";
 import p from "pema";
 import type { Sql, TransactionSql } from "postgres";
@@ -95,12 +95,6 @@ function order_by(types: Types, sort?: Sort, alias?: string) {
 
 function get_column(key: DataKey) {
   return typemap[key].column;
-}
-
-function bind_value(key: DataKey, value: unknown) {
-  if (is.null(value)) return null;
-  // typemap.bind may be sync or async; allow both
-  return typemap[key].bind(value as never);
 }
 
 function unbind_value(key: DataKey, value: unknown) {
@@ -231,6 +225,19 @@ export default class PostgreSQL
     return this.#db;
   }
 
+  async #push_value(params: unknown[], key: DataKey, value: unknown) {
+    if (is.null(value)) {
+      params.push(null);
+      return;
+    }
+    if (key === "json") {
+      params.push(this.#db.json(value as JSONValue));
+      return;
+    }
+    // typemap.bind may be sync or async; allow both
+    params.push(await typemap[key].bind(value as never));
+  }
+
   /**
    * Creates a separately owned pool with the same endpoint and credentials.
    *
@@ -316,15 +323,15 @@ export default class PostgreSQL
           switch (op) {
             case "$like":
               parts.push(`${base} LIKE ${placeholder}`);
-              params.push(await bind_value(datatype, op_value));
+              await this.#push_value(params, datatype, op_value);
               break;
             case "$ilike":
               parts.push(`${base} ILIKE ${placeholder}`);
-              params.push(await bind_value(datatype, op_value));
+              await this.#push_value(params, datatype, op_value);
               break;
             case "$ne":
               parts.push(`${lhs} != ${rhs}`);
-              params.push(await bind_value(datatype, op_value));
+              await this.#push_value(params, datatype, op_value);
               break;
             case "$gt":
             case "$gte":
@@ -334,7 +341,7 @@ export default class PostgreSQL
             case "$before": {
               const sql_op = sql.OPS[op];
               parts.push(`${lhs} ${sql_op} ${rhs}`);
-              params.push(await bind_value(datatype, op_value));
+              await this.#push_value(params, datatype, op_value);
               break;
             }
             case "$in": {
@@ -343,7 +350,7 @@ export default class PostgreSQL
               for (const v of arr) {
                 const p = `$${i++}`;
                 placeholders.push(numeric ? `${p}::numeric` : p);
-                params.push(await bind_value(datatype, v));
+                await this.#push_value(params, datatype, v);
               }
               const in_lhs = numeric ? `(${base})::numeric` : base;
               parts.push(`${in_lhs} IN (${placeholders.join(", ")})`);
@@ -360,7 +367,7 @@ export default class PostgreSQL
       // scalar equality
       const placeholder = ph(i++, datatype);
       parts.push(`${base} = ${placeholder}`);
-      params.push(await bind_value(datatype, raw));
+      await this.#push_value(params, datatype, raw);
     }
 
     return {
@@ -478,7 +485,7 @@ export default class PostgreSQL
     const fields = Object.keys(record);
     const params: unknown[] = [];
     for (const field of fields) {
-      params.push(await bind_value(as.types[field], record[field]));
+      await this.#push_value(params, as.types[field], record[field]);
     }
     return params;
   }
@@ -611,7 +618,7 @@ export default class PostgreSQL
           row.push("DEFAULT");
           continue;
         }
-        params.push(await bind_value(as.types[field], record[field]));
+        await this.#push_value(params, as.types[field], record[field]);
         row.push(ph(params.length, as.types[field]));
       }
       values.push(`(${row.join(", ")})`);
@@ -832,7 +839,7 @@ export default class PostgreSQL
     for (const v of args.join_values) {
       const ph = `$${next_i++}`;
       in_placeholders.push(numeric ? `${ph}::numeric` : ph);
-      in_params.push(await bind_value(datatype, v));
+      await this.#push_value(in_params, datatype, v);
     }
 
     const lhs = numeric ? `(${quote(args.by)})::numeric` : quote(args.by);
@@ -905,7 +912,7 @@ export default class PostgreSQL
     for (const k of set_keys) {
       const placeholder = ph(i++, as.types[k]);
       set_parts.push(`${quote(k)} = ${placeholder}`);
-      set_params.push(await bind_value(as.types[k], args.set[k]));
+      await this.#push_value(set_params, as.types[k], args.set[k]);
     }
 
     const SET = `SET ${set_parts.join(", ")}`;
