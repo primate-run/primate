@@ -3,12 +3,10 @@ FROM docker.io/library/node:26-alpine AS builder
 ARG FLOG_URL="https://repopack.com/api/v0/projects/flog/jobs/1/runs/64/artifacts/flog-0.0.0-dev.4e16efa63177-linux-amd64.tar.gz"
 ARG FLOG_SHA256="2712a842f085cda28b0ba24ea7da447bd42dce1e16de7135957b3f84377ae4df"
 
-RUN apk add --no-cache ca-certificates curl \
+RUN apk add curl \
     && curl -fsSL "$FLOG_URL" -o /tmp/flog.tar.gz \
     && echo "$FLOG_SHA256  /tmp/flog.tar.gz" | sha256sum -c - \
-    && tar -xzf /tmp/flog.tar.gz -C /usr/local/bin flog \
-    && rm /tmp/flog.tar.gz \
-    && flog --version
+    && tar -xzf /tmp/flog.tar.gz -C /usr/local/bin flog
 
 USER node
 
@@ -16,17 +14,15 @@ WORKDIR /app/primate
 
 COPY --chown=node:node . .
 
-RUN flog install --workspace apps/website --prod
-RUN flog run --workspace apps/website build
+RUN flog install --workspace apps/website --prod \
+    && flog run --workspace apps/website build
 
 FROM docker.io/library/node:26-alpine
 
+USER nobody
+
 WORKDIR /app
 
-COPY --from=builder /app/primate/apps/website/build ./build
-
-RUN chown -R nobody:nobody /app
-
-USER nobody
+COPY --from=builder --chown=nobody:nobody /app/primate/apps/website/build ./build
 
 CMD node --permission --allow-fs-read=build --allow-fs-read=.env.local --allow-fs-read=.env --allow-net build/server.js
