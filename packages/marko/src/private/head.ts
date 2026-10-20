@@ -1,6 +1,7 @@
 import is from "@rcompat/is";
 const attribute = "data-primate-marko-head";
 const server_id = "ssr";
+const server_attribute = `${attribute}-ssr`;
 const allowed = new Set([
   "BASE",
   "LINK",
@@ -20,6 +21,14 @@ let base_title: string | undefined;
 
 const selector = (id: string) => `[${attribute}="${id}"]`;
 
+function signature(elements: Element[]) {
+  return elements.map(source => {
+    const element = source.cloneNode(true) as Element;
+    element.removeAttribute(attribute);
+    return element.outerHTML;
+  }).join("");
+}
+
 function apply_title() {
   const active = [...entries.values()].findLast(entry =>
     is.defined(entry.title));
@@ -37,13 +46,36 @@ function clear(id: string) {
   apply_title();
 }
 
+function adopt(container: HTMLTemplateElement, id: string, server: string) {
+  clear(id);
+  const elements = [
+    ...document.head.querySelectorAll(selector(server)),
+  ];
+  const titles = elements.filter(element => element.tagName === "TITLE");
+  const title = titles.at(0);
+  const entry: Entry = {
+    signature: signature(elements),
+    ...is.undefined(title) ? {} : { title: title.textContent },
+  };
+  const duplicate = [...entries].find(([, other]) =>
+    other.signature === entry.signature)?.[0];
+  if (is.defined(duplicate)) clear(duplicate);
+  elements.forEach(element => element.setAttribute(attribute, id));
+  container.removeAttribute(server_attribute);
+  entries.set(id, entry);
+  apply_title();
+}
+
 function render(container: HTMLTemplateElement | HTMLElement, id: string) {
+  if (container instanceof HTMLTemplateElement) {
+    const server = container.getAttribute(server_attribute);
+    if (is.text(server)) {
+      adopt(container, id, server);
+      return;
+    }
+  }
   remove(server_id);
   clear(id);
-  const signature = container.innerHTML;
-  const duplicate = [...entries].find(([, entry]) =>
-    entry.signature === signature)?.[0];
-  if (is.defined(duplicate)) clear(duplicate);
   const content = container instanceof HTMLTemplateElement
     ? container.content
     : container;
@@ -69,9 +101,12 @@ function render(container: HTMLTemplateElement | HTMLElement, id: string) {
   }
 
   const entry: Entry = {
-    signature,
+    signature: signature(elements),
     ...is.undefined(title) ? {} : { title: title.textContent },
   };
+  const duplicate = [...entries].find(([, other]) =>
+    other.signature === entry.signature)?.[0];
+  if (is.defined(duplicate)) clear(duplicate);
 
   for (const source of elements) {
     if (source.tagName === "TITLE") continue;
@@ -89,6 +124,9 @@ function render(container: HTMLTemplateElement | HTMLElement, id: string) {
 
 function reset() {
   remove(server_id);
+  document.head.querySelectorAll(
+    `[${attribute}^="${server_id}-"]`,
+  ).forEach(element => element.remove());
   for (const id of [...entries.keys()]) remove(id);
   entries.clear();
   apply_title();
@@ -101,4 +139,11 @@ function initialize() {
   base_title ??= fallback?.content.textContent ?? document.title;
 }
 
-export { attribute, clear, initialize, render, reset, server_id };
+export {
+  attribute,
+  clear,
+  initialize,
+  render,
+  reset,
+  server_id,
+};

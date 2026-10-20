@@ -614,6 +614,10 @@ snapshot and the database backup provide the recovery path. Read the complete
   values from markup, so metadata containing angle brackets, such as
   `List<String>`, no longer causes a 500 response. This correction begins with
   0.43 and is not backported to the 0.42 maintenance line.
+- Marko SSR now removes `<Head>` content from its body-side hydration templates
+  after copying it into the document head. Empty grouped anchors let the client
+  adopt the server-rendered elements, so titles, metadata and links occur only
+  once in the raw HTML while navigation updates retain correct ownership.
 - The website's Marko pages once again mount correctly when moving between lazy
   route groups; the corresponding website fix was applied to both development
   lines.

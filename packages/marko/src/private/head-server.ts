@@ -1,6 +1,7 @@
 import { attribute, server_id } from "#head";
 import is from "@rcompat/is";
 
+const server_attribute = `${attribute}-ssr`;
 const names = "title|meta|link|style|script|base";
 const template = new RegExp(
   `(<template(?=[^>]*\\b${attribute}(?:=|[\\s>]))[^>]*>)`
@@ -83,7 +84,7 @@ const validate = (html: string) => {
   if (text !== "") throw new Error("Head may only contain head elements");
 };
 
-const mark = (html: string) => {
+const mark = (html: string, id: string) => {
   const protecteds: string[] = [];
   const masked = html.replace(protected_content, value => {
     protecteds.push(value);
@@ -95,7 +96,7 @@ const mark = (html: string) => {
   for (const match of structure.matchAll(opening)) {
     const end = match.index + match[0].length;
     marked += masked.slice(offset, end)
-      + ` ${attribute}="${server_id}"`;
+      + ` ${attribute}="${id}"`;
     offset = end;
   }
   marked += masked.slice(offset);
@@ -103,13 +104,14 @@ const mark = (html: string) => {
   return marked
     .replaceAll(/\0(?<index>\d+)\0/gu, (_match, index: string) =>
       protecteds[Number(index)].replace(first_opening, match =>
-        `${match} ${attribute}="${server_id}"`));
+        `${match} ${attribute}="${id}"`));
 };
 
 export default function extract_head(body: string) {
   const masked = body.replace(protected_content, value =>
     " ".repeat(value.length));
-  const heads = [...masked.matchAll(template)].map(match => {
+  const matches = [...masked.matchAll(template)];
+  const heads = matches.map(match => {
     const start = match.index + match[1].length;
     return body.slice(start, start + match[2].length);
   });
@@ -123,6 +125,19 @@ export default function extract_head(body: string) {
   if (titles.length > 1) {
     throw new Error("May only contain one <title> across component hierarchy");
   }
-  const head = mark(heads.join("\n"));
-  return { body, head };
+  const ids = heads.map((_, index) => `${server_id}-${index}`);
+  const head = heads.map((html, index) => mark(html, ids[index])).join("\n");
+  let stripped = body;
+  for (let index = matches.length - 1; index >= 0; index--) {
+    const match = matches[index];
+    const start = match.index;
+    const end = start + match[0].length;
+    const anchor = body.slice(start, start + match[1].length);
+    const empty = anchor.replace(
+      />$/u,
+      ` ${server_attribute}="${ids[index]}">`,
+    ) + "</template>";
+    stripped = stripped.slice(0, start) + empty + stripped.slice(end);
+  }
+  return { body: stripped, head };
 }

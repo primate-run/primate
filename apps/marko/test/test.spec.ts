@@ -3,6 +3,7 @@ import env from "@rcompat/env";
 
 const browser = test.frontend(import.meta.dirname);
 const csr = env.try("CSR") !== "0";
+const ssr = env.try("SSR") !== "0";
 
 test.frontend.style(browser);
 
@@ -57,6 +58,21 @@ test.case("Head renders metadata outside the body", async assert => {
   assert(document.head.querySelector("#head-template-text")?.textContent)
     .equals('const end = "</template>";');
   assert(document.body.querySelector("#head-template-text")).equals(null);
+
+  if (ssr) {
+    const html = await (await fetch(tab.window.location.href)).text();
+    assert([...html.matchAll(/<title(?=[\s>])/gu)].length).equals(1);
+    assert([
+      ...html.matchAll(
+        /<meta(?=[^>]*\bname=(?:"description"|description)(?=[\s>]))/gu,
+      ),
+    ].length).equals(1);
+    const templates = [...html.matchAll(
+      /<template(?=[^>]*data-primate-marko-head)[^>]*>([\s\S]*?)<\/template>/gu,
+    )];
+    assert(templates.length).equals(2);
+    assert(templates.every(match => match[1] === "")).true();
+  }
 });
 
 test.case("Head updates and removes stale metadata", async assert => {

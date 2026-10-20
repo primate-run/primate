@@ -10,15 +10,22 @@ test.case("extracts and marks declarative head elements", assert => {
     </template>`;
   const extracted = extract_head(body);
 
-  assert(extracted.body).equals(body);
+  assert(extracted.body).equals(
+    `<main>page</main>
+    <template data-primate-marko-head `
+      + `data-primate-marko-head-ssr="ssr-0"></template>`,
+  );
+  assert(extracted.body.includes("<title>Page</title>")).false();
+  assert(extracted.body.includes('name="description"')).false();
   assert(extracted.head.includes(
-    '<title data-primate-marko-head="ssr">Page</title>',
+    '<title data-primate-marko-head="ssr-0">Page</title>',
   )).true();
   assert(extracted.head.includes(
-    '<meta data-primate-marko-head="ssr" name="description"',
+    '<meta data-primate-marko-head="ssr-0" name="description"',
   )).true();
   assert(extracted.head.includes(
-    '<script data-primate-marko-head="ssr">const example = "<meta>";</script>',
+    '<script data-primate-marko-head="ssr-0">'
+      + 'const example = "<meta>";</script>',
   )).true();
 });
 
@@ -30,11 +37,35 @@ test.case("script text cannot terminate the head template", assert => {
   const extracted = extract_head(body);
 
   assert(extracted.head.includes(
-    '<script data-primate-marko-head="ssr">'
+    '<script data-primate-marko-head="ssr-0">'
       + 'const end = "</template>";</script>',
   )).true();
   assert(extracted.head.includes(
-    '<meta data-primate-marko-head="ssr" name="description" content="ok">',
+    '<meta data-primate-marko-head="ssr-0" name="description" content="ok">',
+  )).true();
+  assert(extracted.body.includes("const end")).false();
+});
+
+test.case("keeps empty hydration anchors for separate head blocks", assert => {
+  const body = `<template class="layout" data-primate-marko-head>
+    <meta name="layout" content="yes">
+  </template><main>page</main>
+  <template data-primate-marko-head>
+    <title>Page</title>
+  </template>`;
+  const extracted = extract_head(body);
+
+  assert(extracted.body).equals(
+    `<template class="layout" data-primate-marko-head `
+      + `data-primate-marko-head-ssr="ssr-0"></template><main>page</main>
+  <template data-primate-marko-head `
+      + `data-primate-marko-head-ssr="ssr-1"></template>`,
+  );
+  assert(extracted.head.includes(
+    '<meta data-primate-marko-head="ssr-0" name="layout" content="yes">',
+  )).true();
+  assert(extracted.head.includes(
+    '<title data-primate-marko-head="ssr-1">Page</title>',
   )).true();
 });
 
@@ -47,11 +78,11 @@ test.case("allows angle brackets in quoted head attributes", assert => {
   const extracted = extract_head(body);
 
   assert(extracted.head.includes(
-    '<meta data-primate-marko-head="ssr" property="og:title" '
+    '<meta data-primate-marko-head="ssr-0" property="og:title" '
       + 'content="List<String> & Map<K, V>">',
   )).true();
   assert(extracted.head.includes(
-    `<meta data-primate-marko-head="ssr" name="description" content='a > b'>`,
+    `<meta data-primate-marko-head="ssr-0" name="description" content='a > b'>`,
   )).true();
 });
 
@@ -88,7 +119,7 @@ test.case("ignores quote-like content in comments", assert => {
   const extracted = extract_head(body);
 
   assert(extracted.head.includes(
-    '<title data-primate-marko-head="ssr">Real</title>',
+    '<title data-primate-marko-head="ssr-0">Real</title>',
   )).true();
 });
 
@@ -101,13 +132,13 @@ test.case("ignores tag-like quoted script and style text", assert => {
   const extracted = extract_head(body);
 
   assert(extracted.head.includes(
-    '<script data-primate-marko-head="ssr">',
+    '<script data-primate-marko-head="ssr-0">',
   )).true();
   assert(extracted.head.includes(
-    '<style data-primate-marko-head="ssr">',
+    '<style data-primate-marko-head="ssr-0">',
   )).true();
   assert(extracted.head.includes(
-    '<title data-primate-marko-head="ssr">Real</title>',
+    '<title data-primate-marko-head="ssr-0">Real</title>',
   )).true();
 });
 

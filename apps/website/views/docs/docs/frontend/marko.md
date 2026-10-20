@@ -240,7 +240,10 @@ import { Head } from "@primate/marko/tags";
 `Head` accepts `title`, `meta`, `link`, `style`, `script`, and `base` elements.
 It removes metadata owned by a page when that page is replaced, without
 disturbing elements supplied by the application template. Only one `title` may
-be declared across the active page and its layouts.
+be declared across the active page and its layouts. During SSR, each element is
+emitted only in the document head. Empty, grouped template anchors in the body
+allow hydration to adopt those elements without serializing the metadata a
+second time.
 
 ## Forms
 
