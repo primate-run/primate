@@ -241,9 +241,12 @@ import { Head } from "@primate/marko/tags";
 It removes metadata owned by a page when that page is replaced, without
 disturbing elements supplied by the application template. Only one `title` may
 be declared across the active page and its layouts. During SSR, each element is
-emitted only in the document head. Empty, grouped template anchors in the body
-allow hydration to adopt those elements without serializing the metadata a
-second time.
+emitted only in the document head. When client rendering is enabled, empty,
+grouped template anchors in the body allow hydration to adopt those elements
+without serializing the metadata a second time. With `marko({ csr: false })`,
+Primate omits the Head-specific anchors, and `<Head>` alone no longer causes
+Marko's client walker to be emitted. Other interactive Marko features on the
+page can still require the walker.
 
 ## Forms
 

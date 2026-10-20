@@ -107,7 +107,7 @@ const mark = (html: string, id: string) => {
         `${match} ${attribute}="${id}"`));
 };
 
-export default function extract_head(body: string) {
+export default function extract_head(body: string, csr = true) {
   const masked = body.replace(protected_content, value =>
     " ".repeat(value.length));
   const matches = [...masked.matchAll(template)];
@@ -126,17 +126,21 @@ export default function extract_head(body: string) {
     throw new Error("May only contain one <title> across component hierarchy");
   }
   const ids = heads.map((_, index) => `${server_id}-${index}`);
-  const head = heads.map((html, index) => mark(html, ids[index])).join("\n");
+  const head = csr
+    ? heads.map((html, index) => mark(html, ids[index])).join("\n")
+    : heads.join("\n");
   let stripped = body;
   for (let index = matches.length - 1; index >= 0; index--) {
     const match = matches[index];
     const start = match.index;
     const end = start + match[0].length;
     const anchor = body.slice(start, start + match[1].length);
-    const empty = anchor.replace(
-      />$/u,
-      ` ${server_attribute}="${ids[index]}">`,
-    ) + "</template>";
+    const empty = csr
+      ? anchor.replace(
+        />$/u,
+        ` ${server_attribute}="${ids[index]}">`,
+      ) + "</template>"
+      : "";
     stripped = stripped.slice(0, start) + empty + stripped.slice(end);
   }
   return { body: stripped, head };

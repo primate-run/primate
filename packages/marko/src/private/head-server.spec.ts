@@ -69,6 +69,21 @@ test.case("keeps empty hydration anchors for separate head blocks", assert => {
   )).true();
 });
 
+test.case("omits hydration markup when CSR is disabled", assert => {
+  const body = `<template data-primate-marko-head>
+    <title>Static</title>
+    <meta name="description" content="Static page">
+  </template><main>Static page</main>`;
+  const extracted = extract_head(body, false);
+
+  assert(extracted.body).equals("<main>Static page</main>");
+  assert(extracted.head).equals(`
+    <title>Static</title>
+    <meta name="description" content="Static page">
+  `);
+  assert(extracted.head.includes("data-primate-marko-head")).false();
+});
+
 test.case("allows angle brackets in quoted head attributes", assert => {
   const body = `<template data-primate-marko-head>
     <title>Generics</title>

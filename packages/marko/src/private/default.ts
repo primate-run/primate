@@ -100,6 +100,22 @@ const plugin: Plugin = {
   },
 };
 
+const server_head_plugin: Plugin = {
+  name: "marko-primate-server-head",
+  setup(build) {
+    build.onResolve({ filter: /^#tags\/Head$/ }, async args => {
+      if (args.pluginData?.primateMarkoServerHead === true) return null;
+      return await build.resolve("#tags/HeadServer", {
+        importer: args.importer,
+        kind: args.kind,
+        namespace: args.namespace,
+        pluginData: { primateMarkoServerHead: true },
+        resolveDir: args.resolveDir,
+      });
+    });
+  },
+};
+
 export default frontend({
   ...init,
   root: {
@@ -134,6 +150,9 @@ export default frontend({
     root_dir = app.root.path;
     root_file = app.root.join("root.marko").path;
 
+    if (!(options as { csr: boolean }).csr) {
+      app.plugin("server", server_head_plugin);
+    }
     app.plugin("server", plugin);
     app.plugin("client", plugin);
 

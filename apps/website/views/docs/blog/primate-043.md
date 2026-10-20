@@ -618,6 +618,10 @@ snapshot and the database backup provide the recovery path. Read the complete
   after copying it into the document head. Empty grouped anchors let the client
   adopt the server-rendered elements, so titles, metadata and links occur only
   once in the raw HTML while navigation updates retain correct ownership.
+- Marko applications configured with `csr: false` render `<Head>` through a
+  lifecycle-free server tag. Head-only static HTML therefore omits both its
+  hydration anchors and the inline Marko walker. Other interactive Marko
+  features can still cause the walker to be emitted independently.
 - The website's Marko pages once again mount correctly when moving between lazy
   route groups; the corresponding website fix was applied to both development
   lines.

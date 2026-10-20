@@ -9,10 +9,10 @@ const module: Init<Template> = {
   conditions: ["marko"],
   layouts: true,
   client: true,
-  async render(component, props, { partition }) {
+  async render(component, props, { csr, partition }) {
     const $global = { runtimeId: runtime_id(partition) };
     const body = (await component.render({ ...props, $global })).toString();
-    return extract_head(body);
+    return extract_head(body, csr);
   },
 };
 

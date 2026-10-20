@@ -7,6 +7,20 @@ const ssr = env.try("SSR") !== "0";
 
 test.frontend.style(browser);
 
+test.case("CSR-disabled Head emits no client runtime", async assert => {
+  if (!(ssr && !csr)) return;
+  await using tab = await browser.open();
+  const static_html = await tab.text("/");
+
+  assert(static_html.includes("<script")).false();
+  assert(static_html.includes("data-primate-marko-head")).false();
+  assert(static_html.includes('name=layout content="global layout"')).true();
+
+  const interactive_html = await tab.text("/pathname");
+  assert(interactive_html.includes("<script")).true();
+  assert(interactive_html.includes("data-primate-marko-head")).false();
+});
+
 test.case("preserves await across sibling mount state", async assert => {
   if (!csr) return;
   await using tab = await browser.open();
@@ -70,7 +84,7 @@ test.case("Head renders metadata outside the body", async assert => {
     const templates = [...html.matchAll(
       /<template(?=[^>]*data-primate-marko-head)[^>]*>([\s\S]*?)<\/template>/gu,
     )];
-    assert(templates.length).equals(2);
+    assert(templates.length).equals(csr ? 2 : 0);
     assert(templates.every(match => match[1] === "")).true();
   }
 });

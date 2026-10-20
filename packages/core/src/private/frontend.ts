@@ -154,7 +154,7 @@ export default function frontend_module<
       partition: string,
     ) {
       const { body, head = "", headers = {} } = ssr()
-        ? await _render(server.view, server.props, { partition })
+        ? await _render(server.view, server.props, { csr, partition })
         : { body: "", head: "" };
 
       if (!init.client) {
