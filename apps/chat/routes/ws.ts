@@ -2,24 +2,23 @@ import p from "pema";
 import response from "primate/response";
 import route from "primate/route";
 
-const sockets = new Set<WebSocket>();
+type Socket = { send(data: string | Uint8Array): void };
+
+const sockets = new Set<Socket>();
 
 export default route({
   get(request) {
-    const limit = p.loose.uint.default(20).parse(request.query.get("limit"));
+    const limit = p.loose.uint.default(20).parse(request.query.try("limit"));
 
-    let n = 1;
+    let messages = 0;
     return response.ws({
       close(socket) {
         sockets.delete(socket);
       },
       message(_, message) {
-        [...sockets.values()].forEach(s => {
-          if (n > 0 && n < limit) {
-            n++;
-            s.send(message);
-          }
-        });
+        if (messages >= limit) return;
+        messages++;
+        for (const socket of sockets) socket.send(message);
       },
       open(socket) {
         sockets.add(socket);

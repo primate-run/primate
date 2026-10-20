@@ -27,6 +27,8 @@ Serve the client from the index route (`/`).
 
 At the `/ws` route, upgrade with the `ws` handler, maintaining a list of active
 web socket connections and distributing messages to all active chat
-participants.
+participants. The message counter belongs to the sending connection and is
+incremented once before broadcasting; messages beyond its limit are ignored.
+The optional `limit` query parameter defaults to 20.
 
 [s=guides/responses/websocket-chat/ws]

@@ -249,7 +249,12 @@
           "resolution": "workspace:packages/primate"
         }
       },
-      "devDependencies": {},
+      "devDependencies": {
+        "@primate/test": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/test"
+        }
+      },
       "optionalDependencies": {},
       "peerDependencies": {},
       "peerDependenciesMeta": {}

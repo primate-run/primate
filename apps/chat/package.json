@@ -6,11 +6,15 @@
   "scripts": {
     "start": "primate",
     "build": "primate build",
-    "serve": "primate serve"
+    "serve": "primate serve",
+    "test": "proby"
   },
   "dependencies": {
     "@primate/html": "workspace:^",
     "pema": "workspace:^",
     "primate": "workspace:^"
+  },
+  "devDependencies": {
+    "@primate/test": "workspace:^"
   }
 }
