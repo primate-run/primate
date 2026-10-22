@@ -147,7 +147,8 @@ export default <T extends Dict>(
       return;
     }
 
-    const state = storage.peek() ?? { scrollTop: 0 };
+    const state = storage.peek();
+    if (is.undefined(state)) return;
     const { pathname } = location;
     let { scrollTop } = state;
 

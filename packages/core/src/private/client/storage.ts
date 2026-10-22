@@ -165,7 +165,7 @@ export default {
     return next.at(last);
   },
   get() {
-    return JSON.parse(this.storage.getItem(this.name) as any) ?? [];
+    return JSON.parse(this.storage.getItem(this.name) as any) ?? {};
   },
   name: "$$primate$$",
   // placing a new item into the history
@@ -179,7 +179,7 @@ export default {
     });
   },
   peek() {
-    return this.get().stack.at(last);
+    return this.get().stack?.at(last);
   },
   set(item: any) {
     this.storage.setItem(this.name, JSON.stringify(item));

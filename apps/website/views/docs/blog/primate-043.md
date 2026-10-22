@@ -607,6 +607,8 @@ snapshot and the database backup provide the recovery path. Read the complete
 - Eventless `client.form().submit()` calls now emit a clear, nonfatal diagnostic
   when their matching form is missing or is not a form, instead of silently
   skipping the submission with no explanation.
+- Native fragment navigation on a freshly loaded page no longer throws from
+  Primate's `popstate` handler when client-navigation history is still empty.
 - Marko flushes mount-time reactive updates before a deferred value queues its
   render, so a native `<await>` boundary cannot remain on its placeholder after
   client navigation.

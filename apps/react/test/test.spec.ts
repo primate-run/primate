@@ -170,6 +170,27 @@ for (const [name, hash, expected] of [
   });
 }
 
+test.case("native hash change is safe without client history", async assert => {
+  if (!csr) return;
+
+  await using tab = await browser.open();
+  await tab.goto("/");
+  const window = tab.window;
+  window.sessionStorage.removeItem("$$primate$$");
+  let error: unknown;
+  window.addEventListener("error", event => {
+    error = event.error;
+    event.preventDefault();
+  });
+
+  window.location.hash = "#a%2Fb.txt";
+  await tab.waitfor(() => window.location.hash === "#a%2Fb.txt");
+  window.history.back();
+  await tab.waitfor(() => window.location.hash === "");
+
+  assert(error).equals(undefined);
+});
+
 test.case("missing hash completes routed navigation", async assert => {
   if (!csr) return;
 
