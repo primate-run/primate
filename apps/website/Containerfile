@@ -1,12 +1,14 @@
 FROM docker.io/library/node:26-alpine AS builder
 
-ARG FLOG_URL="https://repopack.com/api/v0/projects/flog/jobs/1/runs/64/artifacts/flog-0.0.0-dev.4e16efa63177-linux-amd64.tar.gz"
-ARG FLOG_SHA256="2712a842f085cda28b0ba24ea7da447bd42dce1e16de7135957b3f84377ae4df"
+ARG FLOG_VERSION="0.1.0"
+ARG FLOG_URL="https://repopack.com/project/flog/releases/flog/versions/0.1.0/artifacts/flog-0.1.0-linux-amd64.tar.gz"
+ARG FLOG_SHA256="86effde6711093d138aefc8f066f55edba0eb024a29694dd6f738f9880b533b3"
 
 RUN apk add curl \
     && curl -fsSL "$FLOG_URL" -o /tmp/flog.tar.gz \
     && echo "$FLOG_SHA256  /tmp/flog.tar.gz" | sha256sum -c - \
-    && tar -xzf /tmp/flog.tar.gz -C /usr/local/bin flog
+    && tar -xzf /tmp/flog.tar.gz -C /usr/local/bin flog \
+    && test "$(flog --version)" = "flog $FLOG_VERSION"
 
 USER node
 

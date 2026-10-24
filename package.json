@@ -3,11 +3,11 @@
   "type": "module",
   "license": "MIT",
   "private": true,
-  "packageManager": "flog@0.0.0-dev.4e16efa63177",
+  "packageManager": "flog@0.1.0",
   "devEngines": {
     "packageManager": {
       "name": "flog",
-      "version": "0.0.0-dev.4e16efa63177",
+      "version": "0.1.0",
       "onFail": "error"
     }
   },
@@ -29,11 +29,11 @@
     "upgrade": "flog upgrade -r",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "flog run -r --if-present --no-bail --jobs auto test",
+    "test": "flog run test:packages && flog run test:apps",
     "test:apps": "flog run --workspace='./apps/**' --if-present --no-bail --jobs auto test",
     "test:backend": "flog run --workspace='./apps/**' --if-present --no-bail --jobs auto test:backend",
     "test:frontend": "flog run --workspace='./apps/**' --if-present --no-bail --jobs auto test:frontend",
-    "test:packages": "flog run --workspace='./packages/**' --if-present --no-bail --jobs auto test",
+    "test:packages": "flog run --workspace='./packages/**' --if-present --no-bail --jobs 1 test",
     "sweep": "rm -rf node_modules {app,package}s/*/node_modules apps/*/build"
   },
   "devDependencies": {

@@ -13,10 +13,10 @@ All packages under the `@primate` namespace are officially supported.
 ## Setup
 
 * Join our Discord server at https://primate.run/chat to coordinate development
-* Install the exact Flog version declared in the root `package.json`. Until
-  `flog.run` distributes releases, download the appropriate archive from
-  [Flog Job 1 Run 46][flog-release] and verify it against that run's
-  `SHA256SUMS` before placing `flog` on your `PATH`.
+* Install Flog 0.1.0, the exact version declared in the root `package.json`,
+  through the [official installer][flog-installer]:
+  `curl -fsSL https://flog.run/install | FLOG_VERSION=0.1.0 sh`. The installer
+  verifies the selected official release against its published SHA-256.
 * Run `flog install` in the repository root. It only installs the exact graph
   in the committed lock. After deliberately editing manifests, reconcile the
   lock with `flog lock` before installing.
@@ -32,11 +32,11 @@ directories.
 To test apps individually run `flog run test` in their respective directories.
 
 Review compatible dependency updates with
-`flog upgrade -r --dry-run --json`, then run `flog run upgrade` to apply them.
+`flog upgrade -r --dry-run --json`, then run `flog upgrade -r` to apply them.
 Range-crossing updates require a real terminal and explicit confirmation with
 `flog upgrade -r --latest`.
 
-[flog-release]: https://repopack.com/project/flog/jobs/1/runs/46
+[flog-installer]: https://flog.run/docs/installer
 
 ## Coding style
 

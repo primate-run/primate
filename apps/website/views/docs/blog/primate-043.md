@@ -383,8 +383,8 @@ framework. See [Native prerequisites][native-prerequisites].
 
 Primate's own workspace now uses [Flog] as its sole JavaScript package manager. The
 repository now uses the standard `package.json#workspaces` field, declares its
-reviewed Flog build through `packageManager`, records allowed install scripts in
-`allowScripts`, and commits a deterministic `flog.lock`.
+official Flog 0.1.0 release through `packageManager`, records allowed install
+scripts in `allowScripts`, and commits a deterministic `flog.lock`.
 
 This primarily affects contributors and source-workspace consumers; published
 applications install as before. When configured, client and server builds also
