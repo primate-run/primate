@@ -7,7 +7,7 @@ RUN apk add curl
 USER node
 
 ENV PATH="/home/node/.local/bin:${PATH}"
-RUN curl -fsSL https://flog.run/install | sh \
+RUN curl -fsSL https://flog.run/install | FLOG_VERSION="$FLOG_VERSION" sh \
     && test "$(flog --version)" = "flog $FLOG_VERSION"
 
 WORKDIR /app/primate
