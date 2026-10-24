@@ -17,7 +17,10 @@ async function render_head(...children: ReactElement[]) {
       { value: push_heads },
       React.createElement(Head, { children }),
     )) as FunctionComponent<Dict>;
-  const rendered = await init.render!(View, {}, { partition: "default" });
+  const rendered = await init.render!(View, {}, {
+    csr: true,
+    partition: "default",
+  });
   return rendered.head ?? "";
 }
 
