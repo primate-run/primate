@@ -47,8 +47,11 @@
       "default": "./lib/private/*.js"
     },
     "#HeadImpl": {
+      "browser": {
+        "@primate/source": "./src/private/Head/browser.ts",
+        "default": "./lib/private/Head/browser.js"
+      },
       "@primate/source": "./src/private/Head/default.ts",
-      "browser": "./lib/private/Head/browser.js",
       "default": "./lib/private/Head/default.js"
     }
   },
