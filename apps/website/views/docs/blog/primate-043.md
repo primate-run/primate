@@ -383,7 +383,7 @@ no additional runtime sidecar files beside the executable.
 
 The Native target now uses the GTK 4, WebKitGTK 6.0 and libsoup 3 generation of
 the Linux WebView sidecar. This aligns native Primate applications with current
-Linux desktop libraries and the `@rcompat/webview` 0.29 runtime.
+Linux desktop libraries and the `@rcompat/webview` 0.30 runtime.
 
 Linux development machines, CI images and runtime containers must provide GTK
 4 and WebKitGTK 6.0. GTK 3, WebKitGTK 4.0 and libsoup 2 are not ABI-compatible

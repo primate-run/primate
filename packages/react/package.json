@@ -34,8 +34,8 @@
   },
   "dependencies": {
     "@primate/core": "workspace:^",
-    "@rcompat/is": "^0.13.0",
-    "@rcompat/runtime": "^0.20.0"
+    "@rcompat/is": "^0.14.0",
+    "@rcompat/runtime": "^0.21.0"
   },
   "peerDependencies": {
     "@types/react": "19",

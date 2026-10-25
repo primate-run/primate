@@ -26,8 +26,8 @@
   "dependencies": {
     "@primate/core": "workspace:^",
     "@rcompat/html": "^0.18.0",
-    "@rcompat/is": "^0.13.0",
-    "@rcompat/string": "^0.23.0",
+    "@rcompat/is": "^0.14.0",
+    "@rcompat/string": "^0.24.0",
     "esbuild": "^0.28.2"
   },
   "devDependencies": {

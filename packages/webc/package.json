@@ -25,9 +25,9 @@
   },
   "dependencies": {
     "@primate/core": "workspace:^",
-    "@rcompat/error": "^0.10.0",
-    "@rcompat/fs": "^0.37.0",
-    "@rcompat/is": "^0.13.0"
+    "@rcompat/error": "^0.11.0",
+    "@rcompat/fs": "^0.38.0",
+    "@rcompat/is": "^0.14.0"
   },
   "devDependencies": {
     "@rcompat/type": "^0.19.0"

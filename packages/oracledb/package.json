@@ -30,8 +30,8 @@
   },
   "dependencies": {
     "@primate/core": "workspace:^",
-    "@rcompat/assert": "^0.15.0",
-    "@rcompat/is": "^0.13.0",
+    "@rcompat/assert": "^0.16.0",
+    "@rcompat/is": "^0.14.0",
     "oracledb": "^7.0.1",
     "pema": "workspace:^"
   },

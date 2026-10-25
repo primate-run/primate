@@ -27,9 +27,9 @@
   },
   "dependencies": {
     "@primate/core": "workspace:^",
-    "@rcompat/assert": "^0.15.0",
-    "@rcompat/fs": "^0.37.0",
-    "@rcompat/is": "^0.13.0",
+    "@rcompat/assert": "^0.16.0",
+    "@rcompat/fs": "^0.38.0",
+    "@rcompat/is": "^0.14.0",
     "pema": "workspace:^"
   },
   "devDependencies": {

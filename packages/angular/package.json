@@ -31,7 +31,7 @@
     "@angular/platform-server": "^22.2.1",
     "@angular/ssr": "^22.2.1",
     "@primate/core": "workspace:^",
-    "@rcompat/is": "^0.13.0",
+    "@rcompat/is": "^0.14.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "devDependencies": {

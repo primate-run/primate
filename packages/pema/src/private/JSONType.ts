@@ -23,18 +23,22 @@ function json_with_undefined_object_values(
   ancestors = new Set<object>(),
 ): boolean {
   if (!is.array(x) && !is.dict(x)) return is.json(x);
-  if (is.array(x)) {
-    for (let index = 0; index < x.length; index++) {
-      if (!Object.hasOwn(x, index)) return false;
-    }
-  }
   if (ancestors.has(x)) return false;
 
   ancestors.add(x);
-  const valid = is.array(x)
-    ? x.every(value => json_with_undefined_object_values(value, ancestors))
-    : Object.values(x).every(value => is.undefined(value)
+  let valid = true;
+  if (is.array(x)) {
+    for (let index = 0; index < x.length; index++) {
+      if (!Object.hasOwn(x, index)
+        || !json_with_undefined_object_values(x[index], ancestors)) {
+        valid = false;
+        break;
+      }
+    }
+  } else {
+    valid = Object.values(x).every(value => is.undefined(value)
       || json_with_undefined_object_values(value, ancestors));
+  }
   ancestors.delete(x);
   return valid;
 }
