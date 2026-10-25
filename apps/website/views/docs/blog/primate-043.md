@@ -499,6 +499,26 @@ Replace lossy inputs with explicit JSON representations before validation. For
 example, encode a date as a string and convert a map to a plain object or array
 of entries.
 
+### Implement parseable objects with `p.parseable`
+
+Pema now owns its object-unwrapping protocol. Implement computed methods with
+the symbol exposed on its default aggregate:
+
+```ts
+import p from "pema";
+
+const value = {
+  [p.parseable]() {
+    return { name: "Pema" };
+  },
+};
+```
+
+The legacy `Symbol.for("std:symbol/parse")` key is no longer recognized. The
+new `p.parseable` value uses `Symbol.for("pema:parseable")`, preserving identity
+across separately loaded Pema and consumer copies. Primate request bags already
+implement the new protocol, so passing them directly to schemas is unchanged.
+
 ### `db.sql` executes immediately
 
 The 0.42 `db.sql` API created a reusable function from `input`, `query` and

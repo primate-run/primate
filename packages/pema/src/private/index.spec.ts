@@ -32,6 +32,12 @@ test.case("primitive validators", assert => {
   });
 });
 
+test.case("parseable protocol symbol", assert => {
+  assert(p.parseable)
+    .equals(Symbol.for("pema:parseable"))
+    .type<symbol>();
+});
+
 test.case("literals", assert => {
   const foo = p("foo");
   assert(foo).type<LiteralType<"foo">>();

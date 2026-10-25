@@ -78,6 +78,7 @@ import number from "#number";
 import object from "#object";
 import omit from "#omit";
 import partial from "#partial";
+import parseable from "#parseable";
 import pure from "#pure";
 import record from "#record";
 import type Schema from "#Schema";
@@ -248,6 +249,7 @@ schema.unknown = unknown.vanilla;
 schema.url = url.vanilla;
 schema.uuid = uuid.vanilla;
 schema.error = E.field;
+schema.parseable = parseable;
 
 schema.loose = loose;
 schema.strict = strict;

@@ -1,8 +1,8 @@
-import parse_symbol from "#parse-symbol";
+import parseable from "#parseable";
 import is from "@rcompat/is";
 
 export default function resolve(x: unknown): unknown {
-  return is.object(x) && parse_symbol in x
-    ? (x as any)[parse_symbol]()
+  return is.object(x) && parseable in x
+    ? (x as any)[parseable]()
     : x;
 }

@@ -76,7 +76,7 @@ test.case("has: true only for defined values", assert => {
   assert(b.has("undef")).false();
 });
 
-test.case("symbol.parse: pema schema receives normalized contents", assert => {
+test.case("p.parseable: pema schema receives normalized contents", assert => {
   const b = bag({ bar: "2", Foo: "1" }, "query", "?Foo=1&bar=2", toLower);
   const schema = p({ bar: p.string, foo: p.string });
   const out = schema.parse(b);

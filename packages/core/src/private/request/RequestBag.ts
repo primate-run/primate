@@ -1,9 +1,9 @@
 import E from "#errors";
-import parse_symbol from "#parse-symbol";
 import assert from "@rcompat/assert";
 import fn from "@rcompat/fn";
 import type { Dict } from "@rcompat/type";
 import is from "@rcompat/is";
+import p from "pema";
 
 type Normalize<T> = (key: keyof T & string) => string;
 type Options<T> = {
@@ -17,7 +17,7 @@ export default class RequestBag<T extends Dict = Dict<string>> {
   #normalize: Normalize<T>;
   #raw: string;
 
-  [parse_symbol]() {
+  [p.parseable]() {
     return this.toJSON();
   }
 
