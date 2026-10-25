@@ -368,11 +368,22 @@ second navigation API. See [Client navigation][client-navigation].
 - Ruby and Go integrations pass application paths through argument-safe process
   APIs rather than interpolating them into shell commands.
 
-## Native Linux runtime refresh
+## Native desktop launchers and sidecars
+
+Native builds now embed the application server, client bundles and static files
+in a relocatable Bun executable. A coordinated parent and child process keeps
+the WebView event loop on the main thread as required by macOS AppKit, waits for
+the embedded server before navigating and propagates startup failures, exit
+codes and shutdown signals instead of leaving a broken window behind.
+
+Modules can also declare validated runtime sidecars for Native to copy beside
+the executable. Python applications use this generic contract to ship their
+required Pyodide runtime files. Applications without sidecar declarations need
+no additional runtime sidecar files beside the executable.
 
 The Native target now uses the GTK 4, WebKitGTK 6.0 and libsoup 3 generation of
 the Linux WebView sidecar. This aligns native Primate applications with current
-Linux desktop libraries and the `@rcompat/webview` 0.27 runtime.
+Linux desktop libraries and the `@rcompat/webview` 0.29 runtime.
 
 Linux development machines, CI images and runtime containers must provide GTK
 4 and WebKitGTK 6.0. GTK 3, WebKitGTK 4.0 and libsoup 2 are not ABI-compatible
@@ -703,8 +714,8 @@ breaking work above remain part of 0.43.
 
 ## Fin
 
-If you like Primate, consider [joining our Discord server][discord] or starring
-us on [GitHub].
+If you like Primate, consider [joining our Discord server][discord], visiting us
+in [#primate on irc.libera.chat][irc], or starring us on [GitHub].
 
 [quickstart]: /docs/quickstart
 [migrations]: /docs/stores#migrations
@@ -721,4 +732,5 @@ us on [GitHub].
 [source-workspaces]: /docs/modules#source-workspace-packages
 [Flog]: https://flog.run
 [discord]: https://discord.gg/RSg4NNwM4f
+[irc]: https://web.libera.chat#primate
 [GitHub]: https://github.com/primate-run/primate
