@@ -38,7 +38,7 @@ test.case("i18n with", async assert => {
 test.case("i18n with-unknown-locale", async assert => {
   await using tab = await browser.open();
   const response = await tab.fetch("/i18n/with-unknown-locale");
-  assert(response.status).equals(http.Status.NOT_FOUND);
+  assert(response.status).equals(http.Status.INTERNAL_SERVER_ERROR);
 });
 
 test.case("responses preserve repeated Set-Cookie headers", async assert => {

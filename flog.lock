@@ -157,8 +157,8 @@
           "resolution": "eslint@10.12.0(29d812ce4a99dd14c6dafcd439ab695a2af5db5f8f21876dde0663cc45596f37)"
         },
         "proby": {
-          "specifier": "^0.25.0",
-          "resolution": "proby@0.25.0(7b305e3f116c5a841093398d2e0725f303801c94ae5e01580046c6279cb36298)"
+          "specifier": "^0.25.1",
+          "resolution": "proby@0.25.1(7b305e3f116c5a841093398d2e0725f303801c94ae5e01580046c6279cb36298)"
         },
         "typescript": {
           "specifier": "npm:@typescript/typescript6@^6.0.2",
@@ -7979,11 +7979,11 @@
       "resolved": "https://registry.npmjs.org/prelude-ls/-/prelude-ls-1.2.1.tgz",
       "integrity": "sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g=="
     },
-    "proby@0.25.0(7b305e3f116c5a841093398d2e0725f303801c94ae5e01580046c6279cb36298)": {
+    "proby@0.25.1(7b305e3f116c5a841093398d2e0725f303801c94ae5e01580046c6279cb36298)": {
       "name": "proby",
-      "version": "0.25.0",
-      "resolved": "https://registry.npmjs.org/proby/-/proby-0.25.0.tgz",
-      "integrity": "sha512-1H3uFGfhK9d3xX1/raWb4iZG7dwtIlp/GoWoeD1aT69DjYkHQAL3pWTB/oNzeOryzmhV4O2bcY0h/ZcCBtH3rg==",
+      "version": "0.25.1",
+      "resolved": "https://registry.npmjs.org/proby/-/proby-0.25.1.tgz",
+      "integrity": "sha512-j9xvPR6tX+IY3v5/A5+JgIIextbvCma/qXcR2AierryA9kKT38EAfORPZVftnqhplnaiH4psljWmkYRfTc9+lw==",
       "dependencies": {
         "@rcompat/assert": {
           "specifier": "^0.16.0",
