@@ -3,21 +3,36 @@ import type { Dict } from "@rcompat/type";
 import is from "@rcompat/is";
 
 const TAGS = ["script", "style", "template", "textarea"];
-const token = (i: number) => `__SLOT_${i}__`;
+
+type Segment = {
+  interpolate: boolean;
+  value: string;
+};
 
 function shield(source: string) {
-  const slots: string[] = [];
+  const segments: Segment[] = [];
   const tags = TAGS.join("|");
   const re = new RegExp(
     `<(?:${tags})\\b[^>]*>[\\s\\S]*?<\\/(?:${tags})>`,
     "gi",
   );
-  const code = source.replace(re,
-    match => (slots.push(match), token(slots.length - 1)));
-  return {
-    code,
-    restore: (s: string) => s.replace(/__SLOT_(\d+)__/g, (_, n) => slots[+n]),
-  };
+  let start = 0;
+
+  for (const match of source.matchAll(re)) {
+    if (match.index > start) {
+      segments.push({
+        interpolate: true,
+        value: source.slice(start, match.index),
+      });
+    }
+    segments.push({ interpolate: false, value: match[0] });
+    start = match.index + match[0].length;
+  }
+
+  if (start < source.length) {
+    segments.push({ interpolate: true, value: source.slice(start) });
+  }
+  return segments;
 }
 
 function interpolate(template: string, props: Dict) {
@@ -26,6 +41,11 @@ function interpolate(template: string, props: Dict) {
   while (i < template.length) {
     const j = template.indexOf("${", i);
     if (j === -1) { out += template.slice(i); break; }
+    if (j > 0 && template[j - 1] === "\\") {
+      out += template.slice(i, j - 1) + "${";
+      i = j + 2;
+      continue;
+    }
     out += template.slice(i, j);
 
     // brace/quote-aware scan
@@ -47,53 +67,28 @@ function interpolate(template: string, props: Dict) {
 
     // evaluate with props in scope (non-strict by default)
     const value = Function("p", `with (p) { return (${expr}); }`)(props);
-    out += String(value);
+    out += html.escape(String(value));
     i = k;
   }
   return out;
 }
 
-function escape(value: unknown): unknown {
-  if (is.string(value)) return html.escape(value);
-  if (is.array(value)) return value.map(escape);
-  if (is.dict(value)) {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, child]) => [key, escape(child)]),
-    );
-  }
-  return value;
-}
-
 /**
  * Render an HTML template with ${...} interpolation outside shielded tags.
  * - Shield <script>/<style>/<template>/<textarea> so their contents are kept
- * - Deep-escape all string values in props before interpolation
+ * - Escape each interpolated result for HTML text or quoted attributes
+ * - Evaluate expressions against the original, unmodified props
  * - Authors can write \${...} (outside shields) to emit a literal ${...}
+ *
+ * URL protocols and unquoted attributes require separate validation.
  */
 export default function render(template: string, props: Dict): string {
-  const XXX = `__LBRACE_${Math.random().toString(36).slice(2)}__`;
-
-  // shield first so we don't touch \${ inside scripts/styles/etc.
-  const { code, restore } = shield(template);
-
-  // replace \${ with a placeholder in non-shielded content
-  const outside = code.replace(/\\\$\{/g, XXX);
-
-  // deep-escape all strings in props (JSON-serializable only)
-  let safe: Dict;
-  try {
-    safe = escape(JSON.parse(JSON.stringify(props))) as Dict;
-  } catch {
-    throw new Error("render(): props must be JSON-serializable for escaping");
-  }
-
   // null-prototype view to avoid prototype lookups in `with`
-  const p = Object.assign(Object.create(null), safe);
+  const p = Object.assign(Object.create(null), props);
 
-  // interpolate & restore
-  const interpolated = interpolate(outside, p);
-  const restored = restore(interpolated);
-
-  // put back literal \${ sequences
-  return restored.split(XXX).join("${");
+  return shield(template)
+    .map(segment => segment.interpolate
+      ? interpolate(segment.value, p)
+      : segment.value)
+    .join("");
 }
