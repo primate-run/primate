@@ -492,7 +492,8 @@ Following the stricter JSON predicate in `@rcompat/is`, `p.json()` now rejects
 the normal invalid-type result rather than overflowing during Primate's
 undefined-property handling. Shared references that are not cyclic remain
 valid. Existing behavior is unchanged for bigint values, dates and `undefined`
-array entries (rejected), and undefined object properties (omitted).
+array entries (rejected), and undefined object properties (omitted). Sparse
+arrays are also rejected instead of silently converting their holes to `null`.
 
 Replace lossy inputs with explicit JSON representations before validation. For
 example, encode a date as a string and convert a map to a plain object or array

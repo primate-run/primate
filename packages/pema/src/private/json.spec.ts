@@ -67,6 +67,23 @@ test.case("rejects undefined array values", assert => {
   assert(p.json()).invalid_type([[undefined]]);
 });
 
+test.case("rejects top-level and nested sparse arrays", assert => {
+  const sparse = Array(1);
+
+  assert(p.json()).invalid_type([sparse]);
+  assert(p.json()).invalid_type([{ items: sparse }]);
+  assert(p.json()).invalid_type([[{ items: [sparse] }]]);
+});
+
+test.case("rejects inherited values in sparse array slots", assert => {
+  const sparse = Array(1);
+  const prototype = Object.create(Array.prototype) as unknown[];
+  prototype[0] = "inherited";
+  Object.setPrototypeOf(sparse, prototype);
+
+  assert(p.json()).invalid_type([sparse]);
+});
+
 test.case("rejects non-json value (bigint)", assert => {
   assert(p.json()).invalid_type([{ a: 1n }]);
 });
@@ -113,10 +130,13 @@ test.case("rejects nested cycles but accepts shared values", assert => {
   const cyclic: Record<string, unknown> = {};
   cyclic.child = { parent: cyclic };
   const shared_object = { value: "shared" };
+  const shared_array = ["shared"];
 
   assert(p.json()).invalid_type([{ cyclic }]);
   assert(p.json().parse({ first: shared_object, second: shared_object }))
     .equals({ first: shared_object, second: shared_object });
+  assert(p.json().parse({ first: shared_array, second: shared_array }))
+    .equals({ first: shared_array, second: shared_array });
 });
 
 test.case("rejects undefined", assert => {

@@ -23,6 +23,11 @@ function json_with_undefined_object_values(
   ancestors = new Set<object>(),
 ): boolean {
   if (!is.array(x) && !is.dict(x)) return is.json(x);
+  if (is.array(x)) {
+    for (let index = 0; index < x.length; index++) {
+      if (!Object.hasOwn(x, index)) return false;
+    }
+  }
   if (ancestors.has(x)) return false;
 
   ancestors.add(x);
