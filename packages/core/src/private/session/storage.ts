@@ -1,8 +1,10 @@
+import lazy from "#lazy";
 import type SessionHandle from "#session/SessionHandle";
 import io from "@rcompat/io";
-import cache from "@rcompat/kv/cache";
 
-const s = Symbol("primate.session");
+type Context<T> = InstanceType<typeof io.async.Context<T>>;
+
+const storage = lazy(() => new io.async.Context<SessionHandle<any>>());
 
 export default <Data>() =>
-  cache.get(s, () => new io.async.Context<SessionHandle<Data>>());
+  storage() as Context<SessionHandle<Data>>;

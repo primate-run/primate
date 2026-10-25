@@ -25,13 +25,13 @@
     "db": "scripts/db.sh"
   },
   "devDependencies": {
-    "@rcompat/type": "^0.18.0",
+    "@rcompat/type": "^0.19.0",
     "@types/oracledb": "^7.0.3"
   },
   "dependencies": {
     "@primate/core": "workspace:^",
-    "@rcompat/assert": "^0.14.0",
-    "@rcompat/is": "^0.12.2",
+    "@rcompat/assert": "^0.15.0",
+    "@rcompat/is": "^0.13.0",
     "oracledb": "^7.0.1",
     "pema": "workspace:^"
   },

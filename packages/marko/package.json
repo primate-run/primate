@@ -27,12 +27,12 @@
   "dependencies": {
     "@marko/compiler": "^5.42.10",
     "@primate/core": "workspace:^",
-    "@rcompat/fs": "^0.35.3",
-    "@rcompat/is": "^0.12.2",
+    "@rcompat/fs": "^0.37.0",
+    "@rcompat/is": "^0.13.0",
     "marko": "^6.4.0"
   },
   "devDependencies": {
-    "@rcompat/type": "^0.18.0",
+    "@rcompat/type": "^0.19.0",
     "@types/marko": "^4.6.9",
     "esbuild": "^0.28.2"
   },

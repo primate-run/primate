@@ -25,12 +25,12 @@
   "dependencies": {
     "@primate/core": "workspace:^",
     "@primate/html": "workspace:^",
-    "@rcompat/assert": "^0.14.0",
-    "@rcompat/error": "^0.9.0",
-    "@rcompat/fs": "^0.35.3",
-    "@rcompat/is": "^0.12.2",
-    "@rcompat/runtime": "^0.17.1",
-    "@rcompat/string": "^0.22.1",
+    "@rcompat/assert": "^0.15.0",
+    "@rcompat/error": "^0.10.0",
+    "@rcompat/fs": "^0.37.0",
+    "@rcompat/is": "^0.13.0",
+    "@rcompat/runtime": "^0.20.0",
+    "@rcompat/string": "^0.23.0",
     "pema": "workspace:^"
   },
   "peerDependencies": {

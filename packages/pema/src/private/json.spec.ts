@@ -79,6 +79,46 @@ test.case("rejects non-json value (URL)", assert => {
   assert(p.json()).invalid_type([{ a: new URL("https://example.com") }]);
 });
 
+for (const [name, value] of [
+  ["NaN", Number.NaN],
+  ["positive infinity", Number.POSITIVE_INFINITY],
+  ["negative infinity", Number.NEGATIVE_INFINITY],
+  ["Map", new Map()],
+  ["Set", new Set()],
+] as const) {
+  test.case(`rejects non-json value (${name})`, assert => {
+    assert(p.json()).invalid_type([{ value }]);
+  });
+}
+
+test.case("rejects class instances", assert => {
+  class Value {
+    value = 1;
+  }
+
+  assert(p.json()).invalid_type([{ value: new Value() }]);
+});
+
+test.case("rejects cyclic arrays and objects", assert => {
+  const array: unknown[] = [];
+  array.push(array);
+  const object: Record<string, unknown> = {};
+  object.self = object;
+
+  assert(p.json()).invalid_type([array]);
+  assert(p.json()).invalid_type([object]);
+});
+
+test.case("rejects nested cycles but accepts shared values", assert => {
+  const cyclic: Record<string, unknown> = {};
+  cyclic.child = { parent: cyclic };
+  const shared_object = { value: "shared" };
+
+  assert(p.json()).invalid_type([{ cyclic }]);
+  assert(p.json().parse({ first: shared_object, second: shared_object }))
+    .equals({ first: shared_object, second: shared_object });
+});
+
 test.case("rejects undefined", assert => {
   assert(p.json()).invalid_type([undefined]);
 });

@@ -44,10 +44,9 @@ import type { FileRef } from "@rcompat/fs";
 import fs from "@rcompat/fs";
 import type { Actions, Conf, Method, Server, Timeout } from "@rcompat/http";
 import http from "@rcompat/http";
-import serve from "@rcompat/http/serve";
 import is from "@rcompat/is";
 import runtime from "@rcompat/runtime";
-import utf8 from "@rcompat/string/utf8";
+import string from "@rcompat/string";
 import type { Dict, PartialDict } from "@rcompat/type";
 import p from "pema";
 import ParseError from "pema/ParseError";
@@ -435,7 +434,7 @@ export default class ServeApp extends App {
   }
 
   body_length(body: BodyInit | null): number {
-    return is.string(body) ? utf8.size(body) : 0;
+    return is.string(body) ? string.utf8.size(body) : 0;
   }
 
   respond(body: BodyInit | null, init?: ResponseInit) {
@@ -623,9 +622,9 @@ export default class ServeApp extends App {
 
     this.create_csp();
 
-    this.#server = await serve(async request => {
+    this.#server = await http.serve(async request => {
       try {
-        return await handle(this, parse(request));
+        return await handle(this, parse(request as Request));
       } catch (error) {
         this.log.error(error);
         return new Response(null, {

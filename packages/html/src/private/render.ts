@@ -1,14 +1,19 @@
-import HTML from "@rcompat/html";
+import html from "@rcompat/html";
 import type { Dict } from "@rcompat/type";
 import is from "@rcompat/is";
 
 const TAGS = ["script", "style", "template", "textarea"];
 const token = (i: number) => `__SLOT_${i}__`;
 
-function shield(html: string) {
+function shield(source: string) {
   const slots: string[] = [];
-  const re = new RegExp(`<(?:${TAGS.join("|")})\\b[^>]*>[\\s\\S]*?<\\/(?:${TAGS.join("|")})>`, "gi");
-  const code = html.replace(re, m => (slots.push(m), token(slots.length - 1)));
+  const tags = TAGS.join("|");
+  const re = new RegExp(
+    `<(?:${tags})\\b[^>]*>[\\s\\S]*?<\\/(?:${tags})>`,
+    "gi",
+  );
+  const code = source.replace(re,
+    match => (slots.push(match), token(slots.length - 1)));
   return {
     code,
     restore: (s: string) => s.replace(/__SLOT_(\d+)__/g, (_, n) => slots[+n]),
@@ -48,6 +53,17 @@ function interpolate(template: string, props: Dict) {
   return out;
 }
 
+function escape(value: unknown): unknown {
+  if (is.string(value)) return html.escape(value);
+  if (is.array(value)) return value.map(escape);
+  if (is.dict(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, child]) => [key, escape(child)]),
+    );
+  }
+  return value;
+}
+
 /**
  * Render an HTML template with ${...} interpolation outside shielded tags.
  * - Shield <script>/<style>/<template>/<textarea> so their contents are kept
@@ -66,7 +82,7 @@ export default function render(template: string, props: Dict): string {
   // deep-escape all strings in props (JSON-serializable only)
   let safe: Dict;
   try {
-    safe = JSON.parse(HTML.escape(JSON.stringify(props)));
+    safe = escape(JSON.parse(JSON.stringify(props))) as Dict;
   } catch {
     throw new Error("render(): props must be JSON-serializable for escaping");
   }

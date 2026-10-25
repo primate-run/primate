@@ -9,6 +9,7 @@ import type View from "#client/View";
 import type ViewOptions from "#client/ViewOptions";
 import type ContextData from "#i18n/ContextData";
 import E from "#errors";
+import sha256 from "#sha256";
 import merge_headers from "#headers";
 import html_safe_json from "#html-safe-json";
 import inline from "#inline";
@@ -27,7 +28,6 @@ import {
 } from "#response/deferred";
 import type ResponseFunction from "#response/ResponseFunction";
 import type ServeApp from "#serve/App";
-import hash from "@rcompat/crypto/hash";
 import fn from "@rcompat/fn";
 import type { FileRef } from "@rcompat/fs";
 import fs from "@rcompat/fs";
@@ -124,7 +124,7 @@ export default function frontend_module<
     const extension = init.extensions.find(extension => path.endsWith(extension))
       ?? fs.ref(path).fullExtension;
     const basename = path.slice(0, -extension.length);
-    return `p_${await hash(`${basename}.${module_name}`)}`;
+    return `p_${await sha256(`${basename}.${module_name}`)}`;
   }
 
   type MergedInput<I extends C> = I extends ObjectType<never>

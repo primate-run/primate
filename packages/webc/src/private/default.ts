@@ -1,6 +1,6 @@
 import init from "#init";
+import hash from "#hash";
 import frontend from "@primate/core/frontend";
-import hash from "@rcompat/crypto/hash";
 import error from "@rcompat/error";
 import type { FileRef } from "@rcompat/fs";
 import fs from "@rcompat/fs";

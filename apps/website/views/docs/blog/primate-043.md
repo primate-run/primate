@@ -485,6 +485,19 @@ Replace fractional cardinality bounds with an explicit integer chosen for the
 application. `NaN`, infinities and negative cardinalities are also rejected;
 zero remains valid.
 
+### Keep `p.json()` values losslessly representable
+
+Following the stricter JSON predicate in `@rcompat/is`, `p.json()` now rejects
+`NaN`, infinities, maps, sets and class instances. Cyclic structures now produce
+the normal invalid-type result rather than overflowing during Primate's
+undefined-property handling. Shared references that are not cyclic remain
+valid. Existing behavior is unchanged for bigint values, dates and `undefined`
+array entries (rejected), and undefined object properties (omitted).
+
+Replace lossy inputs with explicit JSON representations before validation. For
+example, encode a date as a string and convert a map to a plain object or array
+of entries.
+
 ### `db.sql` executes immediately
 
 The 0.42 `db.sql` API created a reusable function from `input`, `query` and

@@ -194,7 +194,8 @@ export default class MemoryDB implements DB<Tables> {
 
   #next_id(as: As, table = this.#use(as.table)) {
     const size = table.length;
-    const pk = assert.defined(as.pk);
+    const pk = as.pk;
+    if (!is.string(pk)) throw new TypeError("MemoryDB primary key is missing");
     const type = as.types[pk];
 
     if (base.is_uuid_type(type)) {

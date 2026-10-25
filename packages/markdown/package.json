@@ -25,15 +25,15 @@
   },
   "dependencies": {
     "@primate/core": "workspace:^",
-    "@rcompat/assert": "^0.14.0",
-    "@rcompat/fs": "^0.35.3",
-    "@rcompat/is": "^0.12.2",
-    "@rcompat/string": "^0.22.1",
+    "@rcompat/assert": "^0.15.0",
+    "@rcompat/fs": "^0.37.0",
+    "@rcompat/is": "^0.13.0",
+    "@rcompat/string": "^0.23.0",
     "marked": "^18.0.14",
     "pema": "workspace:^"
   },
   "devDependencies": {
-    "@rcompat/type": "^0.18.0"
+    "@rcompat/type": "^0.19.0"
   },
   "peerDependencies": {
     "primate": "workspace:^"

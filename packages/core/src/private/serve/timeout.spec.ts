@@ -1,5 +1,5 @@
 import { server_timeout } from "#serve/App";
-import serve from "@rcompat/http/serve";
+import http from "@rcompat/http";
 import test from "@rcompat/test";
 
 const encode = (value: string) => new TextEncoder().encode(value);
@@ -21,7 +21,7 @@ test.case("configured timeout governs a quiet SSE response", async assert => {
   const bun = "Bun" in globalThis;
   const port = 20_000 + Math.floor(Math.random() * 20_000);
   const timeout = bun ? 1_000 : 100;
-  const start = () => serve(() => new Response(new ReadableStream({
+  const start = () => http.serve(() => new Response(new ReadableStream({
     start(controller) {
       controller.enqueue(encode(": open\n\n"));
     },

@@ -1,9 +1,10 @@
 import { Code } from "#errors";
 import RequestBag from "#request/RequestBag";
 import test from "@rcompat/test";
-import undef from "@rcompat/test/undef";
 import type { Dict } from "@rcompat/type";
 import p from "pema";
+
+const { undef } = test;
 
 const toLower = (k: any) => k.toLowerCase();
 

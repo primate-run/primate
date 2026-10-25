@@ -1,4 +1,4 @@
-import type JSONValue from "@rcompat/type/JSONValue";
+import type { JSONValue } from "@rcompat/type";
 
 interface RequestBody {
   text(): Promise<string>;

@@ -10,10 +10,9 @@ import store from "#store";
 import key from "#store/key";
 import relation from "#store/relation";
 import type Store from "#store/Store";
-import { CodeError } from "@rcompat/error";
+import errors from "@rcompat/error";
 import type { Asserter } from "@rcompat/test";
 import test from "@rcompat/test";
-import any from "@rcompat/test/any";
 import type { Dict, MaybePromise } from "@rcompat/type";
 import p from "pema";
 import is from "@rcompat/is";
@@ -151,7 +150,7 @@ async function throws(
     await fn();
     assert(false).true();
   } catch (error) {
-    if (CodeError.is(error)) {
+    if (errors.CodeError.is(error)) {
       assert(error.code).equals(code);
     }
   }
@@ -1051,13 +1050,13 @@ function setup<D extends DB>(db: D) {
       // lower bound
       const lb = -(2 ** (n - 1));
       const t = await Type.insert({ [k]: lb });
-      assert(t[any(k)]).equals(lb);
-      assert((await Type.get(t.id))[any(k)]).equals(lb);
+      assert(t[test.any(k)]).equals(lb);
+      assert((await Type.get(t.id))[test.any(k)]).equals(lb);
 
       // upper bound
       const ub = 2 ** (n - 1) - 1;
       await Type.update(t.id, { set: { [k]: ub } });
-      assert((await Type.get(t.id))[any(k)]).equals(ub);
+      assert((await Type.get(t.id))[test.any(k)]).equals(ub);
     });
 
     $type(`u${n}`, async assert => {
@@ -1066,13 +1065,13 @@ function setup<D extends DB>(db: D) {
       // lower bound
       const lb = 0;
       const t = await Type.insert({ [k]: lb });
-      assert(t[any(k)]).equals(lb);
-      assert((await Type.get(t.id))[any(k)]).equals(lb);
+      assert(t[test.any(k)]).equals(lb);
+      assert((await Type.get(t.id))[test.any(k)]).equals(lb);
 
       // upper bound
       const ub = 2 ** n - 1;
       await Type.update(t.id, { set: { [k]: ub } });
-      assert((await Type.get(t.id))[any(k)]).equals(ub);
+      assert((await Type.get(t.id))[test.any(k)]).equals(ub);
     });
   });
 
@@ -1136,14 +1135,14 @@ function setup<D extends DB>(db: D) {
       // lower bound
       const lb = -(2n ** (i - 1n));
       const t = await Type.insert({ [k]: lb });
-      assert(t[any(k)]).equals(lb);
-      assert((await Type.get(t.id))[any(k)]).equals(lb);
+      assert(t[test.any(k)]).equals(lb);
+      assert((await Type.get(t.id))[test.any(k)]).equals(lb);
 
       // upper bound
       const ub = 2n ** (i - 1n) - 1n;
       const tu = await Type.insert({ [k]: ub });
-      assert(tu[any(k)]).equals(ub);
-      assert((await Type.get(tu.id))[any(k)]).equals(ub);
+      assert(tu[test.any(k)]).equals(ub);
+      assert((await Type.get(tu.id))[test.any(k)]).equals(ub);
     });
 
     $type(`u${i}`, async assert => {
@@ -1152,14 +1151,14 @@ function setup<D extends DB>(db: D) {
       // lower bound
       const lb = 0n;
       const t = await Type.insert({ [k]: lb });
-      assert(t[any(k)]).equals(lb);
-      assert((await Type.get(t.id))[any(k)]).equals(lb);
+      assert(t[test.any(k)]).equals(lb);
+      assert((await Type.get(t.id))[test.any(k)]).equals(lb);
 
       // upper bound
       const ub = 2n ** i - 1n;
       const tu = await Type.insert({ [k]: ub });
-      assert(tu[any(k)]).equals(ub);
-      assert((await Type.get(tu.id))[any(k)]).equals(ub);
+      assert(tu[test.any(k)]).equals(ub);
+      assert((await Type.get(tu.id))[test.any(k)]).equals(ub);
     });
   });
 

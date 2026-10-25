@@ -18,13 +18,20 @@ type JSONInfer<S extends JSONInput> = S extends ParsedJSON
   : JSONValue
   ;
 
-function json_with_undefined_object_values(x: unknown): boolean {
-  if (is.array(x)) return x.every(json_with_undefined_object_values);
-  if (is.dict(x)) {
-    return Object.values(x).every(value =>
-      is.undefined(value) || json_with_undefined_object_values(value));
-  }
-  return is.json(x);
+function json_with_undefined_object_values(
+  x: unknown,
+  ancestors = new Set<object>(),
+): boolean {
+  if (!is.array(x) && !is.dict(x)) return is.json(x);
+  if (ancestors.has(x)) return false;
+
+  ancestors.add(x);
+  const valid = is.array(x)
+    ? x.every(value => json_with_undefined_object_values(value, ancestors))
+    : Object.values(x).every(value => is.undefined(value)
+      || json_with_undefined_object_values(value, ancestors));
+  ancestors.delete(x);
+  return valid;
 }
 
 export default class JSONType<S extends JSONInput = undefined>

@@ -1,10 +1,9 @@
 import type { PrimitiveParam } from "@rcompat/sqlite";
-import type { TypedArray } from "@rcompat/type";
 
 type Validate<T extends { [K in keyof T]: PrimitiveParam }> = T;
 
 type ColumnTypes = Validate<{
-  BLOB: TypedArray;
+  BLOB: Uint8Array<ArrayBuffer>;
   INTEGER: bigint | number;
   NULL: null;
   REAL: number;

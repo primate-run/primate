@@ -11,7 +11,7 @@ import respond from "#response/respond";
 import type ResponseLike from "#response/ResponseLike";
 import type RouteHandler from "#route/Handler";
 import type ServeApp from "#serve/App";
-import { CodeError } from "@rcompat/error";
+import std_error from "@rcompat/error";
 import http from "@rcompat/http";
 import type { Dict, MaybePromise, UnknownFunction } from "@rcompat/type";
 import ParseError from "pema/ParseError";
@@ -143,7 +143,10 @@ export default async function (app: ServeApp, partial_request: RequestFacade) {
       return response_json(failure.toJSON(),
         { status: http.Status.BAD_REQUEST })(app, {}, request) as Response;
     }
-    if (CodeError.matches(failure, Code.request_content_type_mismatch)) {
+    if (std_error.CodeError.matches(
+      failure,
+      Code.request_content_type_mismatch,
+    )) {
       return response_json(
         { error: failure.message },
         { status: http.Status.UNSUPPORTED_MEDIA_TYPE },

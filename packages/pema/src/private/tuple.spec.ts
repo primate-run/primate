@@ -5,7 +5,9 @@ import type NumberType from "#NumberType";
 import type StringType from "#StringType";
 import test from "#test";
 import type TupleType from "#TupleType";
-import undef from "@rcompat/test/undef";
+import compat_test from "@rcompat/test";
+
+const { undef } = compat_test;
 
 const e = p.tuple();
 const s = p.tuple(p.string);

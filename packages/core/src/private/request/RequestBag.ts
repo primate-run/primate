@@ -1,7 +1,7 @@
 import E from "#errors";
+import parse_symbol from "#parse-symbol";
 import assert from "@rcompat/assert";
 import fn from "@rcompat/fn";
-import symbol from "@rcompat/symbol";
 import type { Dict } from "@rcompat/type";
 import is from "@rcompat/is";
 
@@ -17,7 +17,7 @@ export default class RequestBag<T extends Dict = Dict<string>> {
   #normalize: Normalize<T>;
   #raw: string;
 
-  [symbol.parse]() {
+  [parse_symbol]() {
     return this.toJSON();
   }
 

@@ -14,7 +14,7 @@ import plugin_app_request from "#build/shared/plugin/app-request";
 import E from "#errors";
 import location from "#location";
 import { group_entrypoint, route_group, route_path } from "#route/group";
-import { CodeError } from "@rcompat/error";
+import errors from "@rcompat/error";
 import fs from "@rcompat/fs";
 import * as esbuild from "esbuild";
 import is from "@rcompat/is";
@@ -218,7 +218,7 @@ export default async function build_client(app: BuildApp) {
     app.client_imports = imports;
   } catch (cause: any) {
     const original = cause?.errors?.[0]?.detail;
-    if (CodeError.is(original)) throw original;
+    if (errors.CodeError.is(original)) throw original;
     throw cause;
   }
 

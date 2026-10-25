@@ -1,4 +1,4 @@
-import Status from "@rcompat/http/Status";
+import http from "@rcompat/http";
 import response from "primate/response";
 import route from "primate/route";
 
@@ -6,7 +6,7 @@ export default route({
   get() {
     return response.redirect("https://primate.run", {
       allowExternal: true,
-      status: Status.SEE_OTHER,
+      status: http.Status.SEE_OTHER,
     });
   },
   post(request) {

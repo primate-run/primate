@@ -77,19 +77,18 @@ const file = base.join("logo.svg");
 ### HTTP Status
 
 ```ts
-import Status from "@rcompat/http/Status";
+import http from "@rcompat/http";
 
-return new Response("ok", { status: Status.OK });
+return new Response("ok", { status: http.Status.OK });
 ```
 
 ### MIME Types
 
 ```ts
-import mime from "@rcompat/mime/text/plain";
-import resolve from "@rcompat/mime/resolve";
+import http from "@rcompat/http";
 
-const known = mime;            // "text/plain"
-const byExt = resolve(".svg"); // "image/svg+xml"
+const known = http.MIME.TEXT_PLAIN;  // "text/plain"
+const byExt = http.toMIME(".svg");  // "image/svg+xml"
 ```
 
 ## Runtime Support

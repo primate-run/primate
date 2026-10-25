@@ -4,7 +4,7 @@ import module from "#module";
 import type { BuildApp, Module } from "@primate/core";
 import server from "@primate/core/server";
 import env from "@rcompat/env";
-import { CodeError } from "@rcompat/error";
+import errors from "@rcompat/error";
 import type { FileRef } from "@rcompat/fs";
 import io from "@rcompat/io";
 import type { RunOptions } from "@rcompat/io";
@@ -89,7 +89,7 @@ async function check_version(app: BuildApp) {
 
     app.log.info`using ${REPO} package v${major}.${minor}.x`;
   } catch (error) {
-    if (CodeError.is(error)) throw error;
+    if (errors.CodeError.is(error)) throw error;
     const command = `go get ${REPO}@v${server.TAG}.0`;
     throw E.dependency_not_found(REPO, command);
   }

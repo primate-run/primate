@@ -1,9 +1,9 @@
 import p from "#index";
+import parse_symbol from "#parse-symbol";
 import test from "#test";
-import symbol from "@rcompat/symbol";
 
 const parsable = {
-  [symbol.parse]() {
+  [parse_symbol]() {
     return { name: "John", age: 30 };
   },
 };
@@ -14,7 +14,7 @@ test.case("resolve: object with symbol.parse is unwrapped", assert => {
 });
 
 test.case("resolve: primitive schema sees unwrapped value", assert => {
-  const str_bag = { [symbol.parse]() { return "hello"; } };
+  const str_bag = { [parse_symbol]() { return "hello"; } };
   assert(p.string.parse(str_bag)).equals("hello");
 });
 

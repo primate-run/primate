@@ -1,6 +1,6 @@
 import type { LogHook } from "#module/Setup";
 import cli from "@rcompat/cli";
-import { CodeError } from "@rcompat/error";
+import errors from "@rcompat/error";
 import p from "pema";
 
 const Schema = p.union("error", "warn", "info", "trace").default("warn");
@@ -76,7 +76,7 @@ export default function logger(level: string = "warn", hooks: LogHook[] = []) {
     },
 
     error(error: unknown) {
-      if (CodeError.is(error)) {
+      if (errors.CodeError.is(error)) {
         cli.print(cli.fg.red("[ERROR]"), mark(error.strings, error.params), "\n");
         run_hooks("error", format(error.strings, error.params), hooks);
       } else {

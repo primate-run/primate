@@ -31,11 +31,11 @@
     "@angular/platform-server": "^22.2.1",
     "@angular/ssr": "^22.2.1",
     "@primate/core": "workspace:^",
-    "@rcompat/is": "^0.12.2",
+    "@rcompat/is": "^0.13.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "devDependencies": {
-    "@rcompat/type": "^0.18.0",
+    "@rcompat/type": "^0.19.0",
     "rxjs": "^7.8.2"
   },
   "peerDependencies": {
