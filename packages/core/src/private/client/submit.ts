@@ -16,6 +16,21 @@ async function submit(
   request_headers: HeadersInit = {},
 ): Promise<Response> {
   const operation = navigate.begin();
+  try {
+    return await submit_request(
+      target, body, method, request_headers, operation);
+  } finally {
+    navigate.finish(operation);
+  }
+}
+
+async function submit_request(
+  target: string,
+  body: BodyInit | undefined,
+  method: string,
+  request_headers: HeadersInit,
+  operation: number,
+): Promise<Response> {
   const merged_headers = new Headers(headers);
   new Headers(request_headers).forEach((value, name) => {
     merged_headers.set(name, value);

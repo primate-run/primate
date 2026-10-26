@@ -109,64 +109,82 @@ export default <T extends Dict>(
     history.scrollRestoration = "auto";
   });
 
-  let restoring_history:
-    ReturnType<typeof storage.snapshot> | undefined;
+  let restoring_history: {
+    snapshot: ReturnType<typeof storage.snapshot>;
+    operation: number;
+  } | undefined;
   globalThis.addEventListener("popstate", event => {
-    if (is.defined(restoring_history)
-      && storage.matches(event.state, restoring_history)) {
+    const restoration = restoring_history;
+    if (is.defined(restoration)
+      && storage.matches(event.state, restoration.snapshot)
+      && location.pathname + location.search === restoration.snapshot.path) {
       restoring_history = undefined;
+      navigate.finish(restoration.operation);
       return;
     }
     restoring_history = undefined;
-    const snapshot = storage.snapshot();
-    const pending_state = event.state;
-    const movement = storage.move(event.state);
-    if (is.defined(movement)) {
-      const restored = movement.direction === "back"
-        ? storage.back()
-        : storage.forward();
-      const scrollTop = restored?.scrollTop ?? 0;
-      if (movement.same_partition && movement.same_view) {
-        navigate.shallow(globalThis.location);
-        location.hash !== ""
-          ? navigate.scroll_hash(location.hash)
-          : globalThis.scrollTo(0, scrollTop);
+    try {
+      const snapshot = storage.snapshot();
+      const pending_state = event.state;
+      const movement = storage.move(event.state);
+      if (is.defined(movement)) {
+        const restored = movement.direction === "back"
+          ? storage.back()
+          : storage.forward();
+        const scrollTop = restored?.scrollTop ?? 0;
+        if (movement.same_partition && movement.same_view) {
+          navigate.shallow(globalThis.location);
+          location.hash !== ""
+            ? navigate.scroll_hash(location.hash)
+            : globalThis.scrollTo(0, scrollTop);
+          return;
+        }
+        const operation = navigate.begin();
+        void navigate.goto(globalThis.location, false,
+          () => {
+            globalThis.scrollTo(0, scrollTop);
+            navigation_event.end("history");
+          }, operation).then(result => {
+          if (result !== "failed"
+            || !storage.same(history.state, pending_state)) return;
+          storage.restore(snapshot);
+          // Keep refreshes queued until the compensating popstate restores
+          // the URL.
+          restoring_history = { snapshot, operation };
+          movement.direction === "back" ? history.forward() : history.back();
+        }).finally(() => {
+          if (restoring_history?.operation !== operation) {
+            navigate.finish(operation);
+          }
+        });
         return;
       }
-      void navigate.goto(globalThis.location, false,
-        () => {
-          globalThis.scrollTo(0, scrollTop);
-          navigation_event.end("history");
-        }).then(result => {
-        if (result !== "failed"
-          || !storage.same(history.state, pending_state)) return;
-        storage.restore(snapshot);
-        restoring_history = snapshot;
-        movement.direction === "back" ? history.forward() : history.back();
+
+      const state = storage.peek();
+      if (is.undefined(state)) return;
+      const { pathname } = location;
+      let { scrollTop } = state;
+
+      if (state.stop) {
+        storage.back();
+        state.hash
+          ? navigate.scroll_hash(state.hash)
+          : globalThis.scrollTo(0, state.scrollTop);
+        return;
+      }
+
+      const back = state.pathname === pathname;
+      back ? storage.back() : (scrollTop = storage.forward().scrollTop);
+
+      void navigate.goto(globalThis.location, false, () => {
+        globalThis.scrollTo(0, scrollTop ?? 0);
+        navigation_event.end("history");
       });
-      return;
+    } finally {
+      // Let a different popstate claim foreground ownership before releasing
+      // the interrupted rollback, or a queued refresh could run mid-handoff.
+      if (is.defined(restoration)) navigate.finish(restoration.operation);
     }
-
-    const state = storage.peek();
-    if (is.undefined(state)) return;
-    const { pathname } = location;
-    let { scrollTop } = state;
-
-    if (state.stop) {
-      storage.back();
-      state.hash
-        ? navigate.scroll_hash(state.hash)
-        : globalThis.scrollTo(0, state.scrollTop);
-      return;
-    }
-
-    const back = state.pathname === pathname;
-    back ? storage.back() : (scrollTop = storage.forward().scrollTop);
-
-    void navigate.goto(globalThis.location, false, () => {
-      globalThis.scrollTo(0, scrollTop ?? 0);
-      navigation_event.end("history");
-    });
   });
 
   globalThis.addEventListener("click", event => {

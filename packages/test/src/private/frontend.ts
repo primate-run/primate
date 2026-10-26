@@ -558,6 +558,81 @@ function frontend(dirname: string) {
     await forward.waitfor(() => forward.pathname() === "/bundle-protected");
   });
 
+  for (const direction of ["back", "forward"] as const) {
+    test.case(`failed ${direction} refreshes the restored route`,
+      async assert => {
+        if (!csr) return;
+
+        const eventually = async (condition: () => boolean) => {
+          const start = Date.now();
+          while (Date.now() - start < 5000) {
+            if (condition()) return;
+            await new Promise(resolve => setTimeout(resolve, 10));
+          }
+          throw new Error("Timed out waiting for history restoration");
+        };
+
+        await using tab = await browser.open();
+        await tab.goto("/pathname");
+        const { document, location } = tab.window;
+        const link = document.createElement("a");
+        link.href = "/pathname?filter=next";
+        document.body.append(link);
+        link.click();
+        await tab.waitfor(() => location.search === "?filter=next");
+        if (direction === "forward") {
+          await tab.back();
+          await tab.waitfor(() => location.search === "");
+        }
+
+        const target = direction === "back" ? "" : "?filter=next";
+        const restored = direction === "back" ? "?filter=next" : "";
+        const fetch = tab.window.fetch.bind(tab.window);
+        const refreshes: string[] = [];
+        let release_history: (() => void) | undefined;
+        let release_wrong: (() => void) | undefined;
+        delete document.documentElement.dataset.refresh;
+        tab.window.fetch = ((...args: Parameters<typeof fetch>) => {
+          const url = new URL(String(args[0]), location.href);
+          if (url.pathname !== "/pathname") return fetch(...args);
+          if (url.search === target && !is.defined(release_history)) {
+            return new Promise(resolve => {
+              release_history = () => resolve(new tab.window.Response("failed", {
+                headers: { "Content-Type": "application/json" },
+                status: 500,
+              }));
+            });
+          }
+          refreshes.push(url.pathname + url.search);
+          if (url.search === target) {
+            return new Promise(resolve => {
+              release_wrong = () => resolve(fetch(args[0], {
+                ...args[1], signal: undefined,
+              }));
+            });
+          }
+          return fetch(...args);
+        }) as typeof fetch;
+
+        const moving = direction === "back" ? tab.back() : tab.forward();
+        await eventually(() => is.defined(release_history));
+        await tab.click("#public-refresh");
+        release_history?.();
+        await eventually(() => location.search === restored);
+        release_wrong?.();
+        await moving;
+        await eventually(() =>
+          document.documentElement.dataset.refresh === "true");
+
+        assert(tab.pathname()).equals("/pathname");
+        assert(location.search).equals(restored);
+        assert(tab.get("#query").text()).equals(
+          direction === "back" ? "next" : "",
+        );
+        assert(refreshes).equals([`/pathname${restored}`]);
+      });
+  }
+
   test.case("superseded history failures do not roll back", async assert => {
     if (!csr) return;
     const eventually = async (condition: () => boolean) => {
@@ -1069,6 +1144,89 @@ function frontend(dirname: string) {
     assert(history.length).equals(length);
     assert(history.state).equals(state);
   });
+
+  for (const fail_navigation of [false, true]) {
+    const outcome = fail_navigation ? "failed" : "successful";
+    const name = `background refresh waits for ${outcome} link navigation`;
+    test.case(name, async assert => {
+      if (!csr) return;
+
+      await using tab = await browser.open();
+      await tab.goto("/pathname");
+      const { document, location } = tab.window;
+      const revision = tab.get("#revision").text();
+      delete document.documentElement.dataset.refresh;
+      const fetch = tab.window.fetch.bind(tab.window);
+      let release_refresh: (() => void) | undefined;
+      let release_navigation: (() => void) | undefined;
+      let original_refreshes = 0;
+      let destination_refreshes = 0;
+      let navigation_requests = 0;
+      let prevented = false;
+
+      tab.window.fetch = ((...args: Parameters<typeof fetch>) => {
+        const url = new URL(String(args[0]), location.href);
+        if (url.pathname === "/pathname") {
+          original_refreshes++;
+          if (original_refreshes === 1) {
+            return new Promise(resolve => {
+              release_refresh = () => resolve(fetch(args[0], {
+                ...args[1], signal: undefined,
+              }));
+            });
+          }
+        }
+        if (url.pathname === "/pathnamed") {
+          navigation_requests++;
+          if (navigation_requests === 1) {
+            return new Promise(resolve => {
+              release_navigation = () => resolve(fail_navigation
+                ? new tab.window.Response("failed", {
+                  headers: {
+                    "Content-Type": "application/json",
+                    "Primate-Response": "view",
+                  },
+                  status: 500,
+                })
+                : fetch(args[0], { ...args[1], signal: undefined }));
+            });
+          }
+          destination_refreshes++;
+        }
+        return fetch(...args);
+      }) as typeof fetch;
+
+      await tab.click("#public-refresh");
+      await tab.waitfor(() => is.defined(release_refresh));
+      tab.window.addEventListener("click", event => {
+        if (event.target === document.getElementById("next")) {
+          prevented = event.defaultPrevented;
+        }
+      }, { once: true });
+      await tab.click("#next");
+      await tab.waitfor(() => is.defined(release_navigation));
+      await tab.click("#public-refresh");
+      assert(prevented).true();
+      assert(destination_refreshes).equals(0);
+
+      release_refresh?.();
+      release_navigation?.();
+      if (fail_navigation) {
+        await tab.waitfor(() => original_refreshes === 2
+          && tab.get("#revision").text() !== revision
+          && document.documentElement.dataset.refresh === "true", 10000);
+        assert(tab.pathname()).equals("/pathname");
+        assert(tab.get("#pathname").text()).equals("/pathname");
+        assert(destination_refreshes).equals(0);
+      } else {
+        await tab.waitfor(() => tab.pathname() === "/pathnamed"
+          && destination_refreshes === 1
+          && document.documentElement.dataset.refresh === "true", 10000);
+        assert(tab.get("#pathname").text()).equals("/pathnamed");
+        assert(original_refreshes).equals(1);
+      }
+    });
+  }
 
   test.case("failed public refresh preserves current route", async assert => {
     if (!csr) return;

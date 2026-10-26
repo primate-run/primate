@@ -69,10 +69,46 @@ type NavigationResult = "completed" | "failed" | "superseded" | "unloading";
 
 let current = 0;
 let controller: AbortController | undefined;
+let foreground: number | undefined;
+let running_refresh: number | undefined;
+let pending_refresh: {
+  promise: Promise<boolean>;
+  resolve: (result: boolean) => void;
+} | undefined;
 const supersede = () => {
   controller?.abort();
   controller = new AbortController();
   return ++current;
+};
+const queue_refresh = () => {
+  if (is.undefined(pending_refresh)) {
+    let resolve!: (result: boolean) => void;
+    const promise = new Promise<boolean>(done => resolve = done);
+    pending_refresh = { promise, resolve };
+  }
+  return pending_refresh.promise;
+};
+const flush_refresh = () => {
+  if (is.undefined(pending_refresh) || is.defined(foreground)
+    || is.defined(running_refresh)) return;
+  const pending = pending_refresh;
+  pending_refresh = undefined;
+  void run_refresh().then(pending.resolve);
+};
+const begin = () => {
+  if (is.defined(running_refresh)) {
+    // A foreground operation aborts the refresh, but must not lose the update.
+    queue_refresh();
+    running_refresh = undefined;
+  }
+  const operation = supersede();
+  foreground = operation;
+  return operation;
+};
+const finish = (operation: number) => {
+  if (foreground !== operation) return;
+  foreground = undefined;
+  flush_refresh();
 };
 const active = (operation: number) => operation === current;
 const signal = (operation: number) => {
@@ -115,9 +151,11 @@ async function goto(
   target: Location,
   state = false,
   after?: (destination: URL) => void,
-  operation = supersede(),
+  operation?: number,
   preserve_location = false,
 ): Promise<NavigationResult> {
+  const owned = is.undefined(operation);
+  operation ??= begin();
   try {
     const { scrollTop } = globalThis.document.scrollingElement!;
     const { location } = globalThis;
@@ -137,8 +175,11 @@ async function goto(
       if (!await update(data, () => operation === current)
         || operation !== current) return "superseded";
       if (state) {
-        storage.new({ hash: location.hash, pathname: location.pathname, scrollTop });
-        storage.push({}, requested.pathname + requested.search + requested.hash);
+        storage.new({
+          hash: location.hash, pathname: location.pathname, scrollTop,
+        });
+        storage.push({},
+          requested.pathname + requested.search + requested.hash);
       }
       after?.(requested);
       return "completed";
@@ -157,16 +198,33 @@ async function goto(
     if (operation !== current) return "superseded";
     console.warn(error);
     return "failed";
+  } finally {
+    if (owned) finish(operation);
   }
 }
 
-async function refresh() {
+async function run_refresh() {
   const operation = supersede();
+  running_refresh = operation;
   const { hash, pathname, search } = globalThis.location;
-  const result = await goto({ hash, pathname, search }, false, () => {
-    navigation_event.end("refresh");
-  }, operation, true);
-  return result === "completed";
+  try {
+    const result = await goto({ hash, pathname, search }, false, () => {
+      navigation_event.end("refresh");
+    }, operation, true);
+    return result === "completed";
+  } finally {
+    if (running_refresh === operation) {
+      running_refresh = undefined;
+      flush_refresh();
+    }
+  }
+}
+
+function refresh() {
+  if (is.defined(foreground) || is.defined(running_refresh)) {
+    return queue_refresh();
+  }
+  return run_refresh();
 }
 
 async function go(
@@ -193,56 +251,74 @@ async function go(
   event?.preventDefault();
 
   if (options.shallow === true && location.pathname === pathname) {
-    supersede();
-    const target = `${pathname}${search}${hash}`;
-    if (options.replace === true) {
-      storage.replace({}, target, false);
-    } else {
-      const { scrollTop } = globalThis.document.scrollingElement!;
-      storage.new({
-        hash: location.hash,
-        pathname: location.pathname,
-        scrollTop,
-      });
-      storage.push({}, target, false);
+    const operation = begin();
+    try {
+      const target = `${pathname}${search}${hash}`;
+      if (options.replace === true) {
+        storage.replace({}, target, false);
+      } else {
+        const { scrollTop } = globalThis.document.scrollingElement!;
+        storage.new({
+          hash: location.hash,
+          pathname: location.pathname,
+          scrollTop,
+        });
+        storage.push({}, target, false);
+      }
+      root.shallow(url);
+    } finally {
+      finish(operation);
     }
-    root.shallow(url);
     return;
   }
 
   if (location.pathname !== pathname || location.search !== search) {
-    const operation = supersede();
-    const completed = await goto(url, true, destination => {
-      destination_hash = destination.hash;
-      scroll_hash(destination.hash);
-      navigation_event.end("navigate");
-    }, operation);
-    if (completed !== "completed") return;
-  }
-
-  if (location.hash !== destination_hash) {
-    const { scrollTop } = globalThis.document.scrollingElement!;
-    storage.new({ hash: location.hash, pathname: location.pathname, scrollTop, stop: true });
-    storage.push(
-      null,
-      `${location.pathname}${location.search}${destination_hash}`,
-      false,
-    );
-    scroll_hash(destination_hash);
+    const operation = begin();
+    try {
+      const completed = await goto(url, true, destination => {
+        destination_hash = destination.hash;
+        scroll_hash(destination.hash);
+        navigation_event.end("navigate");
+      }, operation);
+      if (completed !== "completed") return;
+    } finally {
+      finish(operation);
+    }
+  } else if (location.hash !== destination_hash) {
+    const operation = begin();
+    try {
+      const { scrollTop } = globalThis.document.scrollingElement!;
+      storage.new({
+        hash: location.hash, pathname: location.pathname, scrollTop, stop: true,
+      });
+      storage.push(
+        null,
+        `${location.pathname}${location.search}${destination_hash}`,
+        false,
+      );
+      scroll_hash(destination_hash);
+    } finally {
+      finish(operation);
+    }
   }
 }
 
 const shallow = (location: Location) => {
-  supersede();
-  root.shallow(new URL(
-    `${location.pathname}${location.search}${location.hash}`,
-    globalThis.location.href,
-  ));
+  const operation = begin();
+  try {
+    root.shallow(new URL(
+      `${location.pathname}${location.search}${location.hash}`,
+      globalThis.location.href,
+    ));
+  } finally {
+    finish(operation);
+  }
 };
 
 const navigate = {
   active,
-  begin: supersede,
+  begin,
+  finish,
   go,
   goto,
   refresh,

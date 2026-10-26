@@ -411,6 +411,7 @@ function createForm<Result = unknown, Values = unknown>(
       }]);
     } finally {
       setSubmitting(false);
+      if (is.defined(operation)) navigate.finish(operation);
     }
   }
 

@@ -36,8 +36,91 @@ test.case("begin aborts the preceding navigation", assert => {
   const signal = navigate.signal(first);
   assert(signal.aborted).false();
 
-  navigate.begin();
+  const second = navigate.begin();
   assert(signal.aborted).true();
+  navigate.finish(second);
+});
+
+const refresh_test = "refreshes coalesce and survive foreground interruptions";
+test.case(refresh_test, async assert => {
+  const originals = {
+    document: Object.getOwnPropertyDescriptor(globalThis, "document"),
+    end: navigation_event.end,
+    location: Object.getOwnPropertyDescriptor(globalThis, "location"),
+    refetch: transport.refetch,
+    same: root.same,
+    update: root.update,
+  };
+  const requests: Array<{
+    resolve: () => void;
+    signal: AbortSignal | null | undefined;
+    url: string;
+  }> = [];
+  let completions = 0;
+  navigation_event.end = () => { completions++; };
+  Object.assign(root, { same: () => true, update: () => undefined });
+  transport.refetch = async (url, init = {}) => await new Promise(resolve => {
+    requests.push({
+      url: url.toString(),
+      signal: init.signal,
+      resolve: () => resolve({
+        redirected: false,
+        requested: new URL(url, "https://primate.run"),
+        response: Response.json(data, {
+          headers: { "Primate-Response": "view" },
+        }),
+      }),
+    });
+  });
+  Object.defineProperties(globalThis, {
+    document: {
+      configurable: true,
+      value: { scrollingElement: { scrollTop: 0 } },
+    },
+    location: {
+      configurable: true,
+      value: new URL("https://primate.run/current"),
+    },
+  });
+
+  try {
+    const first = navigate.refresh();
+    const queued = navigate.refresh();
+    assert(navigate.refresh() === queued).true();
+    assert(requests.length).equals(1);
+
+    const foreground = navigate.begin();
+    assert(requests[0].signal?.aborted).true();
+    assert(navigate.refresh() === queued).true();
+    navigate.finish(foreground);
+    assert(requests.length).equals(2);
+
+    const next = navigate.begin();
+    assert(requests[1].signal?.aborted).true();
+    const last = navigate.refresh();
+    navigate.finish(next);
+    assert(requests.length).equals(3);
+
+    requests[0].resolve();
+    requests[1].resolve();
+    requests[2].resolve();
+    assert(await first).false();
+    assert(await queued).false();
+    assert(await last).true();
+    assert(completions).equals(1);
+    assert(requests.map(request => request.url)).equals([
+      "/current", "/current", "/current",
+    ]);
+  } finally {
+    navigation_event.end = originals.end;
+    Object.assign(root, { same: originals.same, update: originals.update });
+    transport.refetch = originals.refetch;
+    for (const name of ["document", "location"] as const) {
+      const descriptor = originals[name];
+      if (is.undefined(descriptor)) Reflect.deleteProperty(globalThis, name);
+      else Object.defineProperty(globalThis, name, descriptor);
+    }
+  }
 });
 
 test.case("superseding a stream aborts its deferred prop", async assert => {
@@ -102,7 +185,7 @@ test.case("superseding a stream aborts its deferred prop", async assert => {
     assert(result).equals("completed");
     assert(later).defined();
 
-    navigate.begin();
+    const superseding = navigate.begin();
     assert(aborted).true();
     try {
       await later;
@@ -110,6 +193,7 @@ test.case("superseding a stream aborts its deferred prop", async assert => {
     } catch (error) {
       assert((error as Error).name).equals("AbortError");
     }
+    navigate.finish(superseding);
   } finally {
     Object.assign(root, { same: originals.same, update: originals.update });
     transport.refetch = originals.refetch;
@@ -190,9 +274,10 @@ test.case("superseded form stops after deferred disposal", async assert => {
   try {
     const response = submit("/next", undefined, "POST");
     await dispose_entered.promise;
-    navigate.begin();
+    const superseding = navigate.begin();
     dispose_release.resolve();
     await response;
+    navigate.finish(superseding);
 
     assert(activated).equals(0);
     assert(discarded).equals(1);
@@ -255,10 +340,11 @@ test.case("superseded update does not complete after mount", async assert => {
     const operation = navigate.begin();
     const updating = navigate.update(data, () => navigate.active(operation));
     await mount_entered.promise;
-    navigate.begin();
+    const superseding = navigate.begin();
     mount_release.resolve();
 
     assert(await updating).false();
+    navigate.finish(superseding);
   } finally {
     Object.assign(assets, {
       activate: originals.activate,

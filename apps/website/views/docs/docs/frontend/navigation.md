@@ -74,6 +74,18 @@ request fails, is superseded by another navigation, redirects to another URL,
 or does not return a successful Primate route response. In those cases, the
 current view, URL, and history remain unchanged.
 
+Foreground navigation (including links, forms, and Back/Forward) takes priority
+over background refreshes. A refresh requested while navigation is in progress
+waits until it settles, then fetches the **current** route: the destination if
+navigation succeeded, or the original route if it failed. Requests during that
+time coalesce into one refresh. If navigation interrupts a running refresh,
+Primate discards its stale response and schedules a new refresh afterward.
+While a refresh is already running, additional requests coalesce into one
+trailing refresh. A promise for a refresh attempt interrupted by navigation
+resolves to `false`, even though Primate independently schedules a replacement
+refresh afterward. Calls queued during navigation share the result of the next
+attempt; if it is interrupted too, they likewise resolve to `false`.
+
 `refresh` is distinct from navigating to the current URL. A same-URL
 `navigate()` call keeps its existing no-op behavior.
 
