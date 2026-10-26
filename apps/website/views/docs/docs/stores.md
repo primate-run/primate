@@ -763,7 +763,7 @@ import p from "pema";
 const results = await db.sql({
   query: "SELECT name FROM users WHERE age > :age",
   params: { age: 18 },
-  output: p.array(p({ name: p.string })),
+  output: p.array({ name: p.string }),
 });
 ```
 

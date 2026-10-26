@@ -147,7 +147,7 @@ import p from "pema";
 const results = await db.sql({
   query: "SELECT name FROM users WHERE age > :age",
   params: { age: 18 },
-  output: p.array(p({ name: p.string })),
+  output: p.array({ name: p.string }),
 });
 ```
 
@@ -173,7 +173,7 @@ A query with no parameters omits `params`:
 ```ts
 const results = await db.sql({
   query: "SELECT name FROM users",
-  output: p.array(p({ name: p.string })),
+  output: p.array({ name: p.string }),
 });
 ```
 

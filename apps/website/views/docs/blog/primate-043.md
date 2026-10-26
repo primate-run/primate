@@ -271,7 +271,7 @@ import p from "pema";
 const users = await db.sql({
   query: "SELECT name FROM users WHERE age > :age",
   params: { age: 18 },
-  output: p.array(p({ name: p.string })),
+  output: p.array({ name: p.string }),
 });
 ```
 
@@ -531,7 +531,7 @@ instead of an input schema.
 const findByAge = db.sql({
   input: p({ age: p.u8 }),
   query: "SELECT name FROM users WHERE age > :age",
-  output: p.array(p({ name: p.string })),
+  output: p.array({ name: p.string }),
 });
 const users = await findByAge({ age: 18 });
 
@@ -539,7 +539,7 @@ const users = await findByAge({ age: 18 });
 const users = await db.sql({
   query: "SELECT name FROM users WHERE age > :age",
   params: { age: 18 },
-  output: p.array(p({ name: p.string })),
+  output: p.array({ name: p.string }),
 });
 ```
 

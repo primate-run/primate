@@ -80,10 +80,10 @@ field:
 
 ```ts
 const Cart = p.json(p({
-  items: p.array(p({
+  items: p.array({
     sku: p.string,
     quantity: p.u16,
-  })),
+  }),
 }));
 ```
 
