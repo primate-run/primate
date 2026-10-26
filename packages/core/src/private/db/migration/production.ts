@@ -1,7 +1,9 @@
 import type AppFacade from "#app/Facade";
 import type { MigrationEntry } from "#db/migration/declaration";
 import migration_plan from "#db/migration/plan";
-import migration_store_module from "#db/migration/store";
+import migration_store_module, {
+  type MigrationStoreConfig,
+} from "#db/migration/store";
 import E from "#errors";
 import is from "@rcompat/is";
 
@@ -14,17 +16,17 @@ export type MigrationStatus = {
   status: "clean" | "pending";
 };
 
-function migration_store(facade: AppFacade) {
+function migration_config(facade: AppFacade) {
   const config = facade.config("migrations");
   if (is.undefined(config)) throw E.config_missing("migrations");
-  return migration_store_module.create(config);
+  return config;
 }
 
-export async function migration_status(
-  facade: AppFacade,
+async function migration_status_unlocked(
+  config: MigrationStoreConfig,
   migrations: MigrationEntry[],
 ): Promise<MigrationStatus> {
-  const Migration = migration_store(facade);
+  const Migration = migration_store_module.create(config);
   await Migration.create();
   const applied = await Migration.find({ sort: { id: "desc" } });
   const plan = migration_plan(
@@ -39,15 +41,23 @@ export async function migration_status(
   };
 }
 
+export async function migration_status(
+  facade: AppFacade,
+  migrations: MigrationEntry[],
+): Promise<MigrationStatus> {
+  const config = migration_config(facade);
+  return await migration_store_module.exclusive(config,
+    () => migration_status_unlocked(config, migrations));
+}
+
 export async function apply_migrations(
   facade: AppFacade,
   migrations: MigrationEntry[],
 ) {
-  const config = facade.config("migrations");
-  if (is.undefined(config)) throw E.config_missing("migrations");
+  const config = migration_config(facade);
   return await migration_store_module.exclusive(config, async () => {
-    const status = await migration_status(facade, migrations);
-    const Migration = migration_store(facade);
+    const status = await migration_status_unlocked(config, migrations);
+    const Migration = migration_store_module.create(config);
     const newly_applied: { id: string; name: string }[] = [];
     const pending = new Set(status.pending.map(({ id }) => id));
     const by_id = new Map(migrations.map(entry => [entry.id, entry]));
@@ -60,7 +70,7 @@ export async function apply_migrations(
     }
 
     return {
-      ...await migration_status(facade, migrations),
+      ...await migration_status_unlocked(config, migrations),
       newly_applied,
     };
   });

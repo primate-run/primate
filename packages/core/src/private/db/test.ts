@@ -2727,7 +2727,12 @@ async function upgrade(db: DB, table: string, plan: UpgradePlan) {
   }
 }
 
-const migration = { apply, exclusive: migration_store.exclusive, upgrade };
+const migration = {
+  apply,
+  beginUpgradeRecovery: migration_store.begin_upgrade_recovery,
+  exclusive: migration_store.exclusive,
+  upgrade,
+};
 const db_test = Object.assign(setup, { migration });
 
 export default db_test;

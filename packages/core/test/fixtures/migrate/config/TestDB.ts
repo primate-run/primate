@@ -28,7 +28,7 @@ export default class TestDB {
     }
     try {
       return JSON.parse(await readFile(this.file, "utf8"), (key, value) =>
-        key === "applied" ? new Date(value) : value,
+        key === "applied" || key === "acquired" ? new Date(value) : value,
       );
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};

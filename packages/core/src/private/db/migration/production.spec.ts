@@ -2,6 +2,7 @@ import type AppFacade from "#app/Facade";
 import type DB from "#db/DB";
 import MemoryDB from "#db/MemoryDB";
 import migration_entrypoint from "#db/migration/entrypoint";
+import migration_store from "#db/migration/store";
 import {
   apply_migrations,
   type MigrationEntry,
@@ -91,6 +92,33 @@ test.case("production migrations apply in topological order", async assert => {
     { id: "00000002", name: "second.ts" },
   ]);
   assert(result.status).equals("clean");
+});
+
+test.case("status and apply reject unresolved upgrade recovery", async assert => {
+  const applied: string[] = [];
+  const entries = migrations(applied);
+  const db = new MemoryDB();
+  const fixture_ = fixture(entries, db);
+  const config = { db, table: "migration" };
+  const token = crypto.randomUUID();
+  await migration_store.begin_upgrade_recovery(config, token);
+
+  for (const operation of [migration_status, apply_migrations]) {
+    let message = "";
+    try {
+      await operation(fixture_.facade, entries);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    assert(message).includes("upgrade recovery");
+    assert(message).includes("Retry the matching migration upgrade");
+  }
+  assert(applied).equals([]);
+
+  await migration_store.finish_upgrade_recovery(config, token);
+  const result = await apply_migrations(fixture_.facade, entries);
+  assert(result.newly_applied.length).equals(2);
+  assert(applied).equals(["first", "second"]);
 });
 
 test.case("overlapping migration apply runs only one body", async assert => {

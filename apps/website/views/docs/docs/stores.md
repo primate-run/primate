@@ -486,8 +486,8 @@ ledger IDs, and an applied child whose parent is absent.
 
 `migration status` shows applied heads and pending revisions. `migration apply`
 runs each pending declaration once and records its revision ID in the ledger.
-Before reading or replacing the ledger, `apply` and the confirmed 0.42 upgrade
-claim an `apply` row in a companion
+Before reading or replacing the ledger, `status`, `apply`, and the confirmed
+0.42 upgrade claim an `apply` row in a companion
 `<table>__primate_lock` table in the configured migration database. An
 overlapping apply or upgrade fails before running a migration body, snapshotting
 or replacing the ledger. Ordinary success and errors release the claim, so a
@@ -556,6 +556,10 @@ npx primate migration upgrade
 Primate writes `migrations/.primate-042-upgrade.json` and prints each legacy
 filename, its generated revision ID, and its predecessor ID. Re-running
 preparation reuses this file; it never silently generates a different mapping.
+The `entries` mapping is stable and may be carried through development, staging
+and production. Snapshot, recovery and completion fields describe the most
+recent target only; the command never treats them as proof that another
+database or restored backup has been converted.
 
 Wrap each existing migration body with the corresponding declaration. For
 example, convert:
@@ -595,6 +599,22 @@ migration body. If the process is interrupted, keep the plan file and rerun the
 confirmed command; use its ledger snapshot together with the database backup
 for recovery. Do not delete the plan until the upgraded application has been
 verified.
+
+While this recovery is unresolved, development and production `status`,
+`apply`, and application startup reject the partial ledger. They do not report
+it as pending or execute migration bodies. Only a confirmed upgrade whose plan
+matches the database recovery marker may resume. After it restores and verifies
+the complete ledger, Primate clears the marker and ordinary status, apply, and
+startup checks can proceed.
+
+Run confirmed conversion separately against each environment and take a fresh
+backup there. Primate validates the live schema and ledger every time. A live
+numeric ledger replaces stale environment-specific snapshot state while keeping
+the assigned revision IDs, so different applied prefixes and timestamps remain
+local to each database. An absent or empty ledger is not populated from a plan's
+old snapshot unless that database contains the matching durable recovery marker
+written before replacement. Restoring a numeric backup is therefore detected
+and converted again rather than being hidden by `completed: true` in the file.
 
 Stop every application and 0.42 migration process that can write the legacy
 ledger before confirmed conversion, and keep them stopped until the upgraded

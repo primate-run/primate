@@ -1,8 +1,10 @@
 import SQLite from "#SQLite";
+import type { As } from "@primate/core/db";
 import baseTest from "@primate/core/db/test";
 import testSQL from "@primate/core/db/testSQL";
 import is from "@rcompat/is";
 import test from "@rcompat/test";
+import type { Dict } from "@rcompat/type";
 import { rm } from "node:fs/promises";
 import p from "pema";
 
@@ -83,7 +85,7 @@ test.case("migration conversion excludes apply and another conversion",
       }
     }
 
-    const plan = {
+    const plan: Parameters<typeof baseTest.migration.upgrade>[2] = {
       version: 1 as const,
       entries: [1, 2].map((legacy, index) => ({
         file: `${legacy}-migration.ts`,
@@ -167,6 +169,167 @@ test.case("migration conversion excludes apply and another conversion",
       converting.close();
       applying.close();
       overlapping.close();
+      await rm(database, { force: true });
+    }
+  });
+
+for (const failure_index of [0, 1]) {
+  test.case(`upgrade recovery blocks apply after restore ${failure_index}`,
+    async assert => {
+      const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+      const table = `migration_recovery_${failure_index}`;
+      const plan: Parameters<typeof baseTest.migration.upgrade>[2] = {
+        version: 1,
+        entries: [1, 2].map((legacy, index) => ({
+          file: `${legacy}-migration.ts`,
+          legacy,
+          id: `0000000${legacy}`,
+          parents: index === 0 ? [] : [`0000000${legacy - 1}`],
+        })),
+      };
+      const legacy = {
+        table,
+        pk: "id",
+        generate_pk: false,
+        types: { id: "u16", applied: "datetime" },
+      } as const;
+
+      class FailingSQLite extends SQLite {
+        #restored = 0;
+
+        override async create<O extends Dict>(as: As, record: Dict) {
+          if (
+            as.table === table && is.string(record.id) &&
+            this.#restored === failure_index
+          ) {
+            throw new Error("forced restore failure");
+          }
+          if (as.table === table && is.string(record.id)) this.#restored++;
+          return await super.create<O>(as, record);
+        }
+      }
+
+      const seed = new SQLite({ database });
+      try {
+        await seed.schema.create(table, { name: "id", generate: false },
+          legacy.types);
+        await seed.create(legacy, {
+          id: 1,
+          applied: new Date("2026-01-01T00:00:00.000Z"),
+        });
+        await seed.create(legacy, {
+          id: 2,
+          applied: new Date("2026-01-02T00:00:00.000Z"),
+        });
+        seed.close();
+
+        let conversion_failed = false;
+        try {
+          await baseTest.migration.upgrade(
+            new FailingSQLite({ database }),
+            table,
+            plan,
+          );
+        } catch {
+          conversion_failed = true;
+        }
+        assert(conversion_failed).true();
+
+        let runs = 0;
+        const migrations = plan.entries.map(entry => ({
+          ...entry,
+          name: entry.file,
+          run() {
+            runs++;
+          },
+        }));
+        let message = "";
+        try {
+          await baseTest.migration.apply(
+            new SQLite({ database }),
+            table,
+            migrations,
+          );
+        } catch (error) {
+          message = (error as Error).message;
+        }
+        assert(message).includes("upgrade recovery");
+        assert(runs).equals(0);
+
+        await baseTest.migration.upgrade(
+          new SQLite({ database }),
+          table,
+          plan,
+        );
+        const applied = await baseTest.migration.apply(
+          new SQLite({ database }),
+          table,
+          migrations,
+        );
+        assert(applied.newly_applied).equals([]);
+        assert(runs).equals(0);
+      } finally {
+        seed.close();
+        await rm(database, { force: true });
+      }
+    });
+}
+
+test.case("completed conversion revalidates a restored numeric ledger",
+  async assert => {
+    const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+    const table = "migration_restored";
+    const legacy = {
+      table,
+      pk: "id",
+      generate_pk: false,
+      types: { id: "u16", applied: "datetime" },
+    } as const;
+    const plan: Parameters<typeof baseTest.migration.upgrade>[2] = {
+      version: 1 as const,
+      entries: [{
+        file: "1-migration.ts",
+        legacy: 1,
+        id: "00000001",
+        parents: [],
+      }],
+    };
+    const first = new SQLite({ database });
+    try {
+      await first.schema.create(table, { name: "id", generate: false },
+        legacy.types);
+      await first.create(legacy, {
+        id: 1,
+        applied: new Date("2020-01-01T00:00:00.000Z"),
+      });
+      await baseTest.migration.upgrade(first, table, plan);
+      assert(plan.completed).true();
+
+      const restored = new SQLite({ database });
+      await restored.schema.delete(table);
+      await restored.schema.create(table, { name: "id", generate: false },
+        legacy.types);
+      await restored.create(legacy, {
+        id: 1,
+        applied: new Date("2021-01-01T00:00:00.000Z"),
+      });
+      restored.close();
+
+      await baseTest.migration.upgrade(new SQLite({ database }), table, plan);
+      const reopened = new SQLite({ database });
+      const rows = await reopened.read({
+        table,
+        pk: "id",
+        generate_pk: false,
+        types: { id: "string", applied: "datetime" },
+      }, { where: {} });
+      assert(rows.map(row => row.id)).equals(["00000001"]);
+      assert(rows.map(row => is.date(row.applied)
+        ? row.applied.toISOString()
+        : "invalid")).equals(["2021-01-01T00:00:00.000Z"]);
+      reopened.close();
+    } finally {
+      first.close();
       await rm(database, { force: true });
     }
   });

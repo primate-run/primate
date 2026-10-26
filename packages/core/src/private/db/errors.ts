@@ -341,6 +341,12 @@ function migration_upgrade_ledger_snapshot_mismatch() {
 function migration_upgrade_ledger_verify() {
   return t`Converted migration ledger failed verification; restore from the saved plan or database backup.`;
 }
+function migration_upgrade_recovery_mismatch(lock: string) {
+  return t`Migration upgrade recovery state in ${lock} does not match this conversion plan. Restore the matching .primate-042-upgrade.json or restore the database backup before retrying.`;
+}
+function migration_upgrade_recovery_pending(lock: string, acquired: Date) {
+  return t`Migration upgrade recovery in ${lock} is incomplete since ${acquired.toISOString()}. Retry the matching migration upgrade before checking status or applying migrations.`;
+}
 function sql_placeholder_missing(key: string) {
   return t`parameter ${key} has no matching placeholder in query`;
 }
@@ -384,6 +390,8 @@ const MISC = error.coded({
   migration_upgrade_ledger_unknown,
   migration_upgrade_ledger_snapshot_mismatch,
   migration_upgrade_ledger_verify,
+  migration_upgrade_recovery_mismatch,
+  migration_upgrade_recovery_pending,
   unapplied_migrations,
   sql_placeholder_missing,
   sql_input_missing,

@@ -4,6 +4,7 @@ import {
   prepare_upgrade,
   type UpgradePlan,
 } from "#db/migration/upgrade";
+import migration_store from "#db/migration/store";
 import is from "@rcompat/is";
 import runtime from "@rcompat/runtime";
 import test from "@rcompat/test";
@@ -121,6 +122,87 @@ for (const applied of [2, 3]) {
     });
 }
 
+test.case("reuses stable mappings across independent numeric ledgers",
+  async assert => {
+    const plan: UpgradePlan = {
+      version: 1,
+      entries: [1, 2, 3].map((legacy, index) => ({
+        file: `${legacy}-migration.ts`,
+        legacy,
+        id: `0000000${legacy}`,
+        parents: index === 0 ? [] : [`0000000${legacy - 1}`],
+      })),
+    };
+    const root = await runtime.projectRoot();
+    const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
+    await file.writeJSON(plan);
+    try {
+      for (const [environment, applied] of [1, 2].entries()) {
+        const db = new MemoryDB();
+        const table = `migration_environment_${environment}`;
+        const legacy = {
+          table,
+          pk: "id",
+          generate_pk: false,
+          types: { id: "u16", applied: "datetime" },
+        } as const;
+        await db.schema.create(table, { name: "id", generate: false },
+          legacy.types);
+        const timestamps = Array.from({ length: applied }, (_, index) =>
+          new Date(Date.UTC(2020 + environment, 0, index + 1)));
+        for (let index = 0; index < applied; index++) {
+          await db.create(legacy, {
+            id: index + 1,
+            applied: timestamps[index],
+          });
+        }
+
+        await convert_ledger(file, plan, { db, table });
+        assert(plan.ledger?.map(row => row.applied))
+          .equals(timestamps.map(date => date.toISOString()));
+        assert(plan.recovery?.table).equals(table);
+        assert(plan.completed).true();
+      }
+    } finally {
+      await file.remove();
+    }
+  });
+
+test.case("does not restore another target snapshot into an empty database",
+  async assert => {
+    const db = new MemoryDB();
+    const table = "migration_empty_target";
+    const plan: UpgradePlan = {
+      version: 1,
+      entries: [{
+        file: "1-root.ts",
+        legacy: 1,
+        id: "00000001",
+        parents: [],
+      }],
+      ledger: [{
+        legacy: 1,
+        id: "00000001",
+        applied: "2020-01-01T00:00:00.000Z",
+      }],
+      recovery: { table: "migration_other", token: crypto.randomUUID() },
+      completed: true,
+    };
+    const root = await runtime.projectRoot();
+    const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
+    await file.writeJSON(plan);
+    try {
+      await convert_ledger(file, plan, { db, table });
+      const converted = migration_store.create({ db, table });
+      assert(await converted.find()).equals([]);
+      assert(plan.ledger).equals([]);
+      assert(plan.recovery?.table).equals(table);
+      assert(plan.completed).true();
+    } finally {
+      await file.remove();
+    }
+  });
+
 test.case("rejects an inconsistent ledger before deleting it", async assert => {
   const db = new MemoryDB();
   const table = "migration_inconsistent";
@@ -163,7 +245,7 @@ test.case("rejects an inconsistent ledger before deleting it", async assert => {
   }
 });
 
-test.case("rejects changed legacy ledger after saving its snapshot",
+test.case("refreshes a stale snapshot from the live numeric ledger",
   async assert => {
     const db = new MemoryDB();
     const table = "migration_changed_legacy";
@@ -185,24 +267,18 @@ test.case("rejects changed legacy ledger after saving its snapshot",
         id: "00000001",
         applied: "2020-01-01T00:00:00.000Z",
       }],
+      completed: true,
     };
     const root = await runtime.projectRoot();
     const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
     await file.writeJSON(plan);
-    const saved = await file.text();
     try {
-      let failed = false;
-      try {
-        await convert_ledger(file, plan, { db, table });
-      } catch {
-        failed = true;
-      }
-      assert(failed).true();
-      assert(plan.completed).undefined();
-      assert(await file.text()).equals(saved);
+      await convert_ledger(file, plan, { db, table });
+      assert(plan.completed).true();
+      assert(plan.ledger?.map(row => row.applied))
+        .equals(["2026-01-01T00:00:00.000Z"]);
       assert(await db.schema.introspect(table, "id")).equals({
-        id: ["u16"],
-        applied: ["datetime"],
+        id: ["string"], applied: ["datetime"],
       });
     } finally {
       await file.remove();
@@ -243,11 +319,16 @@ test.case("rejects changed timestamps in a partially converted ledger",
         id: "00000002",
         applied: "2020-01-02T00:00:00.000Z",
       }],
+      recovery: { table, token: crypto.randomUUID() },
     };
     const root = await runtime.projectRoot();
     const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
     await file.writeJSON(plan);
     try {
+      await migration_store.begin_upgrade_recovery(
+        { db, table },
+        plan.recovery!.token,
+      );
       let failed = false;
       try {
         await convert_ledger(file, plan, { db, table });
@@ -294,11 +375,16 @@ test.case("resumes a partially converted ledger with its saved timestamps",
         id: `0000000${index + 1}`,
         applied: timestamp,
       })),
+      recovery: { table, token: crypto.randomUUID() },
     };
     const root = await runtime.projectRoot();
     const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
     await file.writeJSON(plan);
     try {
+      await migration_store.begin_upgrade_recovery(
+        { db, table },
+        plan.recovery!.token,
+      );
       await convert_ledger(file, plan, { db, table });
       assert(plan.completed).true();
       assert(db.read(as, { where: {} }).map(row => is.date(row.applied)

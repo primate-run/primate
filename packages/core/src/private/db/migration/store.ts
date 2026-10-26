@@ -73,9 +73,52 @@ function create_lock({ table, db }: MigrationStoreConfig) {
   });
 }
 
+const UPGRADE = "upgrade";
+
+async function upgrade_recovery(store_config: MigrationStoreConfig) {
+  const Lock = create_lock(store_config);
+  await Lock.create();
+  return await Lock.try(UPGRADE);
+}
+
+async function assert_recovered(store_config: MigrationStoreConfig) {
+  const recovery = await upgrade_recovery(store_config);
+  if (is.defined(recovery)) {
+    throw db_errors.migration_upgrade_recovery_pending(
+      `${store_config.table}__primate_lock`,
+      recovery.acquired,
+    );
+  }
+}
+
+async function begin_upgrade_recovery(
+  store_config: MigrationStoreConfig,
+  token: string,
+) {
+  const Lock = create_lock(store_config);
+  await Lock.create();
+  const existing = await Lock.try(UPGRADE);
+  if (is.defined(existing)) {
+    if (existing.owner !== token) {
+      throw db_errors.migration_upgrade_recovery_mismatch(Lock.table);
+    }
+    return;
+  }
+  await Lock.insert({ id: UPGRADE, owner: token, acquired: new Date() });
+}
+
+async function finish_upgrade_recovery(
+  store_config: MigrationStoreConfig,
+  token: string,
+) {
+  const Lock = create_lock(store_config);
+  await Lock.delete({ where: { id: UPGRADE, owner: token } });
+}
+
 async function exclusive<O>(
   store_config: MigrationStoreConfig,
   operation: () => O | Promise<O>,
+  recover_upgrade = false,
 ) {
   assert_supported(store_config);
   const Lock = create_lock(store_config);
@@ -96,6 +139,7 @@ async function exclusive<O>(
   }
 
   try {
+    if (!recover_upgrade) await assert_recovered(store_config);
     return await operation();
   } finally {
     await Lock.delete({ where: { id: "apply", owner } });
@@ -106,6 +150,15 @@ async function load() {
   return create(await config());
 }
 
-const migration_store = { assert_supported, config, create, exclusive, load };
+const migration_store = {
+  assert_supported,
+  begin_upgrade_recovery,
+  config,
+  create,
+  exclusive,
+  finish_upgrade_recovery,
+  load,
+  upgrade_recovery,
+};
 
 export default migration_store;

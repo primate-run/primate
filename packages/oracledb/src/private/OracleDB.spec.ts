@@ -104,7 +104,11 @@ tests.case("migration conversion durably resumes an interrupted restore",
       id: `0000000${index + 1}`,
       applied,
     }));
-    const plan: UpgradePlan = { ...migration_plan(), ledger };
+    const plan: UpgradePlan = {
+      ...migration_plan(),
+      ledger,
+      recovery: { table, token: crypto.randomUUID() },
+    };
     const interrupted = new OracleDB(config);
     try {
       const converted = migration_as(table, false);
@@ -116,6 +120,10 @@ tests.case("migration conversion durably resumes an interrupted restore",
         id: ledger[0].id,
         applied: new Date(ledger[0].applied),
       });
+      await baseTest.migration.beginUpgradeRecovery(
+        { db: interrupted, table },
+        plan.recovery!.token,
+      );
       await interrupted.close();
 
       await baseTest.migration.upgrade(new OracleDB(config), table, plan);

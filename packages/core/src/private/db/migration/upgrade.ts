@@ -31,6 +31,10 @@ export type UpgradePlan = {
     id: string;
     applied: string;
   }>;
+  recovery?: {
+    table: string;
+    token: string;
+  };
   completed?: boolean;
 };
 
@@ -154,6 +158,19 @@ function parse_plan(value: unknown): UpgradePlan {
     );
     plan.ledger = ledger;
   }
+  if (is.defined(value.recovery)) {
+    if (
+      !is.dict(value.recovery) || !is.string(value.recovery.table) ||
+      !is.string(value.recovery.token) || value.recovery.table.length === 0 ||
+      value.recovery.token.length === 0 || !is.defined(plan.ledger)
+    ) {
+      throw E.migration_upgrade_plan_invalid();
+    }
+    plan.recovery = {
+      table: value.recovery.table,
+      token: value.recovery.token,
+    };
+  }
   if (value.completed === true) plan.completed = true;
   return plan;
 }
@@ -225,20 +242,53 @@ function converted_matches(
 async function snapshot_ledger(
   plan_file: FileRef,
   plan: UpgradePlan,
-  table: string,
-  db: DB,
+  config: MigrationStoreConfig,
 ) {
+  const { db, table } = config;
+  const recovery = await migration_store.upgrade_recovery(config);
+  const recovering = is.defined(recovery) &&
+    plan.recovery?.table === table &&
+    plan.recovery.token === recovery.owner;
+  if (is.defined(recovery) && !recovering) {
+    throw E.migration_upgrade_recovery_mismatch(`${table}__primate_lock`);
+  }
+
   const schema = await db.schema.introspect(table, "id");
   if (is.null(schema)) {
-    if (is.defined(plan.ledger)) return plan.ledger;
+    if (recovering && is.defined(plan.ledger)) {
+      return { already: false, ledger: plan.ledger, token: recovery.owner };
+    }
+    const token = crypto.randomUUID();
     plan.ledger = [];
+    plan.recovery = { table, token };
+    delete plan.completed;
     await plan_file.writeJSON(plan);
-    return plan.ledger;
+    await migration_store.begin_upgrade_recovery(config, token);
+    return { already: false, ledger: plan.ledger, token };
   }
   const id_types = Object.hasOwn(schema, "id") ? schema.id : [];
   if (id_types.includes("string")) {
-    if (is.defined(plan.ledger)) return plan.ledger;
-    throw E.migration_upgrade_ledger_already_string();
+    if (recovering && is.defined(plan.ledger)) {
+      return { already: false, ledger: plan.ledger, token: recovery.owner };
+    }
+    const MigrationStore = migration_store.create(config);
+    const rows = await MigrationStore.find({ sort: { id: "asc" } });
+    const by_id = new Map(plan.entries.map(entry => [entry.id, entry]));
+    const ledger = rows.map(row => {
+      const entry = by_id.get(row.id);
+      if (is.undefined(entry)) throw E.migration_applied_unknown(row.id);
+      return {
+        legacy: entry.legacy,
+        id: row.id,
+        applied: row.applied.toISOString(),
+      };
+    });
+    migration_plan(
+      plan.entries.map(entry => ({ ...entry, name: entry.file })),
+      ledger.map(row => row.id),
+    );
+    plan.ledger = ledger;
+    return { already: true, ledger, token: undefined };
   }
   if (!id_types.some(type => ["u8", "u16", "u32"].includes(type))) {
     throw E.migration_upgrade_ledger_type(id_types.join(", "));
@@ -260,15 +310,19 @@ async function snapshot_ledger(
     plan.entries.map(entry => ({ ...entry, name: entry.file })),
     ledger.map(row => row.id),
   );
-  if (is.defined(plan.ledger)) {
+  if (recovering && is.defined(plan.ledger)) {
     if (!same_snapshot(ledger, plan.ledger)) {
       throw E.migration_upgrade_ledger_snapshot_mismatch();
     }
-    return plan.ledger;
+    return { already: false, ledger: plan.ledger, token: recovery.owner };
   }
+  const token = crypto.randomUUID();
   plan.ledger = ledger;
+  plan.recovery = { table, token };
+  delete plan.completed;
   await plan_file.writeJSON(plan);
-  return plan.ledger;
+  await migration_store.begin_upgrade_recovery(config, token);
+  return { already: false, ledger: plan.ledger, token };
 }
 
 export async function convert_ledger(
@@ -280,8 +334,9 @@ export async function convert_ledger(
   migration_store.assert_supported(config);
   const { db, table } = config;
   try {
-    await migration_store.exclusive(config, async () => {
-      const ledger = await snapshot_ledger(plan_file, plan, table, db);
+    return await migration_store.exclusive(config, async () => {
+      const snapshot = await snapshot_ledger(plan_file, plan, config);
+      const { ledger } = snapshot;
       const schema = await db.schema.introspect(table, "id");
       const string_id = !is.null(schema) && Object.hasOwn(schema, "id") &&
         schema.id.includes("string");
@@ -310,7 +365,11 @@ export async function convert_ledger(
       }
       plan.completed = true;
       await plan_file.writeJSON(plan);
-    });
+      if (is.defined(snapshot.token)) {
+        await migration_store.finish_upgrade_recovery(config, snapshot.token);
+      }
+      return snapshot.already;
+    }, true);
   } finally {
     await db.close();
   }
@@ -336,10 +395,6 @@ export default async function upgrade_migrations(confirm = false) {
   }
 
   const plan = await read_plan(plan_file);
-  if (plan.completed === true) {
-    cli.print("Migration upgrade already completed.\n");
-    runtime.exit();
-  }
   await validate_declarations(dir, plan);
   if (!confirm) {
     cli.print("Migration declarations match the saved conversion plan.\n\n");
@@ -349,7 +404,9 @@ export default async function upgrade_migrations(confirm = false) {
     runtime.exit();
   }
 
-  await convert_ledger(plan_file, plan, config);
-  cli.print("Converted the migration ledger to revision IDs.\n");
+  const already = await convert_ledger(plan_file, plan, config);
+  cli.print(already
+    ? "Migration upgrade already completed.\n"
+    : "Converted the migration ledger to revision IDs.\n");
   runtime.exit();
 }
