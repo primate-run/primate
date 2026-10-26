@@ -1,6 +1,7 @@
 import SQLite from "#SQLite";
 import baseTest from "@primate/core/db/test";
 import testSQL from "@primate/core/db/testSQL";
+import is from "@rcompat/is";
 import test from "@rcompat/test";
 import { rm } from "node:fs/promises";
 import p from "pema";
@@ -53,6 +54,119 @@ test.case("migration claims are exclusive across database instances",
       release();
       first_db.close();
       second_db.close();
+      await rm(database, { force: true });
+    }
+  });
+
+test.case("migration conversion excludes apply and another conversion",
+  async assert => {
+    const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+    const table = "migration_upgrade";
+    let entered!: () => void;
+    let release!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; });
+    const blocked = new Promise<void>(resolve => { release = resolve; });
+
+    class PausedSQLite extends SQLite {
+      override get schema() {
+        const schema = super.schema;
+        return {
+          ...schema,
+          create: async (...args: Parameters<typeof schema.create>) => {
+            await schema.create(...args);
+            if (args[0] === table && args[2].id === "string") {
+              entered();
+              await blocked;
+            }
+          },
+        };
+      }
+    }
+
+    const plan = {
+      version: 1 as const,
+      entries: [1, 2].map((legacy, index) => ({
+        file: `${legacy}-migration.ts`,
+        legacy,
+        id: `0000000${legacy}`,
+        parents: index === 0 ? [] : [`0000000${legacy - 1}`],
+      })),
+    };
+    const legacy = {
+      table,
+      pk: "id",
+      generate_pk: false,
+      types: { id: "u16", applied: "datetime" },
+    } as const;
+    const seed = new SQLite({ database });
+    const converting = new PausedSQLite({ database });
+    const applying = new SQLite({ database });
+    const overlapping = new SQLite({ database });
+    let runs = 0;
+    let first: Promise<void> | undefined;
+    try {
+      await seed.schema.create(table, { name: "id", generate: false },
+        legacy.types);
+      await seed.create(legacy, {
+        id: 1,
+        applied: new Date("2026-01-01T00:00:00.000Z"),
+      });
+      await seed.create(legacy, {
+        id: 2,
+        applied: new Date("2026-01-02T00:00:00.000Z"),
+      });
+      seed.close();
+
+      first = baseTest.migration.upgrade(converting, table, plan);
+      await started;
+
+      const migrations = plan.entries.map(entry => ({
+        ...entry,
+        name: entry.file,
+        run() {
+          runs++;
+        },
+      }));
+      for (const operation of [
+        () => baseTest.migration.apply(applying, table, migrations),
+        () => baseTest.migration.upgrade(overlapping, table, plan),
+      ]) {
+        let message = "";
+        try {
+          await operation();
+        } catch (error) {
+          message = (error as Error).message;
+        }
+        assert(message).includes("is locked since");
+      }
+      assert(runs).equals(0);
+
+      release();
+      await first;
+      first = undefined;
+
+      const reopened = new SQLite({ database });
+      const rows = await reopened.read({
+        table,
+        pk: "id",
+        generate_pk: false,
+        types: { id: "string", applied: "datetime" },
+      }, { where: {}, sort: { id: "asc" } });
+      assert(rows.map(row => row.id)).equals(["00000001", "00000002"]);
+      assert(rows.map(row => is.date(row.applied)
+        ? row.applied.toISOString()
+        : "invalid")).equals([
+        "2026-01-01T00:00:00.000Z",
+        "2026-01-02T00:00:00.000Z",
+      ]);
+      reopened.close();
+    } finally {
+      release();
+      await first?.catch(() => undefined);
+      seed.close();
+      converting.close();
+      applying.close();
+      overlapping.close();
       await rm(database, { force: true });
     }
   });

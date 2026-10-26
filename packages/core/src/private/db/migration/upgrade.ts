@@ -280,35 +280,37 @@ export async function convert_ledger(
   migration_store.assert_supported(config);
   const { db, table } = config;
   try {
-    const ledger = await snapshot_ledger(plan_file, plan, table, db);
-    const schema = await db.schema.introspect(table, "id");
-    const string_id = !is.null(schema) && Object.hasOwn(schema, "id") &&
-      schema.id.includes("string");
-    if (!is.null(schema) && !string_id) {
-      await db.schema.delete(table);
-    }
-
-    const MigrationStore = migration_store.create(config);
-    await MigrationStore.create();
-    const current = await MigrationStore.find();
-    if (!converted_matches(current, ledger)) {
-      throw E.migration_upgrade_ledger_verify();
-    }
-    const existing = new Set(current.map(row => row.id));
-    for (const row of ledger) {
-      if (!existing.has(row.id)) {
-        await MigrationStore.insert({
-          id: row.id,
-          applied: new Date(row.applied),
-        });
+    await migration_store.exclusive(config, async () => {
+      const ledger = await snapshot_ledger(plan_file, plan, table, db);
+      const schema = await db.schema.introspect(table, "id");
+      const string_id = !is.null(schema) && Object.hasOwn(schema, "id") &&
+        schema.id.includes("string");
+      if (!is.null(schema) && !string_id) {
+        await db.schema.delete(table);
       }
-    }
-    const converted = await MigrationStore.find();
-    if (!converted_matches(converted, ledger, true)) {
-      throw E.migration_upgrade_ledger_verify();
-    }
-    plan.completed = true;
-    await plan_file.writeJSON(plan);
+
+      const MigrationStore = migration_store.create(config);
+      await MigrationStore.create();
+      const current = await MigrationStore.find();
+      if (!converted_matches(current, ledger)) {
+        throw E.migration_upgrade_ledger_verify();
+      }
+      const existing = new Set(current.map(row => row.id));
+      for (const row of ledger) {
+        if (!existing.has(row.id)) {
+          await MigrationStore.insert({
+            id: row.id,
+            applied: new Date(row.applied),
+          });
+        }
+      }
+      const converted = await MigrationStore.find();
+      if (!converted_matches(converted, ledger, true)) {
+        throw E.migration_upgrade_ledger_verify();
+      }
+      plan.completed = true;
+      await plan_file.writeJSON(plan);
+    });
   } finally {
     await db.close();
   }

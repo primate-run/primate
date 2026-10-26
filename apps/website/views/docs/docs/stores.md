@@ -486,18 +486,20 @@ ledger IDs, and an applied child whose parent is absent.
 
 `migration status` shows applied heads and pending revisions. `migration apply`
 runs each pending declaration once and records its revision ID in the ledger.
-Before reading the ledger, `apply` claims an `apply` row in a companion
+Before reading or replacing the ledger, `apply` and the confirmed 0.42 upgrade
+claim an `apply` row in a companion
 `<table>__primate_lock` table in the configured migration database. An
-overlapping invocation fails before running a migration body rather than
-executing it a second time. Ordinary success and errors release the claim, so a
+overlapping apply or upgrade fails before running a migration body, snapshotting
+or replacing the ledger. Ordinary success and errors release the claim, so a
 failed command does not require lock cleanup. Inspect and address any partial
-changes made by a failed migration body before retrying it.
+changes made by a failed migration body or conversion before retrying it.
 
 If the process is forcibly terminated, the claim remains to prevent an unsafe
 automatic retry. First confirm that no migration process is still running and
-inspect or restore any partially applied changes. Only then remove the `apply`
-row from `<table>__primate_lock` and rerun the command. Never remove a claim
-held by a live process.
+inspect or restore any partially applied changes. For an interrupted upgrade,
+also retain and inspect `.primate-042-upgrade.json` and its saved ledger
+snapshot. Only then remove the `apply` row from `<table>__primate_lock` and
+rerun the same command. Never remove a claim held by a live process.
 
 For production, `primate build` emits a self-contained migration entrypoint
 alongside the server. Run it before starting the server:
@@ -593,6 +595,13 @@ migration body. If the process is interrupted, keep the plan file and rerun the
 confirmed command; use its ledger snapshot together with the database backup
 for recovery. Do not delete the plan until the upgraded application has been
 verified.
+
+Stop every application and 0.42 migration process that can write the legacy
+ledger before confirmed conversion, and keep them stopped until the upgraded
+application is ready. Primate 0.42 does not know about the 0.43 companion lock,
+so the lock can serialize 0.43 apply and upgrade commands but cannot exclude a
+legacy writer. Run only one confirmed conversion at a time. If conversion is
+forcibly interrupted, follow the lock-recovery procedure above before retrying.
 
 ## Lifecycle
 

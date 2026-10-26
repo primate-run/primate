@@ -303,7 +303,7 @@ function migration_applied_parent_missing(id: string, parent: string) {
   return t`Applied migration ${id} has unapplied parent ${parent}.`;
 }
 function migration_apply_locked(table: string, lock: string, acquired: Date) {
-  return t`Migration apply for ${table} is locked since ${acquired.toISOString()}. If no migration process is running, remove the apply row from ${lock} and retry.`;
+  return t`Migration operation for ${table} is locked since ${acquired.toISOString()}. If no migration process is running, inspect the ledger and upgrade plan, remove the apply row from ${lock}, and retry.`;
 }
 function migration_database_unsupported(name: string) {
   return t`${name} cannot be used as migrations.db because it cannot provide atomic cross-process migration claims. Remove the migrations configuration; existing migration ledgers have no automatic transfer path.`;
