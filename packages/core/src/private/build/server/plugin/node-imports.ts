@@ -28,7 +28,9 @@ export default function plugin_server_node_imports(_app: BuildApp): Plugin {
             path: module_path,
             namespace: "file",
           };
-        } catch { }
+        } catch {
+          // Leave unresolved private imports to the remaining plugins.
+        }
 
         return null;
       });

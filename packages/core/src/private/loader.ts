@@ -5,7 +5,8 @@ import fs from "@rcompat/fs";
 
 type Loader = "file";
 
-export default function loader(extension: string, loader: Loader) {
+function loader(extension: string, loader: Loader): Module;
+function loader(extension: string, loader: string) {
   assert.true(loader === "file", E.build_unrecognized_loader(loader));
 
   const name = `loader-${extension}`;
@@ -32,3 +33,5 @@ export default function loader(extension: string, loader: Loader) {
 
   return Loader;
 }
+
+export default loader;

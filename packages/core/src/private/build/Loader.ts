@@ -13,6 +13,6 @@ type Loader<T extends LoaderType = LoaderType> = {
   type: T;
   extensions: string[];
   onLoad: OnLoad;
-} & (T extends "frontend" ? { client: boolean } : {});
+} & (T extends "frontend" ? { client: boolean } : object);
 
 export type { Loader, LoaderType, OnLoad };

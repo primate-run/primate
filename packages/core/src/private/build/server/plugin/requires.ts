@@ -21,7 +21,9 @@ export default function plugin_server_requires(_app: BuildApp): Plugin {
             });
 
             if (result.errors.length === 0) return null;
-          } catch { }
+          } catch {
+            // Failed package requires are externalized below.
+          }
 
           return { path: args.path, external: true };
         }

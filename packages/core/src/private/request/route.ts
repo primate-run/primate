@@ -40,26 +40,29 @@ class LayoutFailure {
 function wrap_hook(h: RequestHook): InternalHook {
   return async (request, next) => {
     let downstream: RouteResult | undefined;
-    let called_next = false;
+    const state = { called_next: false };
 
-    const response = await h(request, async r => {
-      if (called_next) throw E.hook_reused_next();
-      called_next = true;
-      downstream = await next(r);
-      return downstream.response;
-    });
+    const response = await (h as UnknownFunction)(
+      request,
+      async (r: RequestFacade) => {
+        if (state.called_next) throw E.hook_reused_next();
+        state.called_next = true;
+        downstream = await next(r);
+        return downstream.response;
+      },
+    );
 
     // hook returned nothing
     if (is.undefined(response)) {
-      if (called_next) throw E.hook_no_return();
+      if (state.called_next) throw E.hook_no_return();
       throw E.hook_bad_return();
     }
 
     // if the hook called next(), we preserve the downstream request (mutations) but
     // allow the hook to override the response by returning something else.
     return is.defined(downstream)
-      ? result(downstream.request, response)
-      : result(request, response);
+      ? result(downstream.request, response as ResponseLike)
+      : result(request, response as ResponseLike);
   };
 }
 
