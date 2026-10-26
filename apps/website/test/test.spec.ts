@@ -243,18 +243,31 @@ test.case("docs navigation adapts across responsive widths", async assert => {
   assert(document().querySelector("#docs-menu-button")).equals(null);
 });
 
-test.case("the visible 0.43 draft is listed and routable", async assert => {
+test.case("the 0.43 post is listed, routable and syndicated", async assert => {
   await using tab = await browser.open();
   await tab.goto("/blog");
   assert(tab.get('a[href="/blog/primate-043"]').exists()).true();
 
-  const draft = await tab.fetch("/blog/primate-043");
-  assert(draft.status).equals(200);
+  const post = await tab.fetch("/blog/primate-043");
+  assert(post.status).equals(200);
 
   const feed = await tab.fetch("/blog.rss");
   assert(await feed.text()).includes(
     "Primate 0.43: diamond migrations, deferred navigation and direct SQL",
   );
+});
+
+test.case("unpublished posts stay absent and unroutable", async assert => {
+  await using tab = await browser.open();
+  await tab.goto("/blog");
+  const href = "/blog/unpublished-fixture";
+  assert(tab.get(`a[href="${href}"]`).exists()).false();
+
+  const post = await tab.fetch(href);
+  assert(post.status).equals(404);
+
+  const feed = await tab.fetch("/blog.rss");
+  assert((await feed.text()).includes("Unpublished blog fixture")).false();
 });
 
 test.case("website route groups load once on demand", async assert => {

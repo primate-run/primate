@@ -1,21 +1,11 @@
 ---
 title: Primate 0.43: diamond migrations, deferred navigation and direct SQL
-epoch: 1791460800000
+epoch: 1793016000000
 author: terrablue
 published: true
 ---
 
-Today we're announcing the availability of the Primate 0.43 preview release.
-
-!!!
-This post is a visible draft. Primate 0.43 is still in development, and
-the remaining 0.43 work must be incorporated before release.
-!!!
-
-!!!
-XXX: Before finalizing 0.43, verify the diamond-migration and 0.42 upgrade text
-against the final 0.43 build, replace the draft epoch, and remove this notice.
-!!!
+Today we're announcing Primate 0.43.
 
 !!!
 If you're new to Primate, we recommend reading the [quickstart] page to get
@@ -654,6 +644,10 @@ snapshot and the database backup provide the recovery path. Read the complete
   skipping the submission with no explanation.
 - Native fragment navigation on a freshly loaded page no longer throws from
   Primate's `popstate` handler when client-navigation history is still empty.
+- Cross-frontend navigation now hands document-body ownership off cleanly when
+  React, Vue, Marko and Svelte replace one another in CSR or after hydration.
+- Solid source-workspace builds select the browser `<Head>` implementation in
+  the browser, avoiding a CSR crash from treating DOM children as SSR records.
 - Marko flushes mount-time reactive updates before a deferred value queues its
   render, so a native `<await>` boundary cannot remain on its placeholder after
   client navigation.
