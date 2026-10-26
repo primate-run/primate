@@ -13,10 +13,12 @@ All packages under the `@primate` namespace are officially supported.
 ## Setup
 
 * Join our Discord server at https://primate.run/chat to coordinate development
-* Install Flog 0.1.0, the exact version declared in the root `package.json`,
-  through the [official installer][flog-installer]:
-  `curl -fsSL https://flog.run/install | FLOG_VERSION=0.1.0 sh`. The installer
-  verifies the selected official release against its published SHA-256.
+* Install a reviewed Flog 0.1.x release compatible with the `devEngines` range
+  in the root `package.json` through the [official installer][flog-installer].
+  For example, the current verified patch is installed with
+  `curl -fsSL https://flog.run/install | FLOG_VERSION=0.1.8 sh`. The installer
+  requires an exact release and verifies it against its published SHA-256.
+  Record the exact patch used when reporting reproducible verification.
 * Run `flog install` in the repository root. It only installs the exact graph
   in the committed lock. After deliberately editing manifests, reconcile the
   lock with `flog lock` before installing.

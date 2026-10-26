@@ -19,8 +19,9 @@
 
 ## Package manager and commands
 
-- This is a Flog workspace. Use the exact Flog version declared in the root
-  `package.json` for dependency and workspace commands.
+- This is a Flog workspace. Use a reviewed Flog 0.1.x release compatible with
+  the `devEngines` range in the root `package.json` for dependency and workspace
+  commands. Record the exact patch release used for reproducible verification.
 - Keep `flog.lock` synchronized with package manifest changes.
 - Common root commands:
   - `flog run build:packages`

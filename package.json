@@ -3,11 +3,10 @@
   "type": "module",
   "license": "MIT",
   "private": true,
-  "packageManager": "flog@0.1.0",
   "devEngines": {
     "packageManager": {
       "name": "flog",
-      "version": "0.1.0",
+      "version": "0.1",
       "onFail": "error"
     }
   },
