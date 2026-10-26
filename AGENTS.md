@@ -33,6 +33,22 @@
 - Prefer focused package tests/builds for the files you changed, then mention exact verification commands in the task submission.
 - Use `flog lock` when a package manifest change requires lockfile reconciliation.
 
+## Lint policy
+
+- Every task must leave linting at exactly 0 errors and 0 warnings in every
+  affected workspace and file scope before submission.
+- Run the narrowest lint command that covers all changed files. If changes span
+  multiple workspaces or alter shared lint configuration, run the root
+  `flog run lint` command as well.
+- Pre-existing lint findings in an affected scope are not grandfathered. Fix
+  them within the task or report the task as blocked; do not submit with a
+  nonzero error or warning count.
+- Do not reach zero by weakening rules, adding blanket disables, or excluding
+  changed files. Any narrow suppression requires explicit maintainer approval
+  and an explanatory comment.
+- Record the exact lint commands and their 0-error/0-warning outcomes in the
+  task submission.
+
 ## Code conventions
 
 - Prefer `@rcompat/is` predicates over native type checks when an equivalent predicate exists, for example `is.array(value)` instead of `Array.isArray(value)`.
