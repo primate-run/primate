@@ -254,7 +254,17 @@ async function snapshot_ledger(
   }
 
   const schema = await db.schema.introspect(table, "id");
-  if (is.null(schema)) {
+  const empty_schema = !is.null(schema) && Object.keys(schema).length === 0;
+  if (empty_schema) {
+    const count = await db.read({
+      table,
+      pk: null,
+      generate_pk: false,
+      types: {},
+    }, { count: true, where: {} });
+    if (count > 0) throw E.migration_upgrade_ledger_schema();
+  }
+  if (is.null(schema) || empty_schema) {
     if (recovering && is.defined(plan.ledger)) {
       return { already: false, ledger: plan.ledger, token: recovery.owner };
     }
@@ -267,6 +277,7 @@ async function snapshot_ledger(
     return { already: false, ledger: plan.ledger, token };
   }
   const id_types = Object.hasOwn(schema, "id") ? schema.id : [];
+  if (id_types.length === 0) throw E.migration_upgrade_ledger_schema();
   if (id_types.includes("string")) {
     if (recovering && is.defined(plan.ledger)) {
       return { already: false, ledger: plan.ledger, token: recovery.owner };

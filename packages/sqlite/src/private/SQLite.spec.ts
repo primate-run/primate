@@ -275,6 +275,181 @@ for (const failure_index of [0, 1]) {
     });
 }
 
+test.case("conversion preserves a populated target without an id column",
+  async assert => {
+    const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+    const table = "migration_wrong_target";
+    const wrong = {
+      table,
+      pk: "key",
+      generate_pk: false,
+      types: { key: "u16", payload: "string" },
+    } as const;
+    const plan: Parameters<typeof baseTest.migration.upgrade>[2] = {
+      version: 1,
+      entries: [{
+        file: "1-migration.ts",
+        legacy: 1,
+        id: "00000001",
+        parents: [],
+      }],
+    };
+    const seed = new SQLite({ database });
+    try {
+      await seed.schema.create(table, { name: "key", generate: false },
+        wrong.types);
+      await seed.create(wrong, {
+        key: 1,
+        payload: "must survive invalid migration target",
+      });
+      const original_schema = await seed.schema.introspect(table, "id");
+      seed.close();
+
+      let message = "";
+      try {
+        await baseTest.migration.upgrade(
+          new SQLite({ database }),
+          table,
+          plan,
+        );
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      assert(message).includes("does not expose a supported ID column");
+      assert(plan.completed).undefined();
+      assert(plan.ledger).undefined();
+
+      const reopened = new SQLite({ database });
+      const schema = await reopened.schema.introspect(table, "id");
+      assert(schema).equals(original_schema);
+      assert(await reopened.read(wrong, { where: {} })).equals([{
+        key: 1,
+        payload: "must survive invalid migration target",
+      }]);
+      reopened.close();
+    } finally {
+      seed.close();
+      await rm(database, { force: true });
+    }
+  });
+
+test.case("conversion preserves a populated schema-less target",
+  async assert => {
+    const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+    const table = "migration_unmapped_target";
+    const plan: Parameters<typeof baseTest.migration.upgrade>[2] = {
+      version: 1,
+      entries: [{
+        file: "1-migration.ts",
+        legacy: 1,
+        id: "00000001",
+        parents: [],
+      }],
+    };
+    const seed = new SQLite({ database });
+    try {
+      await seed.sql(
+        `CREATE TABLE ${table} (` +
+        "key VARCHAR(100) PRIMARY KEY, payload VARCHAR(100))",
+      );
+      await seed.sql(
+        `INSERT INTO ${table} VALUES ('1', 'preserve me')`,
+      );
+      assert(await seed.schema.introspect(table, "id")).equals({});
+      seed.close();
+
+      let message = "";
+      try {
+        await baseTest.migration.upgrade(
+          new SQLite({ database }),
+          table,
+          plan,
+        );
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      assert(message).includes("does not expose a supported ID column");
+      assert(plan.completed).undefined();
+      assert(plan.ledger).undefined();
+
+      const reopened = new SQLite({ database });
+      assert(await reopened.schema.introspect(table, "id")).equals({});
+      assert(await reopened.read({
+        table,
+        pk: "key",
+        generate_pk: false,
+        types: { key: "string", payload: "string" },
+      }, { where: {} })).equals([{
+        key: "1",
+        payload: "preserve me",
+      }]);
+      reopened.close();
+    } finally {
+      seed.close();
+      await rm(database, { force: true });
+    }
+  });
+
+test.case("conversion preserves an unrecognized populated id type",
+  async assert => {
+    const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+    const table = "migration_wrong_id";
+    const wrong = {
+      table,
+      pk: "id",
+      generate_pk: false,
+      types: { id: "f64", applied: "datetime" },
+    } as const;
+    const applied = new Date("2026-01-01T00:00:00.000Z");
+    const plan: Parameters<typeof baseTest.migration.upgrade>[2] = {
+      version: 1,
+      entries: [{
+        file: "1-migration.ts",
+        legacy: 1,
+        id: "00000001",
+        parents: [],
+      }],
+    };
+    const seed = new SQLite({ database });
+    try {
+      await seed.schema.create(table, { name: "id", generate: false },
+        wrong.types);
+      await seed.create(wrong, { id: 1.5, applied });
+      const original_schema = await seed.schema.introspect(table, "id");
+      seed.close();
+
+      let message = "";
+      try {
+        await baseTest.migration.upgrade(
+          new SQLite({ database }),
+          table,
+          plan,
+        );
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      assert(message).includes("unsupported type f32, f64");
+      assert(plan.completed).undefined();
+      assert(plan.ledger).undefined();
+
+      const reopened = new SQLite({ database });
+      assert(await reopened.schema.introspect(table, "id"))
+        .equals(original_schema);
+      const rows = await reopened.read(wrong, { where: {} });
+      assert(rows.map(row => ({
+        id: row.id,
+        applied: is.date(row.applied) ? row.applied.toISOString() : "invalid",
+      }))).equals([{
+        id: 1.5,
+        applied: applied.toISOString(),
+      }]);
+      reopened.close();
+    } finally {
+      seed.close();
+      await rm(database, { force: true });
+    }
+  });
+
 test.case("completed conversion revalidates a restored numeric ledger",
   async assert => {
     const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;

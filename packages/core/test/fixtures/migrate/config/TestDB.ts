@@ -55,7 +55,7 @@ export default class TestDB {
       const data = await this.#read();
       if (!Object.hasOwn(data, name)) return null;
       const first = data[name][0];
-      if (!is.defined(first)) return { id: [], applied: ["datetime"] };
+      if (!is.defined(first)) return {};
       return {
         id: [is.string(first.id) ? "string" : "u16"],
         applied: ["datetime"],

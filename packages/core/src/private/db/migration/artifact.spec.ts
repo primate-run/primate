@@ -520,9 +520,6 @@ for (const failure_index of [0, 1]) {
             .includes("Retry the matching migration upgrade");
         }
 
-        // Empty replacement-ledger recovery is added by the stacked #258.
-        if (failure_index === 0) return;
-
         const retried = await run_development_upgrade(
           upgrade.app,
           ["--confirm"],

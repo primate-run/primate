@@ -332,6 +332,9 @@ function migration_upgrade_ledger_already_string() {
 function migration_upgrade_ledger_type(types: string) {
   return t`Migration ledger ID has unsupported type ${types}.`;
 }
+function migration_upgrade_ledger_schema() {
+  return t`Nonempty migration ledger does not expose a supported ID column.`;
+}
 function migration_upgrade_ledger_unknown(id: number) {
   return t`Migration ledger contains legacy ID ${id} with no conversion mapping.`;
 }
@@ -386,6 +389,7 @@ const MISC = error.coded({
   migration_upgrade_declarations_mismatch,
   migration_upgrade_declaration_mismatch,
   migration_upgrade_ledger_already_string,
+  migration_upgrade_ledger_schema,
   migration_upgrade_ledger_type,
   migration_upgrade_ledger_unknown,
   migration_upgrade_ledger_snapshot_mismatch,
