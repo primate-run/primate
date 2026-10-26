@@ -1,4 +1,5 @@
 import type BuildApp from "#build/App";
+import is from "@rcompat/is";
 import type { Plugin } from "esbuild";
 
 export default function plugin_server_roots(app: BuildApp): Plugin {
@@ -13,7 +14,9 @@ export default function plugin_server_roots(app: BuildApp): Plugin {
       build.onLoad({ filter: /.*/, namespace: "primate-roots" }, args => {
         const contents = app.roots[args.path];
 
-        if (!contents) throw new Error(`no root registered for ${args.path}`);
+        if (is.undefined(contents) || contents.length === 0) {
+          throw new Error(`no root registered for ${args.path}`);
+        }
 
         return { contents, loader: "js", resolveDir: app.root.path };
       });

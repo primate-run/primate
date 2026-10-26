@@ -101,19 +101,23 @@ const to_csp = (config_csp: Entry<CSP>[], assets: CSP, override: CSP) =>
     // only csp entries in the config will be enriched
     .map<Entry<CSP>>(([key, directives]) =>
       // enrich with application assets
-      [key, assets[key] ? directives.concat(...assets[key]) : directives],
+      [key, is.array(assets[key])
+        ? directives.concat(...assets[key])
+        : directives],
     )
     .map<Entry<CSP>>(([key, directives]) =>
       // enrich with explicit csp
-      [key, override[key] ? directives.concat(...override[key]) : directives],
+      [key, is.array(override[key])
+        ? directives.concat(...override[key])
+        : directives],
     )
     .map(([key, directives]) => `${key} ${directives.join(" ")}`)
     .join(";");
 
 const render_head = (assets: Asset[], head?: string) => {
-  const fonts = assets.filter(asset => asset.src?.endsWith(".woff2"));
+  const fonts = assets.filter(asset => asset.src?.endsWith(".woff2") === true);
   const rest = assets.filter(asset =>
-    !asset.src?.endsWith(".woff2")
+    asset.src?.endsWith(".woff2") !== true
     && asset.type !== "js",
   );
 
@@ -215,14 +219,6 @@ export function render_placeholders(template: string, placeholders: Dict) {
 }
 
 const s_http = Symbol("s_http");
-
-const content_type_method = {
-  "application/json": "json",
-  "text/plain": "text",
-  "application/x-www-form-urlencoded": "form",
-  "multipart/form-data": "multipart",
-  "application/octet-stream": "blob",
-} as const;
 
 const asset_extensions = [".js", ".css", ".woff2"];
 
@@ -392,7 +388,9 @@ export default class ServeApp extends App {
     if (partial === true) return body;
 
     const entrypoint_names = Object.keys(this.config("entrypoints") ?? {});
-    const group_name = is.undefined(group) ? undefined : group_entrypoint(group);
+    const group_name = is.undefined(group)
+      ? undefined
+      : group_entrypoint(group);
     const partition_assets = this.#assets.filter(asset =>
       asset.partition === partition);
     const preload_roots = partition_assets.flatMap(asset =>
@@ -446,7 +444,7 @@ export default class ServeApp extends App {
         { "Content-Type": http.MIME.TEXT_HTML },
         this.headers(),
         init?.headers,
-        body_length
+        body_length > 0
           ? { "Content-Length": String(body_length) }
           : undefined,
       ),
@@ -464,7 +462,9 @@ export default class ServeApp extends App {
     const entrypoints = new Set(Object.keys(this.config("entrypoints") ?? {})
       .filter(name => !overridden.includes(name)
         && template.includes(`%${name}%`)));
-    const group_name = is.undefined(group) ? undefined : group_entrypoint(group);
+    const group_name = is.undefined(group)
+      ? undefined
+      : group_entrypoint(group);
     return select_client_assets(
       this.#assets,
       partition,
@@ -475,7 +475,12 @@ export default class ServeApp extends App {
 
   view(options: FullViewOptions) {
     // split render and respond options
-    const { headers = {}, status = http.Status.OK, statusText, ...rest } = options;
+    const {
+      headers = {},
+      status = http.Status.OK,
+      statusText,
+      ...rest
+    } = options;
     return this.respond(this.render(rest), { headers, status });
   };
 
@@ -510,9 +515,9 @@ export default class ServeApp extends App {
     return this.#templates[template_name];
   }
 
-  page(route: string) {
-    const key = this.#pages[route];
-    if (is.undefined(key)) throw E.response_page_missing(route);
+  page(pathname: string) {
+    const key = this.#pages[pathname];
+    if (is.undefined(key)) throw E.response_page_missing(pathname);
     return key;
   }
 
@@ -612,13 +617,15 @@ export default class ServeApp extends App {
     }
 
     const entrypoints = Object.keys(this.config("entrypoints") ?? {});
-    this.#entrypoints = Object.fromEntries(this.client_partitions.values.map(partition => [
-      partition.name,
-      render_entrypoints(
-        this.#assets.filter(asset => asset.partition === partition.name),
-        entrypoints,
-      ),
-    ]));
+    this.#entrypoints = Object.fromEntries(
+      this.client_partitions.values.map(partition => [
+        partition.name,
+        render_entrypoints(
+          this.#assets.filter(asset => asset.partition === partition.name),
+          entrypoints,
+        ),
+      ]),
+    );
 
     this.create_csp();
 

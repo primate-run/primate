@@ -77,7 +77,11 @@ export default function logger(level: string = "warn", hooks: LogHook[] = []) {
 
     error(error: unknown) {
       if (errors.CodeError.is(error)) {
-        cli.print(cli.fg.red("[ERROR]"), mark(error.strings, error.params), "\n");
+        cli.print(
+          cli.fg.red("[ERROR]"),
+          mark(error.strings, error.params),
+          "\n",
+        );
         run_hooks("error", format(error.strings, error.params), hooks);
       } else {
         console.error(error);

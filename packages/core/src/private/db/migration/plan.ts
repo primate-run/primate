@@ -100,8 +100,11 @@ export default function migration_plan<T extends MigrationInfo>(
   const unknown = applied.find(id => !by_id.has(id));
   if (is.defined(unknown)) throw E.migration_applied_unknown(unknown);
   for (const id of applied_ids) {
-    const missing = by_id.get(id)!.parents.find(parent => !applied_ids.has(parent));
-    if (is.defined(missing)) throw E.migration_applied_parent_missing(id, missing);
+    const missing = by_id.get(id)!.parents.find(parent =>
+      !applied_ids.has(parent));
+    if (is.defined(missing)) {
+      throw E.migration_applied_parent_missing(id, missing);
+    }
   }
 
   const pending = ordered.filter(({ id }) => !applied_ids.has(id));
@@ -110,11 +113,13 @@ export default function migration_plan<T extends MigrationInfo>(
     .map(entry => entry.id);
   const applied_heads = ordered
     .filter(entry => applied_ids.has(entry.id))
-    .filter(entry => children.get(entry.id)!.every(child => !applied_ids.has(child)))
+    .filter(entry => children.get(entry.id)!
+      .every(child => !applied_ids.has(child)))
     .map(entry => entry.id);
 
   return {
-    applied: ordered.filter(entry => applied_ids.has(entry.id)).map(entry => entry.id),
+    applied: ordered.filter(entry => applied_ids.has(entry.id))
+      .map(entry => entry.id),
     applied_heads,
     heads,
     pending,

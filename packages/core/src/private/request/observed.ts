@@ -3,7 +3,9 @@ const original = Symbol("original request failure");
 
 type Observed = { [original]: unknown };
 
-/** Retains an original thrown value behind a framework error used for logging. */
+/**
+ * Retains an original thrown value behind a framework error used for logging.
+ */
 export function observed<T extends object>(error: T, cause: unknown): T {
   Object.defineProperty(error, original, { value: cause });
   return error;

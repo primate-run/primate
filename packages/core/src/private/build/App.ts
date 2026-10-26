@@ -89,7 +89,8 @@ export default class BuildApp extends App {
     const extensions = new Set(loader.extensions);
     for (const [existing_name, existing] of this.#loaders) {
       if (existing_name === name) continue;
-      const duplicate = existing.extensions.find(extension => extensions.has(extension));
+      const duplicate = existing.extensions.find(extension =>
+        extensions.has(extension));
       if (is.defined(duplicate)) throw E.view_duplicate_extension(duplicate);
     }
     this.#loaders.set(name, loader);
@@ -97,7 +98,8 @@ export default class BuildApp extends App {
 
   extensions(query: ExtensionQuery, options: { client?: boolean } = {}) {
     if (query === "backend") {
-      return [...this.backends().values()].flatMap(backend => backend.extensions);
+      return [...this.backends().values()].flatMap(backend =>
+        backend.extensions);
     }
     if (query === "frontend") {
       return [...this.frontends(options).values()]

@@ -12,7 +12,7 @@ export default function plugin_server_node_imports(_app: BuildApp): Plugin {
       build.onResolve({ filter: /^#/ }, async args => {
         // only touch imports coming from @primate/core sources
         if (
-          !args.importer ||
+          args.importer.length === 0 ||
           !args.importer.startsWith(root + "/") ||
           args.importer.startsWith(root + "/node_modules/")
         ) {

@@ -57,7 +57,9 @@ export function prepare_upgrade(files: string[]): UpgradePlan {
   const duplicate = legacy.find((entry, index) =>
     index > 0 && legacy[index - 1].legacy === entry.legacy,
   );
-  if (is.defined(duplicate)) throw E.migration_legacy_duplicate(duplicate.legacy);
+  if (is.defined(duplicate)) {
+    throw E.migration_legacy_duplicate(duplicate.legacy);
+  }
   if (legacy.length === 0) throw E.migration_legacy_missing();
 
   const used = new Set<string>();
@@ -409,9 +411,10 @@ export default async function upgrade_migrations(confirm = false) {
   await validate_declarations(dir, plan);
   if (!confirm) {
     cli.print("Migration declarations match the saved conversion plan.\n\n");
-    cli.print("Back up the migration ledger database, then run `primate migration "
-      + "upgrade --confirm`. The confirmed step replaces the numeric ledger ID "
-      + "column. The saved plan includes a recovery snapshot before deletion.\n");
+    cli.print("Back up the migration ledger database, then run `primate "
+      + "migration upgrade --confirm`. The confirmed step replaces the "
+      + "numeric ledger ID column. The saved plan includes a recovery "
+      + "snapshot before deletion.\n");
     runtime.exit();
   }
 

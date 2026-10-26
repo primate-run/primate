@@ -96,11 +96,15 @@ function match(record: Dict, where: Dict) {
           case "$in": {
             const arr = op_val as unknown[];
             if (is.date(value)) {
-              if (!arr.some(v => is.date(v) && v.getTime() === (value as Date).getTime())) return false;
+              if (!arr.some(item =>
+                is.date(item)
+                && item.getTime() === (value as Date).getTime())) return false;
               break;
             }
             if (is.url(value)) {
-              if (!arr.some(v => is.url(v) && v.href === (value as URL).href)) return false;
+              if (!arr.some(item =>
+                is.url(item)
+                && item.href === (value as URL).href)) return false;
               break;
             }
             if (!arr.includes(value)) return false;
@@ -116,7 +120,9 @@ function match(record: Dict, where: Dict) {
     }
 
     // literal equality
-    if (is.date(value) && is.date(v)) return value.getTime() === (v as Date).getTime();
+    if (is.date(value) && is.date(v)) {
+      return value.getTime() === (v as Date).getTime();
+    }
     if (is.url(value) && is.url(v)) return value.href === (v as URL).href;
 
     return value === v;

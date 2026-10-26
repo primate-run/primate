@@ -165,9 +165,9 @@ export default <T extends Dict>(
       const { pathname } = location;
       let { scrollTop } = state;
 
-      if (state.stop) {
+      if (state.stop === true) {
         storage.back();
-        state.hash
+        is.string(state.hash) && state.hash.length > 0
           ? navigate.scroll_hash(state.hash)
           : globalThis.scrollTo(0, state.scrollTop);
         return;

@@ -52,7 +52,9 @@ function toIntlUnit(unit: string): Intl.NumberFormatOptions["unit"] {
     k: "kelvin", kelvin: "kelvin",
 
     // speed/velocity
-    "km/h": "kilometer-per-hour", kmh: "kilometer-per-hour", kph: "kilometer-per-hour",
+    "km/h": "kilometer-per-hour",
+    kmh: "kilometer-per-hour",
+    kph: "kilometer-per-hour",
     mph: "mile-per-hour", "mi/h": "mile-per-hour",
     "m/s": "meter-per-second", mps: "meter-per-second",
     "ft/s": "foot-per-second", fps: "foot-per-second",
@@ -138,7 +140,9 @@ function toIntlUnit(unit: string): Intl.NumberFormatOptions["unit"] {
   };
 
   // Handle case-sensitive digital units first, then fallback to lowercase
-  return map[unit] || map[unit.toLowerCase()] || unit;
+  if (Object.hasOwn(map, unit)) return map[unit];
+  const lower = unit.toLowerCase();
+  return Object.hasOwn(map, lower) ? map[lower] : unit;
 }
 
 export default toIntlUnit;

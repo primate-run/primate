@@ -27,14 +27,15 @@ function header_bag(request: Request) {
 
 function cookie_bag(request: Request) {
   const header = request.headers.get("cookie");
-  const entries = Object.fromEntries(header
+  const values = is.string(header) && header.length > 0
     ? header.split(";").map(s => s.trim()).filter(Boolean).map(s => {
       const i = s.indexOf("=");
       const key = i === -1 ? s : s.slice(0, i);
       const value = i === -1 ? "" : s.slice(i + 1);
       return [decode(key), decode(value)] as const;
     })
-    : []);
+    : [];
+  const entries = Object.fromEntries(values);
   return new RequestBag(entries, "cookies", {
     raw: header ?? "",
   });

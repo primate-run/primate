@@ -2,7 +2,10 @@ import response from "#response";
 import type ResponseFunction from "#response/ResponseFunction";
 import http from "@rcompat/http";
 
-const json_response = response<unknown>(http.MIME.APPLICATION_JSON, JSON.stringify);
+const json_response = response<unknown>(
+  http.MIME.APPLICATION_JSON,
+  JSON.stringify,
+);
 
 /**
  * Issue a JSON response

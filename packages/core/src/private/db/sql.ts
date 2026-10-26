@@ -68,7 +68,9 @@ const sql = {
     const order = columns
       .map(([k, direction]) => {
         const quoted = quote(k);
-        const col = alias ? `${alias}.${quoted}` : quoted;
+        const col = is.defined(alias) && alias.length > 0
+          ? `${alias}.${quoted}`
+          : quoted;
         return `${col} ${normalize_sort(k, direction)}`;
       })
       .join(", ");
@@ -119,7 +121,7 @@ const sql = {
     if (is.null(parent.pk)) return false;
 
     return (
-      !r.reverse &&
+      r.reverse !== true &&
       r.kind === "many" &&
       is.undefined(r.limit) &&
       is.undefined(r.sort) &&

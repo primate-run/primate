@@ -31,21 +31,29 @@ type RouteMethod<O extends RouteOptions> = {
   Page: never;
 };
 
-type RouteMethodWithResult<O extends RouteOptions, R> = Omit<RouteMethod<O>, "Page"> & {
+type RouteMethodWithResult<O extends RouteOptions, R> = Omit<
+  RouteMethod<O>,
+  "Page"
+> & {
   Page: Page<R>;
 };
 
 type EmptyOptions = Record<never, never>;
 
 type Routes<R extends RouteHandlers> = {
-  [K in keyof R]: R[K] extends WithResult<infer O extends RouteOptions, infer Result>
+  [K in keyof R]: R[K] extends WithResult<
+    infer O extends RouteOptions,
+    infer Result
+  >
   ? RouteMethodWithResult<O, Result>
   : R[K] extends (...args: any[]) => infer Result
   ? RouteMethodWithResult<EmptyOptions, Result>
   : RouteMethod<EmptyOptions>;
 };
 
-function is_with(value: AnyHandler): value is WithResult<RouteOptions, ResponseLike> {
+function is_with(
+  value: AnyHandler,
+): value is WithResult<RouteOptions, ResponseLike> {
   return is.branded(value, BRAND);
 }
 

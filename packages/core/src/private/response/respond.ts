@@ -46,5 +46,8 @@ function guess(value: unknown): UnknownResponseFunction | void {
 };
 
 export default (result: ResponseLike): UnknownResponseFunction =>
-  // eslint-disable-next-line no-restricted-syntax -- preserve response signature
-  typeof result === "function" ? result : guess(result) as UnknownResponseFunction;
+  // Preserve response signature despite the broad function type.
+  // eslint-disable-next-line no-restricted-syntax
+  typeof result === "function"
+    ? result
+    : guess(result) as UnknownResponseFunction;

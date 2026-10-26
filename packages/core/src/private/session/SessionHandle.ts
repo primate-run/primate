@@ -15,11 +15,14 @@ export default class SessionHandle<Data> {
     assert.maybe.dict(data);
     assert.maybe.object(schema);
     assert.maybe.function(schema?.parse);
-    assert.true((is.undefined(id)) === (is.undefined(data)), E.session_id_data());
+    assert.true(
+      is.undefined(id) === is.undefined(data),
+      E.session_id_data(),
+    );
 
     this.#id = id;
     this.#data = data;
-    this.#schema = schema?.parse
+    this.#schema = is.defined(schema?.parse)
       ? schema
       : { parse: (x: unknown) => x as Data };
   }
@@ -56,7 +59,9 @@ export default class SessionHandle<Data> {
     if (!this.exists) throw new Error("cannot set() on non-existent session");
 
     const previous = this.#data as Readonly<Data>;
-    const candidate = is.function(next) ? (next as UnknownFunction)(previous) : next;
+    const candidate = is.function(next)
+      ? (next as UnknownFunction)(previous)
+      : next;
     this.#data = this.#schema.parse(candidate);
     this.#dirty = true;
   }

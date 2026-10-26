@@ -15,7 +15,7 @@ export default function plugin_client_route_view(app: BuildApp): Plugin {
           kind: args.kind,
           pluginData: "primate-view-inner",
         });
-        if (result.errors.length > 0 || !result.path) return null;
+        if (result.errors.length > 0 || result.path.length === 0) return null;
 
         const resolved = fs.ref(result.path);
         if (!resolved.path.startsWith(app.path.views.path + "/")) return null;
@@ -26,8 +26,12 @@ export default function plugin_client_route_view(app: BuildApp): Plugin {
         };
       });
 
-      build.onLoad({ filter: /.*/, namespace: "primate-client-route-view" }, args => {
-        const rel = fs.ref(args.path).debase(app.path.views).path.replace(/^[\\/]/, "");
+      build.onLoad({
+        filter: /.*/,
+        namespace: "primate-client-route-view",
+      }, args => {
+        const rel = fs.ref(args.path).debase(app.path.views).path
+          .replace(/^[\\/]/, "");
         return {
           contents: `export default ${JSON.stringify(rel)};`,
           loader: "js",

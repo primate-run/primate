@@ -22,7 +22,7 @@ export default function plugin_server_view(app: BuildApp): Plugin {
         });
 
         // couldn't resolve, don't interfere
-        if (result.errors.length > 0 || !result.path) return null;
+        if (result.errors.length > 0 || result.path.length === 0) return null;
 
         const resolved = fs.ref(result.path);
 
@@ -36,7 +36,10 @@ export default function plugin_server_view(app: BuildApp): Plugin {
         };
       });
 
-      build.onLoad({ filter: /.*/, namespace: "primate-view-wrapper" }, async args => {
+      build.onLoad({
+        filter: /.*/,
+        namespace: "primate-view-wrapper",
+      }, async args => {
         const name = args.path;
 
         return {
@@ -68,7 +71,10 @@ export default function plugin_server_view(app: BuildApp): Plugin {
         return null;
       });
 
-      build.onLoad({ filter: /.*/, namespace: "primate-component-source" }, async args => {
+      build.onLoad({
+        filter: /.*/,
+        namespace: "primate-component-source",
+      }, async args => {
         const file = fs.ref(args.path);
         const loader = app.load(file);
         if (is.undefined(loader)) return null;

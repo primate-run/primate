@@ -46,7 +46,8 @@ export default class AppFacade<
   env<K extends keyof T>(_key: K): T[K]["infer"];
   env(_key: string): never {
     throw new Error(
-      "AppFacade.env() is server-only. Do not call env() in frontend/browser code.",
+      "AppFacade.env() is server-only. Do not call env() in "
+        + "frontend/browser code.",
     );
   }
 

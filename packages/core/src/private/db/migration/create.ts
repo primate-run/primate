@@ -50,9 +50,13 @@ export function generate_migration(
     } else {
       const { store, diff } = entry;
       lines.push(`    await db.schema.alter("${store.table}", {`);
-      lines.push(`      add: { ${Object.entries(diff.add).map(([k, v]) => `${k}: "${v}"`).join(", ")} },`);
+      const added = Object.entries(diff.add)
+        .map(([k, v]) => `${k}: "${v}"`).join(", ");
+      lines.push(`      add: { ${added} },`);
       lines.push(`      drop: [${diff.drop.map(f => `"${f}"`).join(", ")}],`);
-      lines.push(`      rename: [${diff.rename.map(([f, t]) => `["${f}", "${t}"]`).join(", ")}],`);
+      const renamed = diff.rename
+        .map(([from, to]) => `["${from}", "${to}"]`).join(", ");
+      lines.push(`      rename: [${renamed}],`);
       lines.push("    });");
     }
   }

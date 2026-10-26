@@ -80,9 +80,10 @@ function user_entrypoints(app: BuildApp) {
   const configured = app.config("entrypoints") ?? {};
   const reserved = ["app", "head", "body"];
 
-  const conflicts = Object.keys(configured).filter(name => reserved.includes(name));
+  const conflicts = Object.keys(configured).filter(name =>
+    reserved.includes(name));
 
-  if (conflicts.length) throw E.build_reserved_entrypoints(conflicts);
+  if (conflicts.length > 0) throw E.build_reserved_entrypoints(conflicts);
 
   return Object.fromEntries(
     Object.entries(configured).map(([name, file]) => [
@@ -110,7 +111,11 @@ export default async function build_client(app: BuildApp) {
   const tsconfig = app.root.join("tsconfig.json");
   const build_options: esbuild.BuildOptions = {
     conditions: client_conditions(app),
-    resolveExtensions: [".ts", ".js", ...app.extensions("frontend", { client: true })],
+    resolveExtensions: [
+      ".ts",
+      ".js",
+      ...app.extensions("frontend", { client: true }),
+    ],
     ...await tsconfig.exists() ? { tsconfig: tsconfig.path } : {},
     bundle: true,
     format: "esm",

@@ -44,7 +44,11 @@ function view<Props extends Dict>(
   props?: Props,
   options?: ViewOptions,
 ): ResponseFunction<Props>;
-function view(name: any, props?: Dict, options?: ViewOptions): ResponseFunction<Dict> {
+function view(
+  name: any,
+  props?: Dict,
+  options?: ViewOptions,
+): ResponseFunction<Dict> {
   const view_name: string = name;
   return async (app, transfer, request) => {
     const found_view = extensions

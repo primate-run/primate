@@ -2,6 +2,7 @@ import E from "#i18n/errors";
 import ordinals from "#i18n/ordinals";
 import toIntlUnit from "#i18n/toIntlUnit";
 import assert from "@rcompat/assert";
+import is from "@rcompat/is";
 
 export default class Formatter {
   #locale: string;
@@ -65,7 +66,10 @@ export default class Formatter {
 
       const strategy = ordinals[language];
       const position = strategy.position;
-      const pattern = strategy[category] || strategy.other;
+      const selected = strategy[category];
+      const pattern = is.string(selected) && selected.length > 0
+        ? selected
+        : strategy.other;
 
       return position === "prefix" ? `${pattern}${n}` : `${n}${pattern}`;
     } catch {

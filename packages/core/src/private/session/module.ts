@@ -116,7 +116,10 @@ export default function session_module(config: Config) {
           await store.insert(uses_default_store
             ? { session_id: snap.id!, data: snap.data! }
             : { session_id: snap.id!, ...snap.data! });
-          response.headers.append("set-cookie", cookie(name, snap.id!, options));
+          response.headers.append(
+            "set-cookie",
+            cookie(name, snap.id!, options),
+          );
           return response;
         }
 
@@ -140,7 +143,10 @@ export default function session_module(config: Config) {
           await store.insert(uses_default_store
             ? { session_id: snap.id!, data: snap.data! }
             : { session_id: snap.id!, ...snap.data! });
-          response.headers.append("set-cookie", cookie(name, snap.id!, options));
+          response.headers.append(
+            "set-cookie",
+            cookie(name, snap.id!, options),
+          );
           return response;
         }
 

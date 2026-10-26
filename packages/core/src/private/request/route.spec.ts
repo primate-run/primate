@@ -79,7 +79,9 @@ for (const phase of ["match", "handler", "layout", "render"] as const) {
     const events: RequestError[] = [];
     const app = fake(async () => {
       if (phase === "match") throw new RouteFailure(cause, "/users/[id]");
-      if (phase === "handler") return matched({ handler: () => { throw cause; } });
+      if (phase === "handler") {
+        return matched({ handler: () => { throw cause; } });
+      }
       if (phase === "layout") {
         return matched({
           handler: () => view_response(),
@@ -267,34 +269,37 @@ test.case("response abort escapes outer request hooks", async assert => {
   assert(events).equals([]);
 });
 
-test.case("response abort escapes error handlers without a second error", async assert => {
-  const cause = new Error("unexpected handler failure");
-  const events: RequestError[] = [];
-  let logs = 0;
-  const app = fake(async () => matched({
-    errors: [{
-      handler: () => abort({
-        body: "handled",
-        headers: { "Content-Length": "7" },
-        status: 409,
-      }),
-      path: "/+error",
-    }],
-    handler: () => { throw cause; },
-    is_head: true,
-  }), events);
-  app.log.error = () => { logs++; };
+test.case(
+  "response abort escapes error handlers without a second error",
+  async assert => {
+    const cause = new Error("unexpected handler failure");
+    const events: RequestError[] = [];
+    let logs = 0;
+    const app = fake(async () => matched({
+      errors: [{
+        handler: () => abort({
+          body: "handled",
+          headers: { "Content-Length": "7" },
+          status: 409,
+        }),
+        path: "/+error",
+      }],
+      handler: () => { throw cause; },
+      is_head: true,
+    }), events);
+    app.log.error = () => { logs++; };
 
-  const response = await route(app as any, request("HEAD"));
+    const response = await route(app as any, request("HEAD"));
 
-  assert(response.status).equals(409);
-  assert(await response.text()).equals("");
-  assert(response.headers.get("content-length")).equals("7");
-  assert(events.length).equals(1);
-  assert(events[0].cause === cause).true();
-  assert(events[0].phase).equals("handler");
-  assert(logs).equals(1);
-});
+    assert(response.status).equals(409);
+    assert(await response.text()).equals("");
+    assert(response.headers.get("content-length")).equals("7");
+    assert(events.length).equals(1);
+    assert(events[0].cause === cause).true();
+    assert(events[0].phase).equals("handler");
+    assert(logs).equals(1);
+  },
+);
 
 test.case("schema parse failures remain bad requests", async assert => {
   const events: RequestError[] = [];
@@ -313,7 +318,9 @@ test.case("schema parse failures remain bad requests", async assert => {
   assert(events).equals([]);
 });
 
-test.case("observes error-handler failure and returns fallback", async assert => {
+test.case("observes error-handler failure and returns fallback", async (
+  assert,
+) => {
   const handler_cause = new Error("handler");
   const error_cause = new Error("error route");
   const events: RequestError[] = [];
@@ -337,7 +344,9 @@ test.case("observes error-handler failure and returns fallback", async assert =>
   ]);
 });
 
-test.case("reports the original cause behind a rendering error", async assert => {
+test.case("reports the original cause behind a rendering error", async (
+  assert,
+) => {
   const cause = { private: "original value" };
   const events: RequestError[] = [];
   const app = fake(async () => matched({
@@ -374,8 +383,8 @@ test.case("observer context reaches the error route", async assert => {
   let correlation: string | undefined;
   const app = fake(async () => matched({
     errors: [{
-      handler: (request: ReturnType<typeof parse>) => {
-        correlation = request.get<string>("incident");
+      handler: (error_request: ReturnType<typeof parse>) => {
+        correlation = error_request.get<string>("incident");
         return new Response("safe", { status: 500 });
       },
       path: "/+error",

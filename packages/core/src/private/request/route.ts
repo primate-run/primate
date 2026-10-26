@@ -58,7 +58,7 @@ function wrap_hook(h: RequestHook): InternalHook {
       throw E.hook_bad_return();
     }
 
-    // if the hook called next(), we preserve the downstream request (mutations) but
+    // If the hook called next(), preserve the downstream request (mutations),
     // allow the hook to override the response by returning something else.
     return is.defined(downstream)
       ? result(downstream.request, response as ResponseLike)
@@ -66,10 +66,15 @@ function wrap_hook(h: RequestHook): InternalHook {
   };
 }
 
-async function run(hooks: InternalHook[], request: RequestFacade): Promise<RouteResult> {
+async function run(
+  hooks: InternalHook[],
+  request: RequestFacade,
+): Promise<RouteResult> {
   const [first, ...rest] = hooks;
   if (is.undefined(first)) return result(request, new Response());
-  if (rest.length === 0) return first(request, async r => result(r, new Response()));
+  if (rest.length === 0) {
+    return first(request, async r => result(r, new Response()));
+  }
   return first(request, r => run(rest, r));
 }
 
@@ -112,19 +117,25 @@ export default async function (app: ServeApp, partial_request: RequestFacade) {
       route.request);
     request = route_result.request;
 
-    const rendered_layouts = layouts.map(({ handler, path }) => async (
+    const rendered_layouts = layouts.map(({
+      handler: layout_handler,
+      path: layout_path,
+    }) => async (
       render_app: ServeApp,
       transfer: Dict,
       layout_request: RequestFacade,
     ) => {
       let response: ResponseLike;
       try {
-        response = await handler(layout_request);
+        response = await layout_handler(layout_request);
       } catch (cause) {
         throw new LayoutFailure(cause);
       }
       return is.function(response)
-        ? (response as UnknownFunction)(render_app, { ...transfer, route: path }, layout_request)
+        ? (response as UnknownFunction)(render_app, {
+          ...transfer,
+          route: layout_path,
+        }, layout_request)
         : response;
     });
 

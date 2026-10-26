@@ -91,7 +91,8 @@ export default function testSQL(db: SQLDB, cb: (setup: Setup) => void) {
     test.case(name, async assert => {
       await $(async () => {
         await work();
-        assert(normalize((db as any).explain.users.query)).equals(normalize(expected));
+        assert(normalize((db as any).explain.users.query))
+          .equals(normalize(expected));
       });
     });
   }

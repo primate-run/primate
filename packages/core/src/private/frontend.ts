@@ -121,7 +121,8 @@ export default function frontend_module<
   const schema = base_schema.extend(init.schema ?? {} as E);
 
   async function normalize(path: string) {
-    const extension = init.extensions.find(extension => path.endsWith(extension))
+    const extension = init.extensions.find(candidate =>
+      path.endsWith(candidate))
       ?? fs.ref(path).fullExtension;
     const basename = path.slice(0, -extension.length);
     return `p_${await sha256(`${basename}.${module_name}`)}`;
@@ -162,7 +163,8 @@ export default function frontend_module<
           const asset = app.assets.find(candidate =>
             client_app_asset(candidate, partition));
           if (is.undefined(asset)) throw E.frontend_missing_app_js();
-          const app_script = `<script type="module" src="${asset.src}"></script>`;
+          const app_script = `<script type="module" `
+            + `src="${asset.src}"></script>`;
           return { body, head: head.concat(app_script), headers };
         }
         return { body, head, headers };
@@ -179,12 +181,17 @@ export default function frontend_module<
 
         const group_scripts = client.assets
           .filter(asset => asset.type === "js"
-            && asset.entrypoint?.startsWith("group-"))
+            && asset.entrypoint?.startsWith("group-") === true)
           .map(asset => `<script type="module" src="${asset.src}"></script>`)
           .join("");
-        const app_script = `<script type="module" src="${app_asset.src}"></script>`;
+        const app_script = `<script type="module" `
+          + `src="${app_asset.src}"></script>`;
       const props = html_safe_json(client);
-      const hydrated = await inline(props, http.MIME.APPLICATION_JSON, "hydration");
+      const hydrated = await inline(
+        props,
+        http.MIME.APPLICATION_JSON,
+        "hydration",
+      );
       const script_src = [hydrated.integrity];
 
       return {
@@ -197,12 +204,13 @@ export default function frontend_module<
     function respond(
       view: string,
       props: Dict = {},
-      options: ViewOptions = {},
+      view_options: ViewOptions = {},
     ): ResponseFunction {
       return async (app, transfer = {}, request) => {
         const { as_layout, layouts = [], route } = transfer;
-        if (as_layout) return load(view, props, app);
-        const partition = app.client_partitions.resolve(request.url.pathname).name;
+        if (as_layout === true) return load(view, props, app);
+        const partition = app.client_partitions
+          .resolve(request.url.pathname).name;
         const group = is.string(route) ? route_group(route) : undefined;
         const loaded = (await fn.async.map(layouts as Layout[], layout =>
           Promise.resolve(layout(app, { as_layout: true }, request))))
@@ -229,8 +237,8 @@ export default function frontend_module<
           assets: app.client_assets(
             partition,
             group,
-            options.template,
-            Object.keys(options.placeholders ?? {}),
+            view_options.template,
+            Object.keys(view_options.placeholders ?? {}),
           ),
           ...navigation ? {} : { routes: app.route_metadata },
           frontend: init.name,
@@ -251,7 +259,7 @@ export default function frontend_module<
         if (navigation) {
           const headers = merge_headers(
             app.headers(),
-            options.headers,
+            view_options.headers,
             {
               "Cache-Control": "no-store",
               "Primate-Response": "view",
@@ -262,7 +270,7 @@ export default function frontend_module<
               headers: merge_headers(headers, {
                 "Content-Type": DEFERRED_MIME,
               }),
-              status: options.status ?? http.Status.OK,
+              status: view_options.status ?? http.Status.OK,
             });
           }
           const json_body = JSON.stringify(client);
@@ -271,7 +279,7 @@ export default function frontend_module<
               "Content-Type": http.MIME.APPLICATION_JSON,
               "Content-Length": String(app.body_length(json_body)),
             }),
-            status: options.status ?? http.Status.OK,
+            status: view_options.status ?? http.Status.OK,
           });
         }
         if (!ssr()) {
@@ -282,7 +290,7 @@ export default function frontend_module<
           return app.view({
             body: "<div id=\"app\"></div>",
             head,
-            ...options,
+            ...view_options,
             group,
             partition,
           });
@@ -309,9 +317,14 @@ export default function frontend_module<
             body,
             head = base.head,
             headers = base.headers,
-            partial = options.partial,
+            partial = view_options.partial,
           } =
-            await init.transform?.({ ...base, app, options, request })
+            await init.transform?.({
+              ...base,
+              app,
+              options: view_options,
+              request,
+            })
             ?? { ...base, partial: undefined };
 
           return app.view({
@@ -319,7 +332,7 @@ export default function frontend_module<
             head,
             headers,
             partial,
-            ...options,
+            ...view_options,
             group,
             partition,
           });
@@ -407,12 +420,19 @@ export default function frontend_module<
                 }
 
                 if (is.defined(init.css)) {
-                  build.onResolve({ filter: new RegExp(`^${module_name}:css:`) }, args => {
+                  build.onResolve({
+                    filter: new RegExp(`^${module_name}:css:`),
+                  }, args => {
                     return { path: args.path, namespace: `${module_name}-css` };
                   });
-                  build.onLoad({ filter: /.*/, namespace: `${module_name}-css` }, args => {
+                  build.onLoad({
+                    filter: /.*/,
+                    namespace: `${module_name}-css`,
+                  }, args => {
                     const contents = css_cache.get(args.path);
-                    return contents ? { contents, loader: "css" } : null;
+                    return is.defined(contents) && contents.length > 0
+                      ? { contents, loader: "css" }
+                      : null;
                   });
                 }
 
@@ -420,7 +440,12 @@ export default function frontend_module<
                 const groups_filter = new RegExp(`^${module_name}:group:`);
                 const views_base = app.root.join(location.views);
                 const pages_base = app.root.join(location.routes);
-                const registry_key = `__primate_${module_name}_views_${partition.name}`;
+                const registry_key = [
+                  "__primate",
+                  module_name,
+                  "views",
+                  partition.name,
+                ].join("_");
 
                 build.onResolve({ filter: views_filter }, ({ path }) => {
                   return { namespace: `${module_name}`, path };
@@ -441,7 +466,8 @@ export default function frontend_module<
                     return !key.endsWith("/+layout")
                       && key !== "/+layout"
                       && route_group(relative) === group
-                      && app.client_partitions.resolve(key).name === partition.name;
+                      && app.client_partitions.resolve(key).name
+                        === partition.name;
                   });
                   return all_pages.filter(page => {
                     const key = `/${app.basename(page, pages_base)}`;
@@ -464,7 +490,8 @@ export default function frontend_module<
                   for (const [index, page] of files.entries()) {
                     const { path } = page.debase(pages_base, "/");
                     const name = await normalize(`$page/${path}`);
-                    contents += `import component${index} from "page:${path}";\n`;
+                    contents += `import component${index} `
+                      + `from "page:${path}";\n`;
                     entries.push(`${JSON.stringify(name)}: component${index}`);
                   }
                   contents += `
@@ -492,7 +519,8 @@ export default function frontend_module<
                   const pages = await route_pages();
                   for (const page of pages) {
                     const { path } = page.debase(pages_base, "/");
-                    contents += `export { default as ${await normalize(`$page/${path}`)} }
+                    const name = await normalize(`$page/${path}`);
+                    contents += `export { default as ${name} }
                       from "page:${path}";\n`;
                   }
                   return {
@@ -505,7 +533,9 @@ export default function frontend_module<
                 build.onLoad(
                   { filter: /.*/, namespace: `${module_name}-group` },
                   async args => ({
-                    contents: await group_registry(await route_pages(args.path)),
+                    contents: await group_registry(
+                      await route_pages(args.path),
+                    ),
                     resolveDir: app.root.path,
                     watchDirs: [pages_base.path],
                   }),

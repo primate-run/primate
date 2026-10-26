@@ -10,10 +10,13 @@ function focus(issues: Issue[], path?: JSONPointer): Issue[] {
     return issues;
   }
   const focused = issues.filter(i => i.path === path);
-  return focused.length ? focused : issues;
+  return focused.length > 0 ? focused : issues;
 }
 
-export default async function validateField<T>(init: ValidateInit<T>, value: T) {
+export default async function validateField<T>(
+  init: ValidateInit<T>,
+  value: T,
+) {
   const headers: Dict<string> = {
     "content-type": "application/json",
     ...(init.headers ?? {}),

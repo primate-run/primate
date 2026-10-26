@@ -4,7 +4,12 @@ import test from "@rcompat/test";
 
 function asset(src?: string): Asset {
   return {
-    code: "", partition: "default", inline: false, integrity: "", src, type: "script",
+    code: "",
+    partition: "default",
+    inline: false,
+    integrity: "",
+    src,
+    type: "script",
   };
 }
 

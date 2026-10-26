@@ -3,14 +3,14 @@ import session_module from "#session/module";
 import schema from "#session/schema";
 import type SessionHandle from "#session/SessionHandle";
 import storage from "#session/storage";
-import store from "#store";
+import create_store from "#store";
 import k from "#store/key";
 import type Store from "#store/Store";
 import test from "@rcompat/test";
 import p from "pema";
 import is from "@rcompat/is";
 
-const new_store = () => store({
+const new_store = () => create_store({
   table: "session",
   db: new MemoryDB(),
   schema: {
@@ -99,8 +99,8 @@ function config(store: Store<any>, options: RunOptions = {}): any {
 }
 
 test.case("configuration accepts cookie maxAge", assert => {
-  const config = schema.parse({ cookie: { maxAge: 60 } });
-  assert(config.cookie.maxAge).equals(60);
+  const parsed = schema.parse({ cookie: { maxAge: 60 } });
+  assert(parsed.cookie.maxAge).equals(60);
 });
 
 test.case("configuration accepts explicit cookie secure", assert => {
@@ -199,7 +199,7 @@ test.case("no base, create -> set cookie", async assert => {
   const cookies = response.headers.getAll("set-cookie");
   assert(cookies.length).equals(1);
   const session_id = cookies[0].split(";")[0].split("=")[1];
-  assert(!!session_id).true();
+  assert(is.string(session_id) && session_id.length > 0).true();
   assert((await store.find({ where: { session_id } }))[0]!.user).equals("u1");
   assert(cookies[0].includes("Max-Age=")).false();
 });
@@ -344,7 +344,9 @@ test.case("base, rotation -> destroy, create, set cookie", async assert => {
   assert((await store.find({ where: { session_id: new_id } }))[0].v).equals(2);
 });
 
-test.case("concurrent rotation tolerates a missing old session", async assert => {
+test.case("concurrent rotation tolerates a missing old session", async (
+  assert,
+) => {
   const store = new_store();
   const session_id = crypto.randomUUID();
   const { id } = await store.insert({ v: 1, session_id });

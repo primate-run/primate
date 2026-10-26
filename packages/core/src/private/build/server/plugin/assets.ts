@@ -32,7 +32,9 @@ export default function plugin_server_assets(app: BuildApp): Plugin {
           for (const file of client_files) {
             const relative = file.debase(app.runpath(location.client)).path
               .replaceAll("\\", "/");
-            const pathname = relative.startsWith("/") ? relative : `/${relative}`;
+            const pathname = relative.startsWith("/")
+              ? relative
+              : `/${relative}`;
             const bytes = await file.bytes();
             const base64 = bytes2base64(bytes);
             client_assets[pathname] = {

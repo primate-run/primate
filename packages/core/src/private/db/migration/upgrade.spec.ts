@@ -82,7 +82,11 @@ for (const applied of [2, 3]) {
         generate_pk: false,
         types: { id: "u16", applied: "datetime" },
       } as const;
-      await db.schema.create(table, { name: "id", generate: false }, legacy.types);
+      await db.schema.create(
+        table,
+        { name: "id", generate: false },
+        legacy.types,
+      );
       for (let id = 1; id <= applied; id++) {
         await db.create(legacy, { id, applied: new Date(2026, 0, id) });
       }

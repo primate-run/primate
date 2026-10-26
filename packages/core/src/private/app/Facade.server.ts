@@ -86,7 +86,9 @@ export default class AppFacade<
   }
 
   get #with() {
-    if (!this.#app) throw new Error("ServeApp not bound yet (used too early)");
+    if (is.undefined(this.#app)) {
+      throw new Error("ServeApp not bound yet (used too early)");
+    }
     return this.#app;
   }
 

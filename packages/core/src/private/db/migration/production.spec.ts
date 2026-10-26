@@ -63,7 +63,9 @@ const migrations = (applied: string[] = []): MigrationEntry[] => [{
   run: () => applied.push("second"),
 }];
 
-test.case("production migration status reports pending and clean", async assert => {
+test.case("production migration status reports pending and clean", async (
+  assert,
+) => {
   const pending = fixture(migrations());
   assert(await migration_status(pending.facade, pending.migrations)).equals({
     applied: [],
@@ -94,7 +96,9 @@ test.case("production migrations apply in topological order", async assert => {
   assert(result.status).equals("clean");
 });
 
-test.case("status and apply reject unresolved upgrade recovery", async assert => {
+test.case("status and apply reject unresolved upgrade recovery", async (
+  assert,
+) => {
   const applied: string[] = [];
   const entries = migrations(applied);
   const db = new MemoryDB();
@@ -269,7 +273,11 @@ test.case("migration entrypoint has stable status exit codes", async assert => {
 
 test.case("migration entrypoint rejects invalid commands", async assert => {
   const fixture_ = fixture(migrations());
-  const result = await migration_entrypoint(fixture_.facade, fixture_.migrations, []);
+  const result = await migration_entrypoint(
+    fixture_.facade,
+    fixture_.migrations,
+    [],
+  );
   const unknown_option = await migration_entrypoint(
     fixture_.facade,
     fixture_.migrations,

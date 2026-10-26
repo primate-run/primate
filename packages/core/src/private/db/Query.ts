@@ -12,14 +12,12 @@ export default class Query<
   P extends keyof Schema<T> = keyof Schema<T>,
 > {
   #schema: T;
-  #projection?: P[];
 
   constructor(schema: T) {
     this.#schema = schema;
   }
 
-  select<K extends P>(...projection: K[]): Query<T, K> {
-    this.#projection = projection;
+  select<K extends P>(..._projection: K[]): Query<T, K> {
     return this as unknown as Query<T, K>;
   }
 

@@ -78,6 +78,8 @@ function pk_multiple_pks(first: string, second: string) {
   return t`multiple primary keys: ${first}, ${second}`;
 }
 function pk_invalid_type(datatype: string) {
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`primary key type ${datatype} not allowed; use unsigned integers, p.uuid, or a manual string`;
 }
 function pk_string_generated() {
@@ -130,7 +132,9 @@ const NULL = error.coded({
 });
 
 function wrong_type(
-  type: "string" | "number" | "bigint" | "boolean" | "url" | "date" | "blob" | "array",
+  type:
+    | "string" | "number" | "bigint" | "boolean"
+    | "url" | "date" | "blob" | "array",
   field: string,
   got: unknown,
   op = "value",
@@ -264,9 +268,13 @@ function unapplied_migrations() {
   return t`You have unapplied migrations.
 — Show migration status ${"build/migrate.js status"}
 - Apply pending migrations ${"build/migrate.js apply"}
-- During development use ${"primate migration status"} or ${"primate migration apply"}`;
+- During development use ${
+  "primate migration status"
+} or ${"primate migration apply"}`;
 }
 function migration_id_invalid(id: unknown) {
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`Migration ID ${String(id)} must be 8 lowercase hexadecimal characters.`;
 }
 function migration_declaration_invalid() {
@@ -294,6 +302,8 @@ function migration_cycle(ids: string[]) {
   return t`Migration graph contains a cycle involving: ${ids.join(", ")}.`;
 }
 function migration_root_count(ids: string[]) {
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`Migration graph must have exactly one root; found ${ids.length}: ${ids.join(", ")}.`;
 }
 function migration_applied_unknown(id: string) {
@@ -303,9 +313,13 @@ function migration_applied_parent_missing(id: string, parent: string) {
   return t`Applied migration ${id} has unapplied parent ${parent}.`;
 }
 function migration_apply_locked(table: string, lock: string, acquired: Date) {
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`Migration operation for ${table} is locked since ${acquired.toISOString()}. If no migration process is running, inspect the ledger and upgrade plan, remove the apply row from ${lock}, and retry.`;
 }
 function migration_database_unsupported(name: string) {
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`${name} cannot be used as migrations.db because it cannot provide atomic cross-process migration claims. Remove the migrations configuration; existing migration ledgers have no automatic transfer path.`;
 }
 function migration_legacy_duplicate(id: number) {
@@ -327,6 +341,8 @@ function migration_upgrade_declaration_mismatch(file: string) {
   return t`Migration ${file} does not match its saved upgrade mapping.`;
 }
 function migration_upgrade_ledger_already_string() {
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`Migration ledger already uses string IDs but the upgrade plan is incomplete.`;
 }
 function migration_upgrade_ledger_type(types: string) {
@@ -336,18 +352,28 @@ function migration_upgrade_ledger_schema() {
   return t`Nonempty migration ledger does not expose a supported ID column.`;
 }
 function migration_upgrade_ledger_unknown(id: number) {
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`Migration ledger contains legacy ID ${id} with no conversion mapping.`;
 }
 function migration_upgrade_ledger_snapshot_mismatch() {
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`Migration ledger does not match the saved upgrade snapshot; restore the ledger from backup or explicitly remove the saved plan after verifying the current ledger.`;
 }
 function migration_upgrade_ledger_verify() {
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`Converted migration ledger failed verification; restore from the saved plan or database backup.`;
 }
 function migration_upgrade_recovery_mismatch(lock: string) {
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`Migration upgrade recovery state in ${lock} does not match this conversion plan. Restore the matching .primate-042-upgrade.json or restore the database backup before retrying.`;
 }
 function migration_upgrade_recovery_pending(lock: string, acquired: Date) {
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`Migration upgrade recovery in ${lock} is incomplete since ${acquired.toISOString()}. Retry the matching migration upgrade before checking status or applying migrations.`;
 }
 function sql_placeholder_missing(key: string) {

@@ -6,8 +6,6 @@ import type Types from "#db/Types";
 import type With from "#db/With";
 import type ExtractRelations from "#store/ExtractRelation";
 import type ExtractSchema from "#store/ExtractSchema";
-import type ForeignKey from "#store/ForeignKey";
-import type { AllowedFKType } from "#store/ForeignKey";
 import type Init from "#store/Init";
 import parse from "#store/parse";
 import type PrimaryKey from "#store/PrimaryKey";
@@ -264,7 +262,6 @@ export default class Store<
   #db: DB;
   #pk: PK;
   #generate_pk: boolean;
-  #fks: Map<string, ForeignKey<AllowedFKType>>;
   #relations: ExtractRelations<T>;
   #migrate: boolean;
   #id: symbol;
@@ -278,7 +275,7 @@ export default class Store<
 
   constructor(init: Init<T, N>) {
     const { table, db, migrate, id } = init;
-    const { pk, generate_pk, fks, schema } = parse(init.schema);
+    const { pk, generate_pk, schema } = parse(init.schema);
 
     if (is.undefined(table)) throw E.store_table_required();
     assert.string(table);
@@ -298,7 +295,6 @@ export default class Store<
     this.#db = db;
     this.#pk = pk;
     this.#generate_pk = generate_pk;
-    this.#fks = fks;
     this.#input = init.schema as StoreInput;
     this.#relations = Object.fromEntries(
       Object.entries(init.schema).filter(([, v]) => relation.is(v)),
@@ -402,8 +398,8 @@ export default class Store<
     for (const [name, input] of dict.entries(options)) {
       if (is.undefined(input)) continue;
 
-      const relation = this.#relations[name] as Relation | undefined;
-      if (is.undefined(relation)) throw E.relation_unknown(name);
+      const relation_config = this.#relations[name] as Relation | undefined;
+      if (is.undefined(relation_config)) throw E.relation_unknown(name);
 
       const is_query = is.dict(input) && "store" in (input as Dict);
       const passed_store = is_query
@@ -414,8 +410,11 @@ export default class Store<
         ? input as WithQuery<string>
         : undefined;
 
-      if (passed_store.table !== relation.table) {
-        throw E.relation_table_mismatch(relation.table, passed_store.table);
+      if (passed_store.table !== relation_config.table) {
+        throw E.relation_table_mismatch(
+          relation_config.table,
+          passed_store.table,
+        );
       }
 
       this.#parse_query(query ?? {}, passed_store.types);
@@ -426,11 +425,12 @@ export default class Store<
           pk: passed_store.pk,
           types: passed_store.types,
         },
-        kind: relation.type,
-        fk: relation.fk,
-        reverse: "reverse" in relation && relation.reverse === true,
+        kind: relation_config.type,
+        fk: relation_config.fk,
+        reverse: "reverse" in relation_config
+          && relation_config.reverse === true,
         where: query?.where ?? {},
-        fields: query?.select ? [...query.select] : undefined,
+        fields: is.array(query?.select) ? [...query.select] : undefined,
         sort: query?.sort,
         limit: query?.limit,
       };
@@ -522,7 +522,9 @@ export default class Store<
             continue;
           }
 
-          if (datatype === "uuid" || datatype === "uuid_v4" || datatype === "uuid_v7") {
+          if (datatype === "uuid"
+            || datatype === "uuid_v4"
+            || datatype === "uuid_v7") {
             if (op !== "$in") throw E.operator_unknown(k, op);
             if (!is.array(op_val)) throw E.wrong_type("array", k, op_val, op);
             if (op_val.length === 0) throw E.operator_empty_in(k);
@@ -657,7 +659,10 @@ export default class Store<
   ): Promise<WithRelations<Projected<Schema<T>, S>, ExtractRelations<T>, W>>;
   async get(
     pkv: PKV<T>,
-    options?: { select?: readonly string[]; with?: WithInput<ExtractRelations<T>> },
+    options?: {
+      select?: readonly string[];
+      with?: WithInput<ExtractRelations<T>>;
+    },
   ) {
     const pk = this.#parse_pk(pkv);
 
@@ -667,7 +672,7 @@ export default class Store<
     const $with = this.#with(options?.with);
     const records = await this.db.read(this.#as, {
       where: { [pk]: pkv },
-      fields: options?.select ? [...options.select] : undefined,
+      fields: is.array(options?.select) ? [...options.select] : undefined,
       with: $with,
     });
 
@@ -711,10 +716,17 @@ export default class Store<
       select?: S;
       with?: W;
     },
-  ): Promise<WithRelations<Projected<Schema<T>, S>, ExtractRelations<T>, W> | undefined>;
+  ): Promise<WithRelations<
+    Projected<Schema<T>, S>,
+    ExtractRelations<T>,
+    W
+  > | undefined>;
   async try(
     pkv: PKV<T>,
-    options?: { select?: readonly string[]; with?: WithInput<ExtractRelations<T>> },
+    options?: {
+      select?: readonly string[];
+      with?: WithInput<ExtractRelations<T>>;
+    },
   ) {
     try {
       return await this.get(pkv, options as any);
@@ -862,7 +874,9 @@ export default class Store<
       with?: W;
     },
   ): Promise<WithRelations<Projected<Schema<T>, S>, ExtractRelations<T>, W>[]> {
-    guard_options(options, ["where", "select", "sort", "limit", "offset", "with"]);
+    guard_options(options, [
+      "where", "select", "sort", "limit", "offset", "with",
+    ]);
 
     this.#parse_query(options ?? {}, this.#types);
 
@@ -894,8 +908,14 @@ export default class Store<
       with?: W;
       limit?: never;
     },
-  ): Promise<WithRelations<Projected<Schema<T>, S>, ExtractRelations<T>, W> | undefined> {
-    guard_options(options, ["where", "select", "sort", "offset", "with", "limit"]);
+  ): Promise<WithRelations<
+    Projected<Schema<T>, S>,
+    ExtractRelations<T>,
+    W
+  > | undefined> {
+    guard_options(options, [
+      "where", "select", "sort", "offset", "with", "limit",
+    ]);
     if (is.defined(options?.limit)) throw E.first_limit_invalid();
 
     const [first] = await this.find({ ...options, limit: 1 });

@@ -9,7 +9,8 @@ export default function plugin_server_views(app: BuildApp): Plugin {
     setup(build) {
       const frontend_extensions = app.extensions("frontend");
       const route_pages = async () => app.path.routes.files({
-        filter: file => frontend_extensions.some(ext => file.path.endsWith(ext)),
+        filter: file => frontend_extensions.some(ext =>
+          file.path.endsWith(ext)),
         recursive: true,
       });
 
@@ -65,7 +66,7 @@ export default function plugin_server_views(app: BuildApp): Plugin {
         const page_keys = new Set<string>();
         const contents = `
         const pages = [];
-        ${pages.map((file, i) => {
+        ${pages.map(file => {
           const key = fs.webpath(app.basename(file, app.path.routes));
           if (page_keys.has(key)) throw E.build_duplicate_route_page(key);
           page_keys.add(key);

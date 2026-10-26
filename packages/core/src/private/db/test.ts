@@ -663,8 +663,11 @@ function setup<D extends DB>(db: D) {
       assert((error as any).toJSON()).equals({
         "/code": {
           type: "invalid_format",
-          message: "Use 3-32 lowercase letters or numbers, starting with a letter",
-          messages: ["Use 3-32 lowercase letters or numbers, starting with a letter"],
+          message: "Use 3-32 lowercase letters or numbers, "
+            + "starting with a letter",
+          messages: [
+            "Use 3-32 lowercase letters or numbers, starting with a letter",
+          ],
         },
       });
     }
@@ -855,8 +858,11 @@ function setup<D extends DB>(db: D) {
       assert((error as any).toJSON()).equals({
         "/code": {
           type: "invalid_format",
-          message: "Use 3-32 lowercase letters or numbers, starting with a letter",
-          messages: ["Use 3-32 lowercase letters or numbers, starting with a letter"],
+          message: "Use 3-32 lowercase letters or numbers, "
+            + "starting with a letter",
+          messages: [
+            "Use 3-32 lowercase letters or numbers, starting with a letter",
+          ],
         },
       });
     }

@@ -626,7 +626,9 @@ test.case("production requires migration before serve", async assert => {
   await remove("build-config.db");
 });
 
-test.case("production artifact rejects an unknown applied revision", async assert => {
+test.case("production artifact rejects an unknown applied revision", async (
+  assert,
+) => {
   await remove("ahead.db");
   await prepare();
   await writeFile(fixture.join("ahead.db").path, JSON.stringify({

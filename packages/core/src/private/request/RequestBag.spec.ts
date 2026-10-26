@@ -37,7 +37,9 @@ test.case("normalization: toLower with last-wins on collisions", assert => {
   assert(b.get("bar")).equals("x");
 });
 
-test.case("size: counts keys even when value is undefined (Map semantics)", assert => {
+test.case("size: counts keys even when value is undefined (Map semantics)", (
+  assert,
+) => {
   const b = bag({ a: "1", b: undef, c: "3" });
 
   // a, b, c -> 3 keys total
@@ -51,7 +53,9 @@ test.case("iterator: yields only defined entries, normalized keys", assert => {
   assert(seen).equals([["a", "1"], ["c", "3"]]);
 });
 
-test.case("get: returns value when defined; throws when absent or undefined", assert => {
+test.case("get: returns value when defined; throws when absent or undefined", (
+  assert,
+) => {
   const b = bag({ present: "yes", undef: undef });
 
   assert(b.get("present")).equals("yes");
@@ -83,22 +87,25 @@ test.case("p.parseable: pema schema receives normalized contents", assert => {
   assert(out).equals({ bar: "2", foo: "1" });
 });
 
-test.case("toJSON: returns a shallow null-prototype clone, independent from the bag", assert => {
-  const b = bag({ key: "value" });
+test.case(
+  "toJSON returns an independent shallow null-prototype clone",
+  assert => {
+    const b = bag({ key: "value" });
 
-  const json = b.toJSON();
+    const json = b.toJSON();
 
-  // same visible content
-  assert(json).equals({ key: "value" });
+    // same visible content
+    assert(json).equals({ key: "value" });
 
-  // mutating the clone must not affect the bag
-  json.key = "changed";
-  assert(b.get("key")).equals("value");
+    // mutating the clone must not affect the bag
+    json.key = "changed";
+    assert(b.get("key")).equals("value");
 
-  // adding to the clone doesn't add to the bag
-  json.added = "x";
-  assert(b.has("added")).false();
-});
+    // adding to the clone doesn't add to the bag
+    json.added = "x";
+    assert(b.has("added")).false();
+  },
+);
 
 test.case("raw default: empty string when not provided", assert => {
   const b = bag({ x: "1" });

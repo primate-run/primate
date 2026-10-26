@@ -24,7 +24,8 @@ export default async function migration_entrypoint(
   const json = args.includes("--json");
   const commands = args.filter(arg => !arg.startsWith("--"));
   const command = commands[0];
-  const invalid_option = args.some(arg => arg.startsWith("--") && arg !== "--json");
+  const invalid_option = args.some(arg =>
+    arg.startsWith("--") && arg !== "--json");
 
   if (
     invalid_option || commands.length !== 1 ||
@@ -41,10 +42,11 @@ export default async function migration_entrypoint(
   try {
     if (command === "status") {
       const result = await migration_status(facade, migrations);
+      const heads = result.heads.join(", ");
       const output = json
         ? JSON.stringify(result)
         : result.status === "clean"
-        ? `Migrations clean at ${result.heads.join(", ") || "empty"}.`
+        ? `Migrations clean at ${heads.length === 0 ? "empty" : heads}.`
         : `Pending migrations: ${result.pending.length}; target heads: ${
           result.heads.join(", ")
         }.`;
@@ -52,10 +54,11 @@ export default async function migration_entrypoint(
     }
 
     const result = await apply_migrations(facade, migrations);
+    const heads = result.heads.join(", ");
     const output = json
       ? JSON.stringify(result)
       : result.newly_applied.length === 0
-      ? `Migrations clean at ${result.heads.join(", ") || "empty"}.`
+      ? `Migrations clean at ${heads.length === 0 ? "empty" : heads}.`
       : `Applied ${result.newly_applied.length} migration${
         result.newly_applied.length === 1 ? "" : "s"
       }; current heads: ${result.applied_heads.join(", ")}.`;

@@ -12,7 +12,10 @@ export default function plugin_client_config(app: BuildApp): Plugin {
         path: args.path,
       }));
 
-      build.onLoad({ filter: /.*/, namespace: "primate-client-config" }, () => ({
+      build.onLoad({
+        filter: /.*/,
+        namespace: "primate-client-config",
+      }, () => ({
         contents: `
           import config from "primate/config";
           export default config(${JSON.stringify({

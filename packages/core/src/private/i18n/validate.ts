@@ -16,7 +16,7 @@ export default function validate(
   if (!is.dict(key)) return;
 
   for (const [k, v] of Object.entries(key)) {
-    const at = path ? `${path}.${k}` : k;
+    const at = path.length > 0 ? `${path}.${k}` : k;
     if (k.includes(".")) throw E.no_dots_catalog_keys(k, at, locale);
     validate(v, locale, at);
   }

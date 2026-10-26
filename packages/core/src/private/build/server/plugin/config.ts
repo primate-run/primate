@@ -18,7 +18,10 @@ export default function plugin_server_config(app: BuildApp): Plugin {
         };
       });
 
-      build.onLoad({ filter: /.*/, namespace: "primate-config-default" }, () => {
+      build.onLoad({
+        filter: /.*/,
+        namespace: "primate-config-default",
+      }, () => {
         const contents = `
           import config from "primate/config";
           export default config();
@@ -46,7 +49,10 @@ export default function plugin_server_config(app: BuildApp): Plugin {
         };
       });
 
-      build.onLoad({ filter: /^app-config-.+-default$/, namespace: "primate-config-default" }, () => {
+      build.onLoad({
+        filter: /^app-config-.+-default$/,
+        namespace: "primate-config-default",
+      }, () => {
         return {
           contents: "export default null;",
           loader: "js",

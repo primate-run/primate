@@ -26,7 +26,9 @@ export default function format(
 
     const value = params[name];
 
-    if (!spec) return is.nullish(value) ? "" : String(value);
+    if (is.undefined(spec) || spec.length === 0) {
+      return is.nullish(value) ? "" : String(value);
+    }
 
     // number selection: "n|one|other" or "n|zero|one|other"
     const bar = spec.indexOf("|");
@@ -35,12 +37,12 @@ export default function format(
 
     // units u(...)/unit(...)
     const m = /^(?:u|unit)\(([^)]+)\)$/.exec(head);
-    if (m) return formatter.unit(Number(value ?? 0), m[1]);
+    if (!is.null(m)) return formatter.unit(Number(value ?? 0), m[1]);
 
     switch (head) {
       case "n":
       case "number": {
-        if (tail) {
+        if (tail.length > 0) {
           const options = tail.split("|");
           const n = Number(value ?? 0);
           const formatted = formatter.number(n);

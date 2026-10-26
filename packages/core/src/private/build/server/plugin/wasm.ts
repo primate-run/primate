@@ -1,4 +1,5 @@
 import type BuildApp from "#build/App";
+import is from "@rcompat/is";
 import type { Plugin } from "esbuild";
 
 export default function plugin_server_wasm(app: BuildApp): Plugin {
@@ -9,7 +10,7 @@ export default function plugin_server_wasm(app: BuildApp): Plugin {
 
       build.onResolve({ filter: re }, args => {
         const match = re.exec(args.path);
-        if (!match) return;
+        if (is.null(match)) return;
 
         if (app.mode === "development") return {
           path: match[1],

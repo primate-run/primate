@@ -10,18 +10,29 @@ export default function plugin_server_migrations(app: BuildApp): Plugin {
       });
 
       build.onResolve({ filter: /^app:migrations\/entrypoint$/ }, () => {
-        return { path: "migrations-entrypoint", namespace: "primate-migrations" };
+        return {
+          path: "migrations-entrypoint",
+          namespace: "primate-migrations",
+        };
       });
 
-      build.onLoad({ filter: /^migrations-entrypoint$/, namespace: "primate-migrations" }, () => {
+      build.onLoad({
+        filter: /^migrations-entrypoint$/,
+        namespace: "primate-migrations",
+      }, () => {
         return {
-          contents: `export { run_migration_entrypoint as default } from "#db/migration/entrypoint";`,
+          contents: `export {
+            run_migration_entrypoint as default
+          } from "#db/migration/entrypoint";`,
           loader: "js",
           resolveDir: import.meta.dirname,
         };
       });
 
-      build.onLoad({ filter: /^migrations-virtual$/, namespace: "primate-migrations" }, async () => {
+      build.onLoad({
+        filter: /^migrations-virtual$/,
+        namespace: "primate-migrations",
+      }, async () => {
         const dir = app.root.join("migrations");
         const files = await dir.exists()
           ? (await dir.files({ filter: /\.[jt]s$/ }))

@@ -2,6 +2,7 @@ import type BuildApp from "#build/App";
 import E from "#errors";
 import type { FileRef } from "@rcompat/fs";
 import fs from "@rcompat/fs";
+import is from "@rcompat/is";
 import type { Plugin } from "esbuild";
 
 const empty = "export default {};";
@@ -29,13 +30,17 @@ export default function plugin_server_route(app: BuildApp): Plugin {
             break;
           }
         }
-        if (!file || !extension) {
+        if (is.undefined(file)
+          || is.undefined(extension)
+          || extension.length === 0) {
           throw E.build_missing_route(relative, path_routes);
         }
         const resolveDir = file.directory.path;
         const watchFiles = [file.path];
         const loader = app.load(file);
-        if (!loader) return { contents: empty, loader: "js", resolveDir, watchFiles };
+        if (is.undefined(loader)) {
+          return { contents: empty, loader: "js", resolveDir, watchFiles };
+        }
         const compiled = await loader.onLoad(file, {
           build: { id: app.id },
         });

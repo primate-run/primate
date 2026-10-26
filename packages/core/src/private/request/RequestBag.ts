@@ -70,7 +70,10 @@ export default class RequestBag<T extends Dict = Dict<string>> {
    * Iterate over `[key, value]` entries in the bag.
    * Keys are post-normalization; entries with `undefined` values are skipped.
    */
-  *[Symbol.iterator](): IterableIterator<[keyof T & string, T[keyof T & string]]> {
+  *[Symbol.iterator](): IterableIterator<[
+    keyof T & string,
+    T[keyof T & string],
+  ]> {
     for (const k of Object.keys(this.#contents as object)) {
       const v = this.#contents[k as keyof T];
       if (is.defined(v)) {

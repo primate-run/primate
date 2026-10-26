@@ -6,7 +6,10 @@ import type { FileRef } from "@rcompat/fs";
 const re = /^[a-zA-Z0-9\-_+[\].]+$/;
 const specials = ["error", "hook", "layout"];
 
-const p = /^(?:[^[\]]+|\[(?:\.{3})?[a-zA-Z0-9_]+\]|\[\[(?:\.{3})?[a-zA-Z0-9_]+\]\])$/;
+const p = new RegExp(
+  "^(?:[^[\\]]+|\\[(?:\\.{3})?[a-zA-Z0-9_]+\\]"
+  + "|\\[\\[(?:\\.{3})?[a-zA-Z0-9_]+\\]\\])$",
+);
 
 export default async (
   directory: FileRef,
@@ -20,7 +23,7 @@ export default async (
     .map(file => {
       const extension = extensions
         .toSorted((a, b) => b.length - a.length)
-        .find(extension => file.path.endsWith(extension))!;
+        .find(candidate => file.path.endsWith(candidate))!;
       return file.debase(directory).path.slice(1, -extension.length);
     });
   const router = FileRouter.init({

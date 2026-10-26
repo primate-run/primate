@@ -59,7 +59,11 @@ export default class ClientPartitions {
         const prefix = asset_prefix(name, value);
         const previous = prefixes.get(prefix);
         if (is.defined(previous)) {
-          throw E.config_client_partition_prefix_conflict(previous, name, prefix);
+          throw E.config_client_partition_prefix_conflict(
+            previous,
+            name,
+            prefix,
+          );
         }
         prefixes.set(prefix, name);
         return { name, prefix };

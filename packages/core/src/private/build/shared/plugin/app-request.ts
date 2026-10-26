@@ -8,11 +8,14 @@ export default function plugin_shared_app_request(app: BuildApp): Plugin {
       build.onResolve({ filter: /^app:/ }, ({ path, importer }) => {
         const framework = path.slice(4);
         const frontend = app.frontends().get(framework);
-        return frontend?.extensions.some(ext => importer.endsWith(ext))
+        return frontend?.extensions.some(ext => importer.endsWith(ext)) === true
           ? { namespace: "app-frontend", path: framework }
           : undefined;
       });
-      build.onLoad({ filter: /.*/, namespace: "app-frontend" }, async ({ path }) => {
+      build.onLoad({
+        filter: /.*/,
+        namespace: "app-frontend",
+      }, async ({ path }) => {
         const contents = `export * from "@primate/${path}/app";`;
         return { contents, resolveDir: app.root.path };
       });

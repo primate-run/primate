@@ -17,7 +17,7 @@ export default function plugin_client_routes(app: BuildApp): Plugin {
           kind: args.kind,
           pluginData: "primate-client-route-inner",
         });
-        if (result.errors.length > 0 || !result.path) return null;
+        if (result.errors.length > 0 || result.path.length === 0) return null;
 
         const resolved = fs.ref(result.path);
         if (!resolved.path.startsWith(app.path.routes.path + "/")) return null;
@@ -30,7 +30,10 @@ export default function plugin_client_routes(app: BuildApp): Plugin {
         };
       });
 
-      build.onLoad({ filter: /.*/, namespace: "primate-client-route" }, async args => {
+      build.onLoad({
+        filter: /.*/,
+        namespace: "primate-client-route",
+      }, async args => {
         const file = fs.ref(args.path);
         const rel = (args.pluginData as { rel: string }).rel;
         const pathname = route_path(rel);

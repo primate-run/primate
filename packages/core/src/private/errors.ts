@@ -36,6 +36,8 @@ function build_previous_build_exists(file: FileRef) {
 }
 function build_no_path_schema(route: string) {
   const example = "route.with({ path: ... })";
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`route ${route} has dynamic segments but no path schema — declare a path schema in ${example} to use this route from a client`;
 }
 function build_body_requires_content_type() {
@@ -66,6 +68,8 @@ function build_query_schema_key_collision(
 }
 function build_reserved_entrypoints(
   conflicts: string[]) {
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`entrypoint name(s) reserved: ${conflicts.map(n => `"${n}"`).join(", ")}`;
 }
 function build_duplicate_route_page(route: string) {
@@ -136,7 +140,10 @@ function config_client_partition_route_invalid(route: string) {
 function config_client_partition_route_conflict(first: string, second: string) {
   return t`client partition route prefixes ${first} and ${second} conflict`;
 }
-function config_client_partition_prefix_invalid(partition: string, prefix: string) {
+function config_client_partition_prefix_invalid(
+  partition: string,
+  prefix: string,
+) {
   return t`invalid asset prefix ${prefix} for client partition ${partition}`;
 }
 function config_client_partition_prefix_conflict(
@@ -144,6 +151,8 @@ function config_client_partition_prefix_conflict(
   second: string,
   prefix: string,
 ) {
+  // Preserve this diagnostic as one translatable template.
+  // eslint-disable-next-line @stylistic/max-len
   return t`client partitions ${first} and ${second} use the same asset prefix ${prefix}`;
 }
 
