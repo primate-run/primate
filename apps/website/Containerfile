@@ -1,7 +1,7 @@
 FROM docker.io/library/node:26-alpine AS builder
 
 # Deployment builds stay patch-pinned and verify the installed release below.
-ARG FLOG_VERSION="0.1.1"
+ARG FLOG_VERSION="0.1.8"
 
 RUN apk add curl
 
