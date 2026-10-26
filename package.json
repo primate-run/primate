@@ -24,7 +24,7 @@
     "build:packages": "flog build --workspace='./packages/**' --no-bail --jobs auto",
     "build:apps": "flog build --workspace='./apps/**' --no-bail --jobs auto",
     "eject": "node scripts/eject.js",
-    "publish": "flog publish -r --access public --tag next",
+    "publish": "flog publish -r --access public",
     "upgrade": "flog upgrade -r",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
