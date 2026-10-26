@@ -144,6 +144,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
     q: string,
     params: unknown[] = [],
     connection?: oracledb.Connection,
+    autoCommit = false,
   ): Promise<Out> {
     const conn = connection ?? await this.#connect();
 
@@ -158,7 +159,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
     };
     const result = await conn.execute(q, params, {
       ...EXECUTE_OPTIONS,
-      autoCommit: false,
+      autoCommit,
     });
     // lowercase all keys
     return (result.rows ?? []).map((row: any) =>
@@ -599,13 +600,19 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
     if (is.null(pk) || pk in record) {
       const fields = Object.keys(record);
       if (fields.length === 0) {
-        await this.#sql(`INSERT INTO ${table} VALUES (DEFAULT)`);
+        await this.#sql(`INSERT INTO ${table} VALUES (DEFAULT)`, [], undefined,
+          autoCommit);
         return record as O;
       }
       const keys = fields.map(quote).join(", ");
       const values = fields.map((_, i) => `:${i + 1}`).join(", ");
       const params = await this.#create_params(as, record);
-      await this.#sql(`INSERT INTO ${table} (${keys}) VALUES (${values})`, params);
+      await this.#sql(
+        `INSERT INTO ${table} (${keys}) VALUES (${values})`,
+        params,
+        undefined,
+        autoCommit,
+      );
       return record as O;
     }
 
@@ -622,7 +629,12 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
       const keys = fields.map(quote).join(", ");
       const values = fields.map((_, i) => `:${i + 1}`).join(", ");
       const params = await this.#create_params(as, to_insert);
-      await this.#sql(`INSERT INTO ${table} (${keys}) VALUES (${values})`, params);
+      await this.#sql(
+        `INSERT INTO ${table} (${keys}) VALUES (${values})`,
+        params,
+        undefined,
+        autoCommit,
+      );
       return to_insert as O;
     }
 
@@ -638,7 +650,12 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
       const keys = fields.map(quote).join(", ");
       const values = fields.map((_, i) => `:${i + 1}`).join(", ");
       const params = await this.#create_params(as, to_insert);
-      await this.#sql(`INSERT INTO ${table} (${keys}) VALUES (${values})`, params);
+      await this.#sql(
+        `INSERT INTO ${table} (${keys}) VALUES (${values})`,
+        params,
+        undefined,
+        autoCommit,
+      );
       return to_insert as O;
     }
 

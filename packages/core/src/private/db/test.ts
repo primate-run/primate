@@ -6,6 +6,10 @@ import {
   type MigrationEntry,
 } from "#db/migration/production";
 import migration_store from "#db/migration/store";
+import {
+  convert_ledger,
+  type UpgradePlan,
+} from "#db/migration/upgrade";
 import store from "#store";
 import key from "#store/key";
 import relation from "#store/relation";
@@ -16,6 +20,7 @@ import test from "@rcompat/test";
 import type { Dict, MaybePromise } from "@rcompat/type";
 import p from "pema";
 import is from "@rcompat/is";
+import runtime from "@rcompat/runtime";
 
 type Body = (assert: Asserter) => Promise<void>;
 
@@ -2711,7 +2716,18 @@ function apply(db: DB, table: string, migrations: MigrationEntry[]) {
   return apply_migrations(facade, migrations);
 }
 
-const migration = { apply, exclusive: migration_store.exclusive };
+async function upgrade(db: DB, table: string, plan: UpgradePlan) {
+  const root = await runtime.projectRoot();
+  const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
+  await file.writeJSON(plan);
+  try {
+    await convert_ledger(file, plan, { db, table });
+  } finally {
+    await file.remove();
+  }
+}
+
+const migration = { apply, exclusive: migration_store.exclusive, upgrade };
 const db_test = Object.assign(setup, { migration });
 
 export default db_test;
