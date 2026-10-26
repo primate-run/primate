@@ -1209,7 +1209,7 @@ function frontend(dirname: string) {
       assert(prevented).true();
       assert(destination_refreshes).equals(0);
 
-      release_refresh?.();
+      // Observe the queued refresh before settling the stale first promise.
       release_navigation?.();
       if (fail_navigation) {
         await tab.waitfor(() => original_refreshes === 2
@@ -1225,6 +1225,19 @@ function frontend(dirname: string) {
         assert(tab.get("#pathname").text()).equals("/pathnamed");
         assert(original_refreshes).equals(1);
       }
+
+      const reconciled_revision = tab.get("#revision").text();
+      assert(reconciled_revision === revision).false();
+      release_refresh?.();
+      await tab.waitfor(() =>
+        document.documentElement.dataset.refresh === "false", 10000);
+      assert(tab.get("#revision").text()).equals(reconciled_revision);
+      assert(tab.pathname()).equals(
+        fail_navigation ? "/pathname" : "/pathnamed",
+      );
+      assert(tab.get("#pathname").text()).equals(
+        fail_navigation ? "/pathname" : "/pathnamed",
+      );
     });
   }
 
