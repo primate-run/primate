@@ -183,6 +183,11 @@ The string shorthand executes static SQL and deliberately discards its result:
 await db.sql("CREATE INDEX idx_users_age ON users (age)");
 ```
 
+Each `db.sql` call is a standalone operation. Writes commit before the returned
+promise resolves; `db.sql` is not an explicit transaction API. If you manage a
+driver transaction through `db.client`, use that client consistently for every
+statement in the transaction rather than mixing in `db.sql` calls.
+
 Placeholder translation is handled automatically per driver — SQLite uses
 `$name`, while MySQL, PostgreSQL, and OracleDB use positional parameters. You
 always write `:name` and the driver does the rest. Parameter values are raw

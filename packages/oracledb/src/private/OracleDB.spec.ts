@@ -25,6 +25,85 @@ testSQL(db, setup => {
   });
 });
 
+const sql_as = (table: string) => ({
+  table,
+  pk: "id",
+  generate_pk: false,
+  types: { id: "u16", name: "string" } as const,
+});
+
+const sql_cases = [{
+  name: "parameterized insert",
+  seed: [{ id: 1, name: "original" }],
+  async run(database: OracleDB, table: string) {
+    await database.sql({
+      query: `INSERT INTO ${table} (id, name) VALUES (:id, :name)`,
+      params: { id: 2, name: "inserted" },
+    });
+  },
+  expected: [
+    { id: 1, name: "original" },
+    { id: 2, name: "inserted" },
+  ],
+}, {
+  name: "parameterized update",
+  seed: [{ id: 1, name: "original" }],
+  async run(database: OracleDB, table: string) {
+    await database.sql({
+      query: `UPDATE ${table} SET name = :name WHERE id = :id`,
+      params: { id: 1, name: "changed" },
+    });
+  },
+  expected: [{ id: 1, name: "changed" }],
+}, {
+  name: "bare-string delete",
+  seed: [{ id: 1, name: "original" }],
+  async run(database: OracleDB, table: string) {
+    await database.sql(`DELETE FROM ${table} WHERE id = 1`);
+  },
+  expected: [],
+}];
+
+for (const sql_case of sql_cases) {
+  tests.case(`direct SQL durably commits ${sql_case.name}`, async assert => {
+    const table = `sql_${crypto.randomUUID().slice(0, 8)}`;
+    const writer = new OracleDB(config);
+    const as = sql_as(table);
+    try {
+      await writer.schema.create(table, { name: "id", generate: false },
+        as.types);
+      for (const row of sql_case.seed) await writer.create(as, row);
+
+      await sql_case.run(writer, table);
+
+      const observer = new OracleDB(config);
+      try {
+        assert(await observer.read(as, { where: {}, sort: { id: "asc" } }))
+          .equals(sql_case.expected);
+      } finally {
+        await observer.close();
+      }
+
+      await writer.close();
+      const reopened = new OracleDB(config);
+      try {
+        assert(await reopened.read(as, { where: {}, sort: { id: "asc" } }))
+          .equals(sql_case.expected);
+      } finally {
+        await reopened.close();
+      }
+    } finally {
+      await writer.close();
+      const cleanup = new OracleDB(config);
+      try {
+        await cleanup.schema.delete(table);
+      } finally {
+        await cleanup.close();
+      }
+    }
+  });
+}
+
 const migration_as = (table: string, legacy: boolean) => ({
   table,
   pk: "id",

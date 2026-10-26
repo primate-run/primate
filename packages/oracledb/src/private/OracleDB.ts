@@ -815,7 +815,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
         return `:${values.length}`;
       },
     );
-    const rows = await this.#sql<Dict[]>(query, values);
+    const rows = await this.#sql<Dict[]>(query, values, undefined, true);
     return is.defined(options.output) ? options.output.parse(rows) : undefined;
   }
 }
