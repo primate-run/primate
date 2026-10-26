@@ -128,8 +128,11 @@ test.case("new navigation suppresses a stale response", async assert => {
   let release: (() => void) | undefined;
   window.fetch = (input, init) => {
     if (!input.toString().includes("slow=1")) return fetch(input, init);
-    return new Promise<Response>(resolve => {
-      release = () => { fetch(input, init).then(resolve); };
+    return new Promise<Response>((resolve, reject) => {
+      release = () => {
+        // This fixture tests stale-response suppression, not native abort.
+        fetch(input, { ...init, signal: undefined }).then(resolve, reject);
+      };
     });
   };
 

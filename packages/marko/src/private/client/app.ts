@@ -84,6 +84,7 @@ export default class MarkoApp {
           () => {
             instance?.destroy?.();
             instance = undefined;
+            document.body.replaceChildren();
             for (const mod of mods) mod.invalidate(() => undefined);
           },
         );
