@@ -16,6 +16,7 @@ import plugin_virtual_templates from "#build/server/plugin/virtual-templates";
 import plugin_virtual_routes from "#build/server/plugin/virtual-routes";
 import plugin_wasm from "#build/server/plugin/wasm";
 import plugin_app_request from "#build/shared/plugin/app-request";
+import validate_routes from "#build/server/validate-routes";
 import * as esbuild from "esbuild";
 import is from "@rcompat/is";
 
@@ -131,6 +132,7 @@ export default async function build_server(app: BuildApp) {
     const context = await esbuild.context(options);
     await context.watch();
   } else {
+    await validate_routes(app, options);
     await esbuild.build(options);
     if (app.mode === "production") {
       await Promise.all(["server", "migrate"].map(output =>

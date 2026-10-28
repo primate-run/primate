@@ -47,6 +47,14 @@ deno run -A npm:primate build
 
 The command exits nonzero when compilation, migration artifact generation, or
 another build step fails, so CI and deployment scripts can stop immediately.
+It also evaluates route declarations once in an isolated, time-limited process
+to catch errors such as a body schema without `contentType`. This does **not**
+start the application server or invoke route handlers, serve hooks, or
+migrations. Route modules and their imports are trusted application code:
+top-level initialization can perform I/O and must work on the build host,
+including when building for a different runtime. The validator uses the build
+host's runtime conditions; target-specific declarations still need testing on
+their target runtime.
 
 ### Serve a Build
 
