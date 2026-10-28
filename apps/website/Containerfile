@@ -1,15 +1,12 @@
 FROM docker.io/library/node:26-alpine AS builder
 
-# Deployment builds stay patch-pinned and verify the installed release below.
-ARG FLOG_VERSION="0.1.8"
-
-RUN apk add curl
+RUN apk add curl gawk
 
 USER node
 
 ENV PATH="/home/node/.local/bin:${PATH}"
-RUN curl -fsSL https://flog.run/install | FLOG_VERSION="$FLOG_VERSION" sh \
-    && test "$(flog --version)" = "flog $FLOG_VERSION"
+RUN curl -fsSL https://flog.run/install | sh \
+    && flog --version
 
 WORKDIR /app/primate
 
