@@ -33,7 +33,7 @@ type StructuralSerialized =
   | { type: "default"; of: Serialized }
   | { type: "partial"; of: Serialized }
   | { type: "schema"; of: Serialized }
-  | { type: "json"; datatype: "json"; of?: Serialized }
+  | { type: "json"; datatype: "json"; of?: Serialized; dictionary?: true }
   | { type: "omit"; properties: Dict<Serialized> }
   | { type: "enum"; datatype: "u8"; values: Dict<number> }
   | { type: "pure" }

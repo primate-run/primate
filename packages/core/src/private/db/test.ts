@@ -347,6 +347,7 @@ function setup<D extends DB>(db: D) {
       u64: p.u64.optional(),
       u8: p.u8.optional(),
       json: p.json().optional(),
+      json_dict: p.json().dict().optional(),
       status: Status.optional(),
     },
   });
@@ -1774,6 +1775,15 @@ function setup<D extends DB>(db: D) {
     const t = await Type.insert({ json });
     assert(t.json).equals(json);
     assert((await Type.get(t.id)).json).equals(json);
+  });
+
+  $type("json dictionary: Store roundtrip", async assert => {
+    const json_dict = { permissions: ["read", { write: true }] };
+    const row = await Type.insert({ json_dict });
+    assert(row.json_dict).equals(json_dict);
+    assert((await Type.get(row.id)).json_dict).equals(json_dict);
+    await Type.update(row.id, { set: { json_dict: { read: true } } });
+    assert((await Type.get(row.id)).json_dict).equals({ read: true });
   });
 
   $type("json: update", async assert => {

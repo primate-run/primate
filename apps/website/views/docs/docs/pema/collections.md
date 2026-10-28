@@ -75,6 +75,15 @@ Storable with datatype `json`. It removes object properties whose value is
 `undefined`, but rejects `undefined` array members and non-JSON values such as
 `bigint`, `Date` and `URL`.
 
+Use `p.json().dict()` when the top-level value must be an object rather than an
+array or primitive, while keeping the same nested JSON validation, omission of
+`undefined` object properties and `json` Store datatype:
+
+```ts
+const Permissions = p.json().dict(); // Record<string, JSONValue>
+Permissions.parse({ project: ["read", "write"] });
+```
+
 Pass an inner schema for typed validation while retaining one JSON database
 field:
 

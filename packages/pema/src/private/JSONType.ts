@@ -13,10 +13,9 @@ import type { JSONValue } from "@rcompat/type";
 export type ParsedJSON = Parsed<JSONValue>;
 type JSONInput = ParsedJSON | undefined;
 
-type JSONInfer<S extends JSONInput> = S extends ParsedJSON
-  ? Infer<S>
-  : JSONValue
-  ;
+type JSONInfer<S extends JSONInput, D extends boolean> = D extends true
+  ? Record<string, JSONValue>
+  : S extends ParsedJSON ? Infer<S> : JSONValue;
 
 function json_with_undefined_object_values(
   x: unknown,
@@ -43,13 +42,17 @@ function json_with_undefined_object_values(
   return valid;
 }
 
-export default class JSONType<S extends JSONInput = undefined>
-  extends Storable<"json", JSONInfer<S>> {
+export default class JSONType<
+  S extends JSONInput = undefined,
+  D extends boolean = false,
+> extends Storable<"json", JSONInfer<S, D>> {
   #inner: S;
+  #dictionary: D;
 
-  constructor(inner?: S) {
+  constructor(inner?: S, dictionary = false as D) {
     super();
     this.#inner = inner as S;
+    this.#dictionary = dictionary;
   }
 
   get name() {
@@ -58,6 +61,10 @@ export default class JSONType<S extends JSONInput = undefined>
 
   get datatype() {
     return "json" as const;
+  }
+
+  dict(this: JSONType<undefined, false>): JSONType<undefined, true> {
+    return new JSONType(undefined, true);
   }
 
   optional() {
@@ -70,6 +77,10 @@ export default class JSONType<S extends JSONInput = undefined>
 
   parse(u: unknown, options: ParseOptions = {}): Infer<this> {
     const x = resolve(u);
+
+    if (this.#dictionary && !is.dict(x)) {
+      throw E.invalid_type(x, "dictionary", options);
+    }
 
     // delegate to inner schema for typed validation
     if (is.defined(this.#inner)) return this.#inner.parse(x, options) as never;
@@ -86,6 +97,7 @@ export default class JSONType<S extends JSONInput = undefined>
       type: "json" as const,
       datatype: "json" as const,
       ...is.defined(this.#inner) && { of: this.#inner.toJSON() },
-    } as { type: "json"; datatype: "json"; of?: Serialized };
+      ...this.#dictionary && { dictionary: true as const },
+    } as { type: "json"; datatype: "json"; of?: Serialized; dictionary?: true };
   }
 }

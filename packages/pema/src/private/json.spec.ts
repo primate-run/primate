@@ -1,5 +1,8 @@
 import p from "#index";
+import type InferStore from "#InferStore";
 import test from "#test";
+import is from "@rcompat/is";
+import type { JSONValue } from "@rcompat/type";
 
 // p.json() — opaque JSONValue
 test.case("accepts any json value", assert => {
@@ -141,6 +144,52 @@ test.case("rejects nested cycles but accepts shared values", assert => {
 
 test.case("rejects undefined", assert => {
   assert(p.json()).invalid_type([undefined]);
+});
+
+test.case("json dictionary accepts and serializes nested JSON", assert => {
+  const schema = p.json().dict();
+  const value = { user: { tags: ["a", null, { active: true }] } };
+  assert(schema.parse(value)).equals(value).type<Record<string, JSONValue>>();
+  assert(schema.parse({ server: { port: undefined, host: "localhost" } }))
+    .equals({ server: { host: "localhost" } });
+  assert(schema.parse({})).equals({});
+});
+
+test.case("json dictionary rejects other top-level shapes", assert => {
+  assert(p.json().dict()).invalid_type([null, [], "text", 1, true, undefined]);
+});
+
+test.case("json dictionary retains plain JSON nested validation", assert => {
+  const schema = p.json().dict();
+  const cyclic: Record<string, unknown> = {};
+  cyclic.self = cyclic;
+  const sparse = Array(1);
+  for (const value of [Symbol("x"), 1n, new Date(), sparse, cyclic]) {
+    assert(schema).invalid_type([{ value }]);
+  }
+  assert(schema).invalid_type([{ items: [undefined] }]);
+  assert(schema).invalid_type([{ value: Number.NaN }]);
+});
+
+test.case("json dictionary retains Store types and defaults", assert => {
+  const permissions = p.json().dict();
+  type Store = InferStore<{ permissions: typeof permissions }>;
+  const row: Store = { permissions: { nested: [true, null] } };
+  assert(permissions.datatype).equals("json");
+  assert(permissions.toJSON())
+    .equals({ type: "json", datatype: "json", dictionary: true });
+  assert(permissions.default({}).parse(undefined)).equals({});
+  assert(permissions.optional().parse(undefined)).undefined();
+  assert(permissions.parse(row.permissions)).equals(row.permissions);
+  assert(p({ permissions })).invalid_type([{ permissions: [1] }],
+    "/permissions");
+});
+
+test.case("json dictionary does not change existing inner schemas", assert => {
+  const inner = p.json(p.is(is.dict));
+  const value = { value: Symbol("x") };
+  assert(inner.parse(value)).equals(value);
+  assert(p.json().toJSON()).equals({ type: "json", datatype: "json" });
 });
 
 // p.json() datatype
