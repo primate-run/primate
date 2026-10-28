@@ -24,7 +24,7 @@ export default async function collect(
   return (await root.files({
     recursive: true,
     filter: file => {
-      const relative = fs.ref(file.path).debase(root, "/").path;
+      const relative = fs.ref(file.path).relativeTo(root);
       return regexes.some(regex => regex.test(relative));
     },
   })).map(f => f.path);

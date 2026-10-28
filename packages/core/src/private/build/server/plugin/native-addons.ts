@@ -42,7 +42,7 @@ export default function plugin_native_addons(app: BuildApp): Plugin {
 
               const addon_name = node_files[0].name;
               const dest = app.path.build.join("native", addon_name);
-              await dest.directory.create();
+              await dest.directory.createDirectory();
               await node_files[0].copy(dest);
 
               app.log.info`copied native addon ${addon_name}`;

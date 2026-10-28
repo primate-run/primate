@@ -27,7 +27,7 @@
   "dependencies": {
     "@marko/compiler": "^5.42.10",
     "@primate/core": "workspace:^",
-    "@rcompat/fs": "^0.38.0",
+    "@rcompat/fs": "^0.39.0",
     "@rcompat/is": "^0.14.0",
     "marko": "^6.4.0"
   },

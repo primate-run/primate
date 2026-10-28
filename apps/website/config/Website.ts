@@ -15,8 +15,9 @@ const website: Module = {
       });
       const categories = new Map<string, { name: string; path: string }[]>;
       for (const guide of guides) {
-        const name = ((await guide.text()).split("\n")[1].slice("name: ".length));
-        const [category, path] = guide.debase(base).path.slice(1).split("/");
+        const name = (await guide.text()).split("\n")[1]
+          .slice("name: ".length);
+        const [category, path] = guide.relativeTo(base).split("/");
 
         categories.set(category, (categories.get(category) ?? []).concat({
           name,

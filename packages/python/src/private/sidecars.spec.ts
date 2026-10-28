@@ -32,7 +32,7 @@ async function home(): Promise<FileRef> {
   const fixture = fs.ref(import.meta.dirname)
     .join("../../build", "pyodide-declare");
   await fixture.remove({ recursive: true });
-  await fixture.create();
+  await fixture.createDirectory();
   return fixture;
 }
 
@@ -40,7 +40,7 @@ test.case("declares the pyodide runtime files as sidecars", async assert => {
   const fixture = await home();
   try {
     const pyodide = fixture.join("node_modules", "pyodide");
-    await pyodide.directory.create();
+    await pyodide.directory.createDirectory();
     for (const name of [...runtime_files, "package.json", "README.md"]) {
       await pyodide.join(name).write(`${name}\n`);
     }

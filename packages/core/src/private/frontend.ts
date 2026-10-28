@@ -474,13 +474,13 @@ export default function frontend_module<
                     if (!key.endsWith("/+layout") && key !== "/+layout") {
                       return own_pages.includes(page);
                     }
-                    const directory = page.directory.debase(pages_base).path
+                    const directory = page.directory.relativeTo(pages_base)
                       .replaceAll("\\", "/")
                       .replace(/^\//u, "");
-                    return own_pages.some(own => directory === ""
-                      || own.debase(pages_base).path
+                    return own_pages.some(own => directory === "."
+                      || own.relativeTo(pages_base)
                         .replaceAll("\\", "/")
-                        .startsWith(`/${directory}/`));
+                        .startsWith(`${directory}/`));
                   });
                 }
 
@@ -488,7 +488,7 @@ export default function frontend_module<
                   let contents = "";
                   const entries: string[] = [];
                   for (const [index, page] of files.entries()) {
-                    const { path } = page.debase(pages_base, "/");
+                    const path = page.relativeTo(pages_base);
                     const name = await normalize(`$page/${path}`);
                     contents += `import component${index} `
                       + `from "page:${path}";\n`;
@@ -512,13 +512,13 @@ export default function frontend_module<
                     export const registry = globalThis[key] ??= {};
                   `;
                   for (const view of views) {
-                    const { path } = view.debase(views_base, "/");
+                    const path = view.relativeTo(views_base);
                     contents += `export { default as ${await normalize(path)} }
                       from "view:${path}";\n`;
                   }
                   const pages = await route_pages();
                   for (const page of pages) {
-                    const { path } = page.debase(pages_base, "/");
+                    const path = page.relativeTo(pages_base);
                     const name = await normalize(`$page/${path}`);
                     contents += `export { default as ${name} }
                       from "page:${path}";\n`;

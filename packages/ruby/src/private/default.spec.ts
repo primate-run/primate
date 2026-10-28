@@ -19,8 +19,8 @@ test.case(
     const capture = root.join("Gemfile.capture");
     const bundle = bin.join("bundle");
 
-    await root.create();
-    await bin.create();
+    await root.createDirectory();
+    await bin.createDirectory();
     await bundle.write([
       "#!/bin/sh",
       "printf '%s' \"$BUNDLE_GEMFILE\""

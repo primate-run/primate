@@ -94,11 +94,17 @@ function match(record: Dict, where: Dict) {
           case "$in": {
             const arr = op_val as unknown[];
             if (is.date(value)) {
-              if (!arr.some(v => is.date(v) && v.getTime() === (value as Date).getTime())) return false;
+              if (!arr.some(candidate => is.date(candidate)
+                && candidate.getTime() === (value as Date).getTime())) {
+                return false;
+              }
               break;
             }
             if (is.url(value)) {
-              if (!arr.some(v => is.url(v) && v.href === (value as URL).href)) return false;
+              if (!arr.some(candidate => is.url(candidate)
+                && candidate.href === (value as URL).href)) {
+                return false;
+              }
               break;
             }
             if (!arr.includes(value)) return false;
@@ -113,7 +119,9 @@ function match(record: Dict, where: Dict) {
       return true;
     }
 
-    if (is.date(value) && is.date(v)) return value.getTime() === (v as Date).getTime();
+    if (is.date(value) && is.date(v)) {
+      return value.getTime() === (v as Date).getTime();
+    }
     if (is.url(value) && is.url(v)) return value.href === (v as URL).href;
 
     return value === v;
@@ -237,7 +245,7 @@ export default class JSONDB implements DB<Tables> {
     const text = JSON.stringify(prepared, null, 2);
 
     if (!await this.#directory.exists()) {
-      await this.#directory.create();
+      await this.#directory.createDirectory();
     }
 
     await this.#ref(table).write(text);

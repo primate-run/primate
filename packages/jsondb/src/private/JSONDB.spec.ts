@@ -11,9 +11,10 @@ core_test(new JSONDB());
 
 test.case("rejects migrations across instances before reading the ledger",
   async assert => {
-    const directory = `/tmp/opencode/primate-jsondb-migration-${crypto.randomUUID()}`;
+    const directory = `/tmp/opencode/primate-jsondb-migration-${
+      crypto.randomUUID()}`;
     const root = fs.ref(directory);
-    await root.create();
+    await root.createDirectory();
     const lock = root.join("migration__primate_lock.json");
     await lock.write("not valid JSON");
     const first = new JSONDB({ directory });
@@ -93,7 +94,7 @@ test.case("persists data to JSON file", async assert => {
   });
 });
 
-test.case("serializes BigInt as {__type:'bigint', value:string}", async assert => {
+test.case("serializes BigInt as tagged JSON", async assert => {
   const bigint_types = { id: dt.u32, amount: dt.i64 } as const;
   const bigint_as = { table: "bigint_test", pk: "id", types: bigint_types };
 

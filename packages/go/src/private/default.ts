@@ -32,7 +32,7 @@ async function staging(directory: FileRef): Promise<FileRef> {
   for (;;) {
     const candidate = directory.join(`.primate-${crypto.randomUUID()}`);
     try {
-      await candidate.create({ recursive: false });
+      await candidate.createDirectory({ recursive: false });
       return candidate;
     } catch (error) {
       if (!await candidate.exists()) throw error;
@@ -122,16 +122,16 @@ export default function default_module(input: Input = {}): Module {
           type: "backend",
           extensions: [extension],
           async onLoad(route) {
-            const relative = route.debase(app.path.routes);
-            const route_id = relative.path.slice(1, -relative.extension.length);
+            const relative = route.relativeTo(app.path.routes);
+            const route_id = relative.slice(0, -route.extension.length);
 
             const build_file = app.runpath("wasm", `${route_id}.go`);
-            await build_file.directory.create();
+            await build_file.directory.createDirectory();
             await build_file.write(postlude(app, await route.text(), route_id));
 
             const wasm = app.runpath("wasm", `${route_id}.wasm`);
             try {
-              const path = route.debase(app.root);
+              const path = route.relativeTo(app.root);
               app.log.info`compiling ${path} to WebAssembly`;
               await compile(wasm, build_file);
             } catch (error) {

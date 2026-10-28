@@ -31,7 +31,7 @@ export default function plugin_server_view(app: BuildApp): Plugin {
         if (!resolved.path.startsWith(views_root + "/")) return null;
 
         return {
-          path: resolved.debase(app.path.views).path.replace(/^[\\/]/, ""),
+          path: resolved.relativeTo(app.path.views).replace(/^[\\/]/, ""),
           namespace: "primate-view-wrapper",
         };
       });

@@ -33,7 +33,7 @@ export default frontend({
         ?? { name: undefined };
       if (is.undefined(name)) throw errors.no_class_name(view);
       const tag = (await normalize(view
-        .debase(view.directory, "/").path)).replace("_", "-");
+        .relativeTo(view.directory))).replace("_", "-");
       const js = `${script}
         globalThis.customElements.define("${tag}", ${name});
       `;

@@ -16,7 +16,9 @@ const [MAJOR, MINOR] = server.TAG.split(".").map(Number);
 function detect_routes(code: string): string[] {
   const found: string[] = [];
   for (const method of http.methods) {
-    const rx = new RegExp(`\\bRoute\\.${method.toLowerCase()}\\s*(\\([^)]*\\)\\s*)?do\\b`);
+    const rx = new RegExp(
+      `\\bRoute\\.${method.toLowerCase()}\\s*(\\([^)]*\\)\\s*)?do\\b`,
+    );
     if (rx.test(code)) found.push(method);
   }
   return found;
@@ -62,7 +64,8 @@ function wrap(source: string, id: string, root: FileRef) {
     import wrapper from "@primate/ruby/wrapper";
     import app from "$:app";
     import session from "app:config:session";
-    const handlers = await wrapper(${JSON.stringify(source)}, ${JSON.stringify(id)}, {
+    const handlers = await wrapper(
+      ${JSON.stringify(source)}, ${JSON.stringify(id)}, {
       i18n: app.i18n, session,
     }, ${JSON.stringify(root.path)});
     export default route(handlers);
@@ -88,8 +91,7 @@ export default function default_module(input: Input = {}): Module {
             if (routes.length === 0) throw E.no_routes_detected(file);
             app.log.info`found routes in ${file}: ${routes.join(", ")}`;
 
-            const id = file.debase(app.path.routes).path
-              .replace(/^\//, "")
+            const id = file.relativeTo(app.path.routes)
               .replace(/\.rb$/, "");
 
             return wrap(source, id, app.root);

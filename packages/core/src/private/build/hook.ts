@@ -21,10 +21,10 @@ async function pre(app: BuildApp) {
     throw E.build_previous_build_exists(build_path);
   }
   await app.path.build.remove();
-  await app.path.build.create();
+  await app.path.build.createDirectory();
   // early stub in case of build errors
   await app.path.build.join("build.json").writeJSON({});
-  await app.runpath(location.client).create();
+  await app.runpath(location.client).createDirectory();
   const stamp = app.runpath("client", "server-stamp.js");
   await stamp.write("export default 0;\n");
   const router = await $router(

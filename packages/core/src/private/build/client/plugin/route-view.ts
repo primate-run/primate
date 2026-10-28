@@ -30,7 +30,7 @@ export default function plugin_client_route_view(app: BuildApp): Plugin {
         filter: /.*/,
         namespace: "primate-client-route-view",
       }, args => {
-        const rel = fs.ref(args.path).debase(app.path.views).path
+        const rel = fs.ref(args.path).relativeTo(app.path.views)
           .replace(/^[\\/]/, "");
         return {
           contents: `export default ${JSON.stringify(rel)};`,

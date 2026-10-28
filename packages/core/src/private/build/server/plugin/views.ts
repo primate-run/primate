@@ -40,7 +40,7 @@ export default function plugin_server_views(app: BuildApp): Plugin {
           const key = fs.webpath(app.basename(file, app.path.routes));
           if (page_keys.has(key)) throw E.build_duplicate_route_page(key);
           page_keys.add(key);
-          const path = file.debase(app.path.routes).path.replace(/^[\\/]/, "");
+          const path = file.relativeTo(app.path.routes).replace(/^[\\/]/, "");
           return `
             import * as page${i} from "${fs.webpath(`page:${path}`)}";
             view.push(["$page/${key}", page${i}]);`;
@@ -70,7 +70,7 @@ export default function plugin_server_views(app: BuildApp): Plugin {
           const key = fs.webpath(app.basename(file, app.path.routes));
           if (page_keys.has(key)) throw E.build_duplicate_route_page(key);
           page_keys.add(key);
-          const path = file.debase(app.path.routes).path.replace(/^[\\/]/, "");
+          const path = file.relativeTo(app.path.routes).replace(/^[\\/]/, "");
           return `
             pages.push(["${key}", "$page/${fs.webpath(path)}"]);`;
         }).join("\n")}

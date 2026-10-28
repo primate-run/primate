@@ -24,7 +24,7 @@ export default async (
       const extension = extensions
         .toSorted((a, b) => b.length - a.length)
         .find(candidate => file.path.endsWith(candidate))!;
-      return file.debase(directory).path.slice(1, -extension.length);
+      return file.relativeTo(directory).slice(0, -extension.length);
     });
   const router = FileRouter.init({
     directory: directory.toString(),

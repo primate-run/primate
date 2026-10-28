@@ -30,7 +30,7 @@ export default function plugin_server_assets(app: BuildApp): Plugin {
 
           const client_assets: Dict<{ mime: string; data: string }> = {};
           for (const file of client_files) {
-            const relative = file.debase(app.runpath(location.client)).path
+            const relative = file.relativeTo(app.runpath(location.client))
               .replaceAll("\\", "/");
             const pathname = relative.startsWith("/")
               ? relative
@@ -50,7 +50,7 @@ export default function plugin_server_assets(app: BuildApp): Plugin {
 
           const static_assets: Dict<{ mime: string; data: string }> = {};
           for (const file of static_files) {
-            const pathname = file.debase(static_dir).path;
+            const pathname = `/${file.relativeTo(static_dir)}`;
             const bytes = await file.bytes();
             const base64 = bytes2base64(bytes);
             static_assets[pathname] = {

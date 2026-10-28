@@ -98,7 +98,7 @@ function frontend(dirname: string) {
   });
 
   test.case("client bundle output graphs are isolated", async assert => {
-    const files = await browser.clientFiles();
+    const files = await browser.client_files();
     const protected_files = files.filter(file =>
       file.path.startsWith("/bundle-protected/app/"));
     const public_files = files.filter(file =>
@@ -174,7 +174,7 @@ function frontend(dirname: string) {
   });
 
   test.case("virtual route groups create shared-graph chunks", async assert => {
-    const files = await browser.clientFiles();
+    const files = await browser.client_files();
     const app_files = files.filter(file => file.path.startsWith("/app-"));
     const group_files = files.filter(file => file.path.startsWith("/group-"));
 
@@ -311,7 +311,7 @@ function frontend(dirname: string) {
     const color = tab.window.getComputedStyle(tab.get("#bundle-page").get()).color;
     assert(["#040506", "rgb(4, 5, 6)"].includes(color)).true();
     if (dirname.includes("/react/")) {
-      const files = await browser.clientFiles();
+      const files = await browser.client_files();
       const asset = files.find(file => file.path.endsWith(".txt"))!;
       assert(asset.path.startsWith("/bundle-protected/app/")).true();
       assert(await tab.text(asset.path)).equals("PROTECTED_FILE_ASSET_MARKER\n");

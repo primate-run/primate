@@ -23,7 +23,7 @@ test.case(
     const wasm = directory.join(`${basename}.wasm`);
     const marker = directory.join("injected");
 
-    await directory.create();
+    await directory.createDirectory();
     await source.write("package main\nfunc main() {}\n");
     await compile(wasm, source);
 
@@ -40,7 +40,7 @@ test.case(
     const directory = root.join("collision");
     const source = directory.join("primate-0.go");
     const wasm = directory.join("primate-0.wasm");
-    await directory.create();
+    await directory.createDirectory();
     await source.write("package main\nfunc main() {}\n");
     await compile(wasm, source);
 
@@ -56,7 +56,7 @@ test.case(
     const directory = root.join("failure");
     const source = directory.join("primate-0.go");
     const wasm = directory.join("primate-0.wasm");
-    await directory.create();
+    await directory.createDirectory();
     await source.write("not valid Go");
     await wasm.write("existing output");
 

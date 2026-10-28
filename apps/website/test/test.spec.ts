@@ -274,7 +274,8 @@ test.case("website route groups load once on demand", async assert => {
   if (!csr) return;
 
   const sections = ["blog", "docs", "guides"] as const;
-  const files = await browser.clientFiles();
+  const files = await browser.client_files();
+  assert(files.every(file => file.path.startsWith("/"))).true();
   const groupEntries = Object.fromEntries(sections.map(section => {
     const entry = files.find(file => file.path.startsWith("/group-")
       && file.path.endsWith(".js")

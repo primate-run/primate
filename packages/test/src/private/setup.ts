@@ -60,12 +60,12 @@ export default function setup(dirname: string) {
   }
 
   return {
-    async clientFiles() {
+    async client_files() {
       const { root } = await ready;
       const directory = root.join("build/client");
       const files = await directory.files({ recursive: true });
       return Promise.all(files.map(async file => ({
-        path: file.debase(directory).path.replaceAll("\\", "/"),
+        path: `/${file.relativeTo(directory).replaceAll("\\", "/")}`,
         text: await file.text(),
       })));
     },

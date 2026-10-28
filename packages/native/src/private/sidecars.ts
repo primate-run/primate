@@ -16,7 +16,7 @@ export default async function(build: FileRef, sidecars: Sidecar[]) {
       throw errors.missing(source);
     }
     const file = build.join(destination);
-    await file.directory.create();
+    await file.directory.createDirectory();
     await source.copy(file);
   }
 }

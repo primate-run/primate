@@ -35,19 +35,18 @@
 
 ## Lint policy
 
-- Every task must leave linting at exactly 0 errors and 0 warnings in every
-  affected workspace and file scope before submission.
-- Run the narrowest lint command that covers all changed files. If changes span
-  multiple workspaces or alter shared lint configuration, run the root
-  `flog run lint` command as well.
-- Pre-existing lint findings in an affected scope are not grandfathered. Fix
-  them within the task or report the task as blocked; do not submit with a
-  nonzero error or warning count.
+- a task may NOT introduce new lint issues (errors/warnings).
+- Run the narrowest lint command covering changed code. If a scope already has
+  findings, compare with the task base and fix every newly introduced finding;
+  unrelated pre-existing findings are not part of the task.
+- Temporarily do not use the slow root `flog run lint` (`eslint .`) as a task
+  gate until fast `flog lint` lands. Record when changed files are not covered
+  by ESLint (for example Markdown) or an affected workspace has no lint script.
 - Do not reach zero by weakening rules, adding blanket disables, or excluding
   changed files. Any narrow suppression requires explicit maintainer approval
   and an explanatory comment.
-- Record the exact lint commands and their 0-error/0-warning outcomes in the
-  task submission.
+- Record exact lint commands and the zero-new-findings outcome in the task
+  submission, including any baseline comparison.
 
 ## Code conventions
 

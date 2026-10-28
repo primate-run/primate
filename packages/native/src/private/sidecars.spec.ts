@@ -24,13 +24,13 @@ const sidecars = (root: FileRef): Sidecar[] => fixtures.map(
 async function home(): Promise<FileRef> {
   const fixture = (await runtime.projectRoot()).join("build", "sidecars");
   await fixture.remove({ recursive: true });
-  await fixture.create();
+  await fixture.createDirectory();
   return fixture;
 }
 
 async function declared_files(root: FileRef): Promise<FileRef> {
   const declared = root.join("declared");
-  await declared.directory.create();
+  await declared.directory.createDirectory();
   for (const { name } of fixtures) {
     await declared.join(name).write(`${name}\n`);
   }

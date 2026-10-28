@@ -33,6 +33,7 @@ async function get_config(root: FileRef): Promise<Config> {
 };
 
 async function build(root: FileRef, input: typeof Flags.input) {
+  root = root.normalize();
   const flags = Flags.parse(input);
   const config = await get_config(root);
   const app = await new BuildApp(root, config, flags).init();

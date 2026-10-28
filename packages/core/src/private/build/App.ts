@@ -197,15 +197,15 @@ export default class BuildApp extends App {
   }
 
   basename(file: FileRef, directory: FileRef) {
-    const relative = file.debase(directory);
+    const relative = file.relativeTo(directory);
     const extensions = this.extensions("bundler")
       .toSorted((a, b) => a.length > b.length ? -1 : 1);
     for (const extension of extensions) {
-      if (relative.path.endsWith(extension)) {
-        return relative.path.slice(1, -extension.length);
+      if (relative.endsWith(extension)) {
+        return relative.slice(0, -extension.length);
       }
     }
-    return relative.bare().path.slice(1);
+    return file.bare().relativeTo(directory);
   }
 
   depth(): number {

@@ -12,9 +12,9 @@ const project_root = (await runtime.projectRoot()).path.replace(
 
 async function fixture(root: string, declare: boolean) {
   const dir = fs.ref(root);
-  await dir.create();
-  await dir.join("config").create();
-  await dir.join("routes").create();
+  await dir.createDirectory();
+  await dir.join("config").createDirectory();
+  await dir.join("routes").createDirectory();
 
   await writeFile(`${dir.path}/config/app.ts`, declare
     ? `
@@ -51,12 +51,12 @@ export default function() {
   };
 }
 `);
-    await dir.join("sidecar").create();
+    await dir.join("sidecar").createDirectory();
     await dir.join("sidecar/runtime.data").write("sidecar-ok");
   }
 
   const modules = `${dir.path}/node_modules`;
-  await dir.join("node_modules/@primate").create();
+  await dir.join("node_modules/@primate").createDirectory();
   const link = (package_dir: string, name: string) =>
     symlink(package_dir, `${modules}/${name}`, "dir");
   for (const name of ["core", "native"]) {

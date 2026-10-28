@@ -205,7 +205,7 @@ export default async function build_client(app: BuildApp) {
       }
 
       const pathname = (output: string) => {
-        const relative_output = fs.ref(output).debase(client_dir).path
+        const relative_output = fs.resolve(output).relativeTo(client_dir)
           .replaceAll("\\", "/");
         return relative_output.startsWith("/")
           ? relative_output

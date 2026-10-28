@@ -99,7 +99,7 @@ console.log("[fake-server] bound port=" + process.env.PORT);
 
   const create = async (name: string) => {
     const dir = root.join("build", name);
-    await dir.directory.create();
+    await dir.directory.createDirectory();
     test.ended(() => dir.remove());
     return dir;
   };

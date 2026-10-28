@@ -30,9 +30,9 @@ const primate_route: Plugin = {
 
 test.case("production client excludes server route imports", async assert => {
   if (await fixture.exists()) await fixture.remove();
-  await fixture.create();
+  await fixture.createDirectory();
   const routes = fixture.join("routes");
-  await routes.create();
+  await routes.createDirectory();
   await routes.join("handler.ts").write(`
     import server_only from "../server-only";
     import route from "primate/route";
@@ -55,7 +55,7 @@ test.case("production client excludes server route imports", async assert => {
     root: fixture,
     path: { routes },
     basename(file: FileRef) {
-      return file.debase(routes).bare().path.slice(1);
+      return file.bare().relativeTo(routes);
     },
   } as unknown as BuildApp;
   try {

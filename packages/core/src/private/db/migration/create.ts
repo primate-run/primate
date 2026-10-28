@@ -220,7 +220,7 @@ export default async function create_migration(desc: string) {
     runtime.exit();
   }
 
-  if (!await migrations.exists()) await migrations.create();
+  if (!await migrations.exists()) await migrations.createDirectory();
 
   const id = declaration.generate_id(existing_ids);
   const content = generate_migration(id, parents, diffs);

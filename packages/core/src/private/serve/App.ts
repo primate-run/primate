@@ -601,7 +601,7 @@ export default class ServeApp extends App {
         files.map(async (file) => {
           const type = file.extension === ".css" ? "style" : "js";
           const code = await file.text();
-          const relative = file.debase(client_dir).path.replaceAll("\\", "/");
+          const relative = file.relativeTo(client_dir).replaceAll("\\", "/");
           const src = relative.startsWith("/") ? relative : `/${relative}`;
 
           return {

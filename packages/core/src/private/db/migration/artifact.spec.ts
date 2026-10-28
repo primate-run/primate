@@ -129,8 +129,8 @@ async function upgrade_fixture(applied: number): Promise<UpgradeFixture> {
   const config = app.join("config/app.ts");
   const database = app.join("migration.db");
   const migrations = app.join("migrations");
-  await app.join("config").create();
-  await migrations.create();
+  await app.join("config").createDirectory();
+  await migrations.createDirectory();
   await app.join("package.json").writeJSON({ type: "module" });
   await app.join("tsconfig.json").writeJSON({ compilerOptions: {} });
   await symlink(
@@ -289,8 +289,8 @@ test.case("development create emits Store-free merge nodes", async assert => {
   const config_dir = app.join("config");
   const migrations_dir = app.join("migrations");
   const database = app.join("migration.db");
-  await config_dir.create();
-  await migrations_dir.create();
+  await config_dir.createDirectory();
+  await migrations_dir.createDirectory();
   await app.join("package.json").writeJSON({ type: "module" });
   await app.join("tsconfig.json").writeJSON({ compilerOptions: {} });
   await symlink(
@@ -365,7 +365,7 @@ test.case("development create emits Store-free merge nodes", async assert => {
     assert(merge.includes("run(")).false();
 
     await migrations_dir.join("merge.ts").remove();
-    await app.join("stores").create();
+    await app.join("stores").createDirectory();
     const empty = await run_development_create(app, "empty merge", env);
     if (empty.code !== 0) {
       throw new Error(empty.stderr.length > 0 ? empty.stderr : empty.stdout);

@@ -93,7 +93,7 @@ const command_init: Command = async () => {
 
   const log = core.logger(runtime_mod.flags.try("--log") ?? "warn");
 
-  while (true) {
+  for (;;) {
     const ans = await prompt.text({
       message: "Directory to create app?", initial: ".",
     });
@@ -166,10 +166,10 @@ const command_init: Command = async () => {
   if (is_cancel(sessions)) return abort();
   const with_sessions = sessions === "yes";
 
-  await target.create();
-  await target.join("routes").create();
-  await target.join("views").create();
-  if (is.defined(db)) await target.join("stores").create();
+  await target.createDirectory();
+  await target.join("routes").createDirectory();
+  await target.join("views").createDirectory();
+  if (is.defined(db)) await target.join("stores").createDirectory();
 
   // files
   await gitignore(target);
@@ -199,7 +199,7 @@ async function empty(directory: FileRef) {
 
 async function gitignore(root: FileRef) {
   const gi = root.join(".gitignore");
-  await gi.directory.create();
+  await gi.directory.createDirectory();
   const content = [
     "node_modules",
     "build",
@@ -258,11 +258,11 @@ ${i18n}  modules: [
 
 async function app_config(root: FileRef, choices: AppChoices) {
   const config = root.join("config").join("app.ts");
-  await config.directory.create();
+  await config.directory.createDirectory();
 
   if (choices.with_i18n) {
     const locale = root.join("locales").join("en-US.ts");
-    await locale.directory.create();
+    await locale.directory.createDirectory();
     await locale.write(`import i18n from "primate/i18n";
 
 export default i18n.locale({
@@ -276,7 +276,7 @@ export default i18n.locale({
 
 async function session_config(root: FileRef) {
   const file = root.join("config").join("session.ts");
-  await file.directory.create();
+  await file.directory.createDirectory();
   const body = `import session from "primate/session";
 export default session({}); `;
   await file.write(body);
@@ -284,7 +284,7 @@ export default session({}); `;
 
 async function database_config(root: FileRef, db: Database) {
   const file = root.join("config").join("db.ts");
-  await file.directory.create();
+  await file.directory.createDirectory();
 
   const ident = to_ident(db);
   const body = `import ${ident} from "@primate/${db}";
@@ -330,10 +330,11 @@ async function package_json(
 }
 
 function safe(s: string) {
-  return s
+  const normalized = s
     .trim()
     .toLowerCase().replace(/\s+/g, "-")
-    .replace(/[^a-z0-9._-]/g, "") || "primate-app";
+    .replace(/[^a-z0-9._-]/g, "");
+  return normalized.length > 0 ? normalized : "primate-app";
 }
 
 function to_ident(token: string) {
@@ -355,7 +356,7 @@ function compute_packages(args: {
   // frontends → @primate/<token> (+ peer deps)
   for (const f of args.frontends) {
     deps.add(`@primate/${f}`);
-    const extras = FRONTEND_PEER_DEPS[f] || [];
+    const extras = FRONTEND_PEER_DEPS[f];
     for (const extra of extras) deps.add(extra);
   }
 

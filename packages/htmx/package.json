@@ -27,9 +27,9 @@
     "@primate/html": "workspace:^",
     "@rcompat/assert": "^0.16.0",
     "@rcompat/error": "^0.11.0",
-    "@rcompat/fs": "^0.38.0",
+    "@rcompat/fs": "^0.39.0",
     "@rcompat/is": "^0.14.0",
-    "@rcompat/runtime": "^0.21.0",
+    "@rcompat/runtime": "^0.22.0",
     "@rcompat/string": "^0.24.0",
     "pema": "workspace:^"
   },

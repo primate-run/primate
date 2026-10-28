@@ -43,7 +43,12 @@ async function check_version(app: BuildApp) {
   app.log.info`using ${PACKAGE} package ${major}.${minor}.x`;
 }
 
-function wrap(source: string, id: string, packages_str: string, primate_run: string) {
+function wrap(
+  source: string,
+  id: string,
+  packages_str: string,
+  primate_run: string,
+) {
   return `
     import route from "primate/route";
     import wrapper from "@primate/python/wrapper";
@@ -87,10 +92,11 @@ export default function default_module(input: Input = {}): Module {
           type: "backend",
           extensions: [extension],
           async onLoad(file) {
-            const relative = file.debase(app.path.routes).path.replace(/^\//, "");
+            const relative = file.relativeTo(app.path.routes);
             const source = await file.text();
 
-            return wrap(source, relative, packages_str, `${PACKAGE}~=${server.TAG}.0`);
+            return wrap(source, relative, packages_str,
+              `${PACKAGE}~=${server.TAG}.0`);
           },
         });
       });
