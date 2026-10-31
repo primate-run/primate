@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "current": {
+    "line": "0.43",
+    "version": "0.43.0"
+  },
+  "transitions": [
+    {
+      "from": "0.42",
+      "to": {
+        "line": "0.43",
+        "version": "0.43.0"
+      },
+      "required": [
+        {
+          "text": "Update primate and every @primate/* package together to compatible 0.43 releases using your package manager.",
+          "commands": []
+        },
+        {
+          "text": "Review and apply every relevant 0.43 breaking change, including TypeScript aliases, navigation imports, JSON values, db.sql calls, HTTP timeouts and native Linux prerequisites.",
+          "commands": []
+        },
+        {
+          "text": "If PostgreSQL stores p.json() values, inspect for legacy double-serialized JSONB strings and migrate only values known to use the old encoding.",
+          "commands": []
+        },
+        {
+          "text": "If the application has a 0.42 migration history, back it up and prepare, validate and explicitly confirm its conversion before deployment.",
+          "commands": [
+            "npx primate migration upgrade",
+            "npx primate migration upgrade --confirm"
+          ]
+        }
+      ],
+      "optional": [],
+      "verify": [
+        "npx primate build",
+        "npx primate migration status"
+      ],
+      "documentation": "https://primate.run/blog/primate-043#upgrade-notes"
+    }
+  ]
+}

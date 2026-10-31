@@ -7,6 +7,7 @@ import migrate_create from "#commands/migrate-create";
 import migrate_status from "#commands/migrate-status";
 import migrate_upgrade from "#commands/migrate-upgrade";
 import serve from "#commands/serve";
+import update from "#commands/update";
 import is from "@rcompat/is";
 
 const commands = {
@@ -14,6 +15,7 @@ const commands = {
   dev,
   init,
   serve,
+  update,
 };
 
 const migration = {

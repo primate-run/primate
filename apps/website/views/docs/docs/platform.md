@@ -69,6 +69,22 @@ bunx --bun primate serve
 deno run -A npm:primate serve
 ```
 
+### Update guidance
+
+Run `primate update` from an application to inspect its installed Primate
+version and print the required steps for the immediate next stable release
+line:
+
+```bash
+npx primate update
+```
+
+The command is read-only. It does not install packages, edit application files,
+run migrations or execute instructions downloaded from the upgrade guide. It
+never skips release lines; after completing one update, run it again for the
+next transition. Network and invalid-guide failures are reported explicitly
+rather than being interpreted as proof that the application is current.
+
 ## Unified APIs with `rcompat`
 
 Prefer `rcompat` packages over runtime-specific APIs.
