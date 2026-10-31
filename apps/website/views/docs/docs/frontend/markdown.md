@@ -70,7 +70,6 @@ Use YAML frontmatter to define metadata within your Markdown files.
 title: "My Blog Post"
 author: "John Adams"
 date: "2024-01-01"
-published: true
 ---
 
 # My Blog Post

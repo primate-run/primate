@@ -10,10 +10,7 @@ const blog_base = "https://primate.run/blog";
 export default route({
   async get() {
     const blog_posts = app.views.entries()
-      .filter(([a, b]) => {
-        const { meta } = b as { meta: { published?: boolean } };
-        return a.startsWith(base) && meta.published !== false;
-      })
+      .filter(([a]) => a.startsWith(base))
       .map(([a, b]) => {
         const { meta } = b as { meta: { title: string } };
         return {

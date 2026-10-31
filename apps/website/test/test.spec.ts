@@ -257,17 +257,28 @@ test.case("the 0.43 post is listed, routable and syndicated", async assert => {
   );
 });
 
-test.case("unpublished posts stay absent and unroutable", async assert => {
+test.case(
+  "branch-present draft is listed, routable and syndicated",
+  async assert => {
+    await using tab = await browser.open();
+    await tab.goto("/blog");
+    const href = "/blog/primate-044";
+    assert(tab.get(`a[href="${href}"]`).exists()).true();
+
+    const post = await tab.fetch(href);
+    assert(post.status).equals(200);
+
+    const feed = await tab.fetch("/blog.rss");
+    const title = "Primate 0.44: guided upgrades, earlier route checks"
+      + " and JSON dictionaries";
+    assert(await feed.text()).includes(title);
+  },
+);
+
+test.case("missing blog posts remain unroutable", async assert => {
   await using tab = await browser.open();
-  await tab.goto("/blog");
-  const href = "/blog/unpublished-fixture";
-  assert(tab.get(`a[href="${href}"]`).exists()).false();
-
-  const post = await tab.fetch(href);
+  const post = await tab.fetch("/blog/missing-post");
   assert(post.status).equals(404);
-
-  const feed = await tab.fetch("/blog.rss");
-  assert((await feed.text()).includes("Unpublished blog fixture")).false();
 });
 
 test.case("website route groups load once on demand", async assert => {

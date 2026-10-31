@@ -2,7 +2,6 @@
 title: Primate 0.44: guided upgrades, earlier route checks and JSON dictionaries
 epoch: 0
 author: terrablue
-published: false
 ---
 
 This is a living draft for Primate 0.44. The release has not been announced.

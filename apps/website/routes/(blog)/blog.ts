@@ -9,7 +9,6 @@ type Post = {
   meta: {
     epoch: number;
     href: string;
-    published?: boolean;
   };
 } & Component;
 
@@ -30,7 +29,6 @@ export default route({
         href: postPath.slice(base.length + 1),
         ...app.views.get<Post>(`${postPath}.md`),
       };
-      if (post.meta.published === false) return acc;
       acc.push({
         href: post.href,
         meta: post.meta,
