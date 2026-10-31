@@ -40,7 +40,10 @@
     "primate": "workspace:^"
   },
   "imports": {
-    "#vendored/wasm_exec": "./src/private/vendored/wasm_exec.js",
+    "#vendored/wasm_exec": {
+      "@primate/source": "./src/private/vendored/wasm_exec.js",
+      "default": "./lib/private/vendored/wasm_exec.js"
+    },
     "#*": {
       "@primate/source": "./src/private/*.ts",
       "default": "./lib/private/*.js"
