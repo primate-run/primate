@@ -50,6 +50,14 @@
 
 ## Code conventions
 
+- Use `@rcompat/*` for runtime and platform capabilities throughout Primate
+  source, tests, fixtures, and scripts. This applies even to server-only code:
+  `node:*` and `bun:*` imports are not allowed, including static and dynamic
+  imports, re-exports, `require()`, and type-only imports. Replace existing
+  native imports when changing affected code. If the portable capability does
+  not exist, add and publish it in rcompat before using it here. This rule
+  does not prohibit relative imports or packages used for their documented
+  non-platform purposes, such as `esbuild` and `pema` in Core.
 - Prefer `@rcompat/is` predicates over native type checks when an equivalent predicate exists, for example `is.array(value)` instead of `Array.isArray(value)`.
 - Do not use named runtime exports. Group a module's related runtime values and
   functions in one aggregate object and export it as the module default:
@@ -102,12 +110,10 @@
 - `esbuild` is allowed for Core's build and bundling implementation. `pema` is
   allowed for schemas and validation. Do not use either as a general substitute
   for unrelated functionality.
-- Runtime-native imports such as `node:*`, `bun:*`, and Deno APIs are not npm
-  dependencies, but they still require care. They may appear only in
-  server-only code and only when all supported target runtimes provide the
-  required compatibility. Prefer `@rcompat/*` whenever behavior differs. Code
-  reachable from browser exports or client bundles must use browser-safe
-  imports and must not pull in server-native modules.
+- Use `@rcompat/*` instead of runtime-native APIs in Core, including server-only
+  paths; neither `node:*` nor `bun:*` imports nor direct Deno APIs provide an
+  exception. Code reachable from browser exports or client bundles must use
+  browser-safe `@rcompat/*` entrypoints and must not pull in server-only modules.
 - Any exception requires explicit maintainer approval and an update to this
   policy before changing Core's manifest or imports. Approval for a feature is
   not implicit approval for a new dependency.
