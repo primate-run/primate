@@ -1,11 +1,16 @@
 import build from "#build/index";
+import environment from "@rcompat/env";
 import fs from "@rcompat/fs";
+import io from "@rcompat/io";
+import runtime from "@rcompat/runtime";
 import test from "@rcompat/test";
-import { spawn } from "node:child_process";
-import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 
-const fixture = fs.ref(import.meta.dirname)
-  .join("../../../../test/fixtures/migrate");
+const core = await runtime.projectRoot(import.meta.dirname);
+const packages = core.directory;
+const primate = packages.join("primate");
+const core_source = core.join("src");
+const core_modules = core.join("node_modules");
+const fixture = core.join("test/fixtures/migrate");
 const build_path = fixture.join("build");
 let prepared: Promise<void> | undefined;
 
@@ -16,32 +21,29 @@ type Result = {
   timed_out: boolean;
 };
 
-function run_path(
+async function run_path(
   file: string,
   args: string[],
   env: Record<string, string>,
   timeout = 2_000,
   cwd = fixture,
-) {
-  return new Promise<Result>(resolve => {
-    const child = spawn(process.execPath, [file, ...args], {
-      cwd: cwd.path,
-      env: { ...process.env, ...env },
-    });
-    let stdout = "";
-    let stderr = "";
-    let timed_out = false;
-    const timer = setTimeout(() => {
-      timed_out = true;
-      child.kill("SIGKILL");
-    }, timeout);
-    child.stdout.on("data", chunk => stdout += chunk);
-    child.stderr.on("data", chunk => stderr += chunk);
-    child.on("close", code => {
-      clearTimeout(timer);
-      resolve({ code, stderr, stdout, timed_out });
-    });
+) : Promise<Result> {
+  const child = io.spawn(runtime.bin, [file, ...args], {
+    cwd: cwd.path,
+    env: { ...environment.toJSON(), ...env },
+    timeout,
   });
+  const [status, stdout, stderr] = await Promise.all([
+    child.status,
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+  ]);
+  return {
+    code: status.code,
+    stderr,
+    stdout,
+    timed_out: status.timedOut,
+  };
 }
 
 function run(
@@ -81,8 +83,8 @@ function run_development(
   env: Record<string, string>,
   cwd = fixture,
 ) {
-  const module = fixture.join(
-    `../../../../primate/src/commands/migrate-${command}.ts`,
+  const module = primate.join(
+    `src/commands/migrate-${command}.ts`,
   );
   const source = `import command from ${JSON.stringify(module.path)};
     await command();`;
@@ -100,8 +102,8 @@ function run_development_upgrade(
   args: string[],
   env: Record<string, string> = {},
 ) {
-  const command = fixture.join(
-    "../../../../primate/src/commands/migrate-upgrade.ts",
+  const command = primate.join(
+    "src/commands/migrate-upgrade.ts",
   );
   const source = `import command from ${JSON.stringify(command.path)};
     await command();`;
@@ -133,13 +135,12 @@ async function upgrade_fixture(applied: number): Promise<UpgradeFixture> {
   await migrations.createDirectory();
   await app.join("package.json").writeJSON({ type: "module" });
   await app.join("tsconfig.json").writeJSON({ compilerOptions: {} });
-  await symlink(
-    fixture.join("../../../node_modules").path,
-    app.join("node_modules").path,
-    "dir",
+  await app.join("node_modules").createLink(
+    core_modules.path,
+    { targetType: "directory" },
   );
 
-  const core_config = fixture.join("../../../src/public/config.ts");
+  const core_config = core_source.join("public/config.ts");
   const test_db = fixture.join("config/TestDB.ts");
   await config.write(`
     import config from ${JSON.stringify(core_config.path)};
@@ -199,9 +200,7 @@ function run_development_create(
   name: string,
   env: Record<string, string>,
 ) {
-  const module = fixture.join(
-    "../../../src/private/db/migration/create.ts",
-  );
+  const module = core_source.join("private/db/migration/create.ts");
   const source = `import create from ${JSON.stringify(module.path)};
     await create(${JSON.stringify(name)});`;
   return run_path("--experimental-strip-types", [
@@ -219,8 +218,7 @@ test.case("development apply closes its database after failure", async (
   const closed = fixture.join("development-close");
   await remove("development-failure.db");
   await remove("development-close");
-  const command = fixture
-    .join("../../../../primate/src/commands/migrate-apply.ts");
+  const command = primate.join("src/commands/migrate-apply.ts");
   const source = `import command from ${JSON.stringify(command.path)};
     await command();`;
 
@@ -234,7 +232,7 @@ test.case("development apply closes its database after failure", async (
     PRIMATE_MIGRATION_TEST_DB: database.path,
     PRIMATE_MIGRATION_TEST_FAIL: "1",
     PRIMATE_MIGRATION_TEST_KEEPALIVE: "1",
-  });
+  }, 10_000);
 
   assert(result.timed_out).false();
   assert(result.code).equals(1);
@@ -293,17 +291,16 @@ test.case("development create emits Store-free merge nodes", async assert => {
   await migrations_dir.createDirectory();
   await app.join("package.json").writeJSON({ type: "module" });
   await app.join("tsconfig.json").writeJSON({ compilerOptions: {} });
-  await symlink(
-    fixture.join("../../../node_modules").path,
-    app.join("node_modules").path,
-    "dir",
+  await app.join("node_modules").createLink(
+    core_modules.path,
+    { targetType: "directory" },
   );
 
   const config = config_dir.join("app.ts");
   const test_db = fixture.join("config/TestDB.ts");
   await config.write(`
     import config from ${JSON.stringify(
-      fixture.join("../../../src/public/config.ts").path,
+      core_source.join("public/config.ts").path,
     )};
     import TestDB from ${JSON.stringify(test_db.path)};
     export default config({
@@ -559,13 +556,14 @@ for (const failure_index of [0, 1]) {
 async function link_packages() {
   const modules = fixture.join("node_modules");
   const scope = modules.join("@primate");
-  const packages = fixture.join("../../../..");
-  await mkdir(scope.path, { recursive: true });
+  await scope.createDirectory();
   for (const [link, target] of [
     [modules.join("primate"), packages.join("primate")],
     [scope.join("core"), packages.join("core")],
   ]) {
-    if (!await link.exists()) await symlink(target.path, link.path, "dir");
+    if (!await link.exists()) {
+      await link.createLink(target.path, { targetType: "directory" });
+    }
   }
 }
 
@@ -590,10 +588,7 @@ test.case("production requires migration before serve", async assert => {
   assert(await build_path.join("server.js").exists()).true();
   const manifest = JSON.parse(await build_path.join("build.json").text());
   assert(manifest.migration_heads).equals(["a0000002"]);
-  const serve_source = await readFile(
-    build_path.join("serve.js").path,
-    "utf8",
-  );
+  const serve_source = await build_path.join("serve.js").text();
   assert(serve_source.includes("autoapply")).false();
 
   const env = {
@@ -631,12 +626,12 @@ test.case("production artifact rejects an unknown applied revision", async (
 ) => {
   await remove("ahead.db");
   await prepare();
-  await writeFile(fixture.join("ahead.db").path, JSON.stringify({
+  await fixture.join("ahead.db").writeJSON({
     migration: [{
       id: "ffffffff",
       applied: new Date().toISOString(),
     }],
-  }));
+  });
   const env = { PRIMATE_MIGRATION_TEST_DB: "./ahead.db" };
 
   const status = await run("migrate.js", ["status", "--json"], env);

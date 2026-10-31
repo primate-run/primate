@@ -1,4 +1,5 @@
 import { s_config } from "#app/Facade";
+import bundle_app from "#bundle/app/index";
 import BuildApp from "#build/App";
 import type Config from "#config/Config";
 import default_config from "#config/index";
@@ -23,7 +24,7 @@ async function get_config(root: FileRef): Promise<Config> {
   if (is.undefined(config_file)) return default_config()[s_config];
 
   try {
-    const imported = (await config_file.import("default"))[s_config];
+    const imported = (await bundle_app(root, config_file))[s_config];
     if (no_config(imported)) throw E.config_file_empty(config_file);
 
     return imported;

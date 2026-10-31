@@ -32,7 +32,7 @@ async function config(): Promise<MigrationStoreConfig> {
     throw E.config_file_missing();
   })();
   const entry = `export { default } from "${path}";`;
-  const app: AppFacade = await bundle(entry);
+  const app: AppFacade = await bundle(root, entry);
 
   const migrations_config = app.config("migrations");
   if (is.nullish(migrations_config)) throw E.config_missing("migrations");

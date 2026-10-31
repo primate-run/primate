@@ -5,6 +5,7 @@ import declaration, {
 } from "#db/migration/declaration";
 import type { MigrationInfo } from "#db/migration/plan";
 import type { FileRef } from "@rcompat/fs";
+import runtime from "@rcompat/runtime";
 
 export type MigrationFile = MigrationInfo & {
   file: FileRef;
@@ -21,7 +22,8 @@ export default async function migration_files(dir: FileRef) {
   ).join("\n");
   const entries = files.map((_, index) => `migration${index}`).join(",");
   const contents = `${imports}\nexport default [${entries}];`;
-  const declarations = await bundle(contents) as unknown[];
+  const root = await runtime.projectRoot(dir.path);
+  const declarations = await bundle(root, contents) as unknown[];
 
   return files.map((file, index) => ({
     ...declaration.parse(declarations[index] as MigrationDeclaration<DB>),

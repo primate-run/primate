@@ -61,19 +61,24 @@ export default postgresql({
 }
 ```
 
-The `@/config/db` alias is conventional but not required — `@db`, `@/db`, or any other
-alias you prefer works equally well.
+The `@/config/db` alias is conventional but not required. Primate resolves the
+aliases configured in `compilerOptions.paths`; it does not hardcode an alias
+prefix. `@db`, `@/db`, or any other TypeScript path alias works equally well.
 
-If you plan to use your database or stores outside of Primate, make sure to add
-a `package.json` import as well.
+Node does not apply `tsconfig.json` path aliases when you run a module directly
+outside Primate. For direct Node execution, use a relative import or define a
+package import whose key starts with `#` in `package.json`:
+
 ```json
 // package.json
 {
   "imports": {
-    "@/config/db": "./config/db.ts"
+    "#db": "./config/db.ts"
   }
 }
 ```
+
+For direct Node execution, import the database as `#db` in that module.
 
 ## Using a database in a store
 

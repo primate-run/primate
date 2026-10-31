@@ -111,7 +111,7 @@ export default async function create_migration(desc: string) {
     `import s${i} from "${f.path}";`,
   ).join("\n") + `\nexport default [
     ${store_files.map((_, i) => `s${i}`).join(",\n ")}\n];`;
-  const stores: Store<any>[] = await bundle(entry);
+  const stores: Store<any>[] = await bundle(root, entry);
 
   const diffs: MigrationDiff[] = [];
 

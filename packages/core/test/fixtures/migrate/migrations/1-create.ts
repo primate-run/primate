@@ -1,4 +1,4 @@
-import app from "../config/app.ts";
+import app from "@/config/app";
 
 export default app.migrate({
   id: "a0000001",

@@ -1,5 +1,5 @@
-import config from "../../../../src/public/config.ts";
-import TestDB from "./TestDB.ts";
+import config from "@primate/core/config";
+import TestDB from "@/config/TestDB";
 
 const database = process.env.PRIMATE_MIGRATION_TEST_DB ?? "./migration.db";
 const port = Number(process.env.PRIMATE_MIGRATION_TEST_PORT ?? "17655");
