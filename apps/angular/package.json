@@ -24,7 +24,7 @@
     "@primate/angular": "workspace:^",
     "@primate/sqlite": "workspace:^",
     "@rcompat/assert": "^0.16.0",
-    "@rcompat/env": "^0.27.0",
+    "@rcompat/env": "^0.28.0",
     "pema": "workspace:^",
     "primate": "workspace:^"
   },

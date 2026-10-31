@@ -157,8 +157,8 @@
           "resolution": "eslint@10.12.0(29d812ce4a99dd14c6dafcd439ab695a2af5db5f8f21876dde0663cc45596f37)"
         },
         "proby": {
-          "specifier": "^0.25.1",
-          "resolution": "proby@0.25.1(7b305e3f116c5a841093398d2e0725f303801c94ae5e01580046c6279cb36298)"
+          "specifier": "^0.27.0",
+          "resolution": "proby@0.27.0(7b305e3f116c5a841093398d2e0725f303801c94ae5e01580046c6279cb36298)"
         },
         "typescript": {
           "specifier": "npm:@typescript/typescript6@^6.0.2",
@@ -202,8 +202,8 @@
           "resolution": "@rcompat/assert@0.16.0"
         },
         "@rcompat/env": {
-          "specifier": "^0.27.0",
-          "resolution": "@rcompat/env@0.27.0"
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -354,8 +354,8 @@
           "resolution": "@rcompat/assert@0.16.0"
         },
         "@rcompat/env": {
-          "specifier": "^0.27.0",
-          "resolution": "@rcompat/env@0.27.0"
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
         },
         "marko": {
           "specifier": "^6.4.0",
@@ -592,8 +592,8 @@
           "resolution": "workspace:packages/marko"
         },
         "@rcompat/env": {
-          "specifier": "^0.27.0",
-          "resolution": "@rcompat/env@0.27.0"
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
         },
         "marko": {
           "specifier": "^6.4.0",
@@ -688,8 +688,8 @@
           "resolution": "@rcompat/assert@0.16.0"
         },
         "@rcompat/env": {
-          "specifier": "^0.27.0",
-          "resolution": "@rcompat/env@0.27.0"
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
         },
         "@rcompat/is": {
           "specifier": "^0.14.0",
@@ -798,8 +798,8 @@
           "resolution": "@rcompat/assert@0.16.0"
         },
         "@rcompat/env": {
-          "specifier": "^0.27.0",
-          "resolution": "@rcompat/env@0.27.0"
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
         },
         "@rcompat/is": {
           "specifier": "^0.14.0",
@@ -870,8 +870,8 @@
           "resolution": "@rcompat/assert@0.16.0"
         },
         "@rcompat/env": {
-          "specifier": "^0.27.0",
-          "resolution": "@rcompat/env@0.27.0"
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
         },
         "@rcompat/is": {
           "specifier": "^0.14.0",
@@ -1038,8 +1038,8 @@
           "resolution": "@rcompat/assert@0.16.0"
         },
         "@rcompat/env": {
-          "specifier": "^0.27.0",
-          "resolution": "@rcompat/env@0.27.0"
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -1100,8 +1100,8 @@
           "resolution": "@rcompat/is@0.14.0"
         },
         "@rcompat/runtime": {
-          "specifier": "^0.22.0",
-          "resolution": "@rcompat/runtime@0.22.0"
+          "specifier": "^0.23.0",
+          "resolution": "@rcompat/runtime@0.23.0"
         },
         "@rcompat/string": {
           "specifier": "^0.24.0",
@@ -1186,8 +1186,8 @@
           "resolution": "workspace:packages/vue"
         },
         "@rcompat/env": {
-          "specifier": "^0.27.0",
-          "resolution": "@rcompat/env@0.27.0"
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
@@ -1314,8 +1314,8 @@
           "resolution": "@rcompat/dict@0.13.0"
         },
         "@rcompat/env": {
-          "specifier": "^0.27.0",
-          "resolution": "@rcompat/env@0.27.0"
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
         },
         "@rcompat/error": {
           "specifier": "^0.11.0",
@@ -1342,8 +1342,8 @@
           "resolution": "@rcompat/is@0.14.0"
         },
         "@rcompat/runtime": {
-          "specifier": "^0.22.0",
-          "resolution": "@rcompat/runtime@0.22.0"
+          "specifier": "^0.23.0",
+          "resolution": "@rcompat/runtime@0.23.0"
         },
         "@rcompat/source-map": {
           "specifier": "^0.2.0",
@@ -1395,8 +1395,8 @@
           "resolution": "@rcompat/assert@0.16.0"
         },
         "@rcompat/env": {
-          "specifier": "^0.27.0",
-          "resolution": "@rcompat/env@0.27.0"
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
         },
         "@rcompat/error": {
           "specifier": "^0.11.0",
@@ -1505,8 +1505,8 @@
           "resolution": "@rcompat/is@0.14.0"
         },
         "@rcompat/runtime": {
-          "specifier": "^0.22.0",
-          "resolution": "@rcompat/runtime@0.22.0"
+          "specifier": "^0.23.0",
+          "resolution": "@rcompat/runtime@0.23.0"
         },
         "@rcompat/string": {
           "specifier": "^0.24.0",
@@ -1781,8 +1781,8 @@
           "resolution": "@rcompat/is@0.14.0"
         },
         "@rcompat/runtime": {
-          "specifier": "^0.22.0",
-          "resolution": "@rcompat/runtime@0.22.0"
+          "specifier": "^0.23.0",
+          "resolution": "@rcompat/runtime@0.23.0"
         },
         "@rcompat/webview": {
           "specifier": "^0.30.0",
@@ -1930,8 +1930,8 @@
           "resolution": "@rcompat/is@0.14.0"
         },
         "@rcompat/runtime": {
-          "specifier": "^0.22.0",
-          "resolution": "@rcompat/runtime@0.22.0"
+          "specifier": "^0.23.0",
+          "resolution": "@rcompat/runtime@0.23.0"
         }
       },
       "devDependencies": {
@@ -1999,8 +1999,8 @@
           "resolution": "@rcompat/is@0.14.0"
         },
         "@rcompat/runtime": {
-          "specifier": "^0.22.0",
-          "resolution": "@rcompat/runtime@0.22.0"
+          "specifier": "^0.23.0",
+          "resolution": "@rcompat/runtime@0.23.0"
         }
       },
       "devDependencies": {
@@ -2058,8 +2058,8 @@
           "resolution": "@rcompat/assert@0.16.0"
         },
         "@rcompat/env": {
-          "specifier": "^0.27.0",
-          "resolution": "@rcompat/env@0.27.0"
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
         },
         "@rcompat/error": {
           "specifier": "^0.11.0",
@@ -2082,8 +2082,8 @@
           "resolution": "@rcompat/is@0.14.0"
         },
         "@rcompat/runtime": {
-          "specifier": "^0.22.0",
-          "resolution": "@rcompat/runtime@0.22.0"
+          "specifier": "^0.23.0",
+          "resolution": "@rcompat/runtime@0.23.0"
         },
         "@ruby/head-wasm-wasi": {
           "specifier": "2.10.1",
@@ -2125,8 +2125,8 @@
           "resolution": "@rcompat/is@0.14.0"
         },
         "@rcompat/runtime": {
-          "specifier": "^0.22.0",
-          "resolution": "@rcompat/runtime@0.22.0"
+          "specifier": "^0.23.0",
+          "resolution": "@rcompat/runtime@0.23.0"
         },
         "babel-preset-solid": {
           "specifier": "^1.9.15",
@@ -2286,8 +2286,8 @@
           "resolution": "workspace:packages/core"
         },
         "@rcompat/env": {
-          "specifier": "^0.27.0",
-          "resolution": "@rcompat/env@0.27.0"
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
         },
         "@rcompat/fn": {
           "specifier": "^0.13.0",
@@ -2306,8 +2306,8 @@
           "resolution": "@rcompat/is@0.14.0"
         },
         "@rcompat/runtime": {
-          "specifier": "^0.22.0",
-          "resolution": "@rcompat/runtime@0.22.0"
+          "specifier": "^0.23.0",
+          "resolution": "@rcompat/runtime@0.23.0"
         },
         "@rcompat/test": {
           "specifier": "^0.22.0",
@@ -2434,8 +2434,8 @@
           "resolution": "@rcompat/io@0.16.0"
         },
         "@rcompat/runtime": {
-          "specifier": "^0.22.0",
-          "resolution": "@rcompat/runtime@0.22.0"
+          "specifier": "^0.23.0",
+          "resolution": "@rcompat/runtime@0.23.0"
         }
       }
     }
@@ -3826,26 +3826,6 @@
         }
       }
     },
-    "@rcompat/cli@0.28.0": {
-      "name": "@rcompat/cli",
-      "version": "0.28.0",
-      "resolved": "https://registry.npmjs.org/@rcompat/cli/-/cli-0.28.0.tgz",
-      "integrity": "sha512-E2Qau411X3lUHI2E4QBtn118PLdRaVhKaMkACArpkiMGAbOjRT0pISivPVDddVxkpdyWqSz4xpamYHl2JyixpA==",
-      "dependencies": {
-        "@rcompat/fs": {
-          "specifier": "^0.38.0",
-          "resolution": "@rcompat/fs@0.38.0"
-        },
-        "@rcompat/io": {
-          "specifier": "^0.16.0",
-          "resolution": "@rcompat/io@0.16.0"
-        },
-        "@rcompat/is": {
-          "specifier": "^0.14.0",
-          "resolution": "@rcompat/is@0.14.0"
-        }
-      }
-    },
     "@rcompat/cli@0.29.0": {
       "name": "@rcompat/cli",
       "version": "0.29.0",
@@ -3910,27 +3890,15 @@
         }
       }
     },
-    "@rcompat/env@0.26.0": {
+    "@rcompat/env@0.28.0": {
       "name": "@rcompat/env",
-      "version": "0.26.0",
-      "resolved": "https://registry.npmjs.org/@rcompat/env/-/env-0.26.0.tgz",
-      "integrity": "sha512-2xY1Jijd0llxrkxSyTNOwNpQNB3ARQjLZH5BvrcpSJl1gZ6DZJf/H976Qbn2zEB6/I8raE1i/YEUqN3IA7UmyA==",
+      "version": "0.28.0",
+      "resolved": "https://registry.npmjs.org/@rcompat/env/-/env-0.28.0.tgz",
+      "integrity": "sha512-QBT+BQeSeSUk461sHmgHXdfVCOnXqvyXEZlrQwvtxA/9wSSzE5LRgA5s2u2c+GlCJan/ukWKxIirNkaKM01qCg==",
       "dependencies": {
         "@rcompat/runtime": {
-          "specifier": "^0.21.0",
-          "resolution": "@rcompat/runtime@0.21.0"
-        }
-      }
-    },
-    "@rcompat/env@0.27.0": {
-      "name": "@rcompat/env",
-      "version": "0.27.0",
-      "resolved": "https://registry.npmjs.org/@rcompat/env/-/env-0.27.0.tgz",
-      "integrity": "sha512-N4uumkax9xjrRt6fYGsDlgfIIwjVbYSmBCMopEk/vClVfJ8o7JFpNxvhW+64GdutEolU5XClivygavK2Ut5w3Q==",
-      "dependencies": {
-        "@rcompat/runtime": {
-          "specifier": "^0.22.0",
-          "resolution": "@rcompat/runtime@0.22.0"
+          "specifier": "^0.23.0",
+          "resolution": "@rcompat/runtime@0.23.0"
         }
       }
     },
@@ -4001,30 +3969,6 @@
         "@rcompat/symbol": {
           "specifier": "^0.2.0",
           "resolution": "@rcompat/symbol@0.2.0"
-        }
-      }
-    },
-    "@rcompat/fs@0.38.0": {
-      "name": "@rcompat/fs",
-      "version": "0.38.0",
-      "resolved": "https://registry.npmjs.org/@rcompat/fs/-/fs-0.38.0.tgz",
-      "integrity": "sha512-Vt8luc2flf9Mw8cARU05dFAAVbN3ZrIp0bwcm93zN1Rwe12JQgmmDpqsof/mp0IUgaKPjBpqunUhr5vy2DZhaw==",
-      "dependencies": {
-        "@rcompat/assert": {
-          "specifier": "^0.16.0",
-          "resolution": "@rcompat/assert@0.16.0"
-        },
-        "@rcompat/dict": {
-          "specifier": "^0.13.0",
-          "resolution": "@rcompat/dict@0.13.0"
-        },
-        "@rcompat/error": {
-          "specifier": "^0.11.0",
-          "resolution": "@rcompat/error@0.11.0"
-        },
-        "@rcompat/is": {
-          "specifier": "^0.14.0",
-          "resolution": "@rcompat/is@0.14.0"
         }
       }
     },
@@ -4138,35 +4082,11 @@
         }
       }
     },
-    "@rcompat/runtime@0.21.0": {
+    "@rcompat/runtime@0.23.0": {
       "name": "@rcompat/runtime",
-      "version": "0.21.0",
-      "resolved": "https://registry.npmjs.org/@rcompat/runtime/-/runtime-0.21.0.tgz",
-      "integrity": "sha512-zmO7CUuLPlQZ4xtqtS/UZGvL9X3EhR1MUyB5FW5eFBJW4S0epqkP1cVhah7kmdqDN3pYj/ZbZnh5p6lBayRXFQ==",
-      "dependencies": {
-        "@rcompat/dict": {
-          "specifier": "^0.13.0",
-          "resolution": "@rcompat/dict@0.13.0"
-        },
-        "@rcompat/error": {
-          "specifier": "^0.11.0",
-          "resolution": "@rcompat/error@0.11.0"
-        },
-        "@rcompat/fs": {
-          "specifier": "^0.38.0",
-          "resolution": "@rcompat/fs@0.38.0"
-        },
-        "@rcompat/type": {
-          "specifier": "^0.19.0",
-          "resolution": "@rcompat/type@0.19.0"
-        }
-      }
-    },
-    "@rcompat/runtime@0.22.0": {
-      "name": "@rcompat/runtime",
-      "version": "0.22.0",
-      "resolved": "https://registry.npmjs.org/@rcompat/runtime/-/runtime-0.22.0.tgz",
-      "integrity": "sha512-TaGvz4EbsYVo85B3siE2tGI6sEF8v7IYrY8bScROObn18Hqre5i/3zX4OetUsWkU0+WzRxmG7GwEuhcXdOo2rA==",
+      "version": "0.23.0",
+      "resolved": "https://registry.npmjs.org/@rcompat/runtime/-/runtime-0.23.0.tgz",
+      "integrity": "sha512-rBLLSkALRgDJCcBbvTaZzRsjeDWWIIUIqOfmBIr2KbdqwZRWVY0qMh/VDw95uFWLO/wLG4Vy5ipVJLWS3qiTxA==",
       "dependencies": {
         "@rcompat/dict": {
           "specifier": "^0.13.0",
@@ -8059,27 +7979,27 @@
       "resolved": "https://registry.npmjs.org/prelude-ls/-/prelude-ls-1.2.1.tgz",
       "integrity": "sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g=="
     },
-    "proby@0.25.1(7b305e3f116c5a841093398d2e0725f303801c94ae5e01580046c6279cb36298)": {
+    "proby@0.27.0(7b305e3f116c5a841093398d2e0725f303801c94ae5e01580046c6279cb36298)": {
       "name": "proby",
-      "version": "0.25.1",
-      "resolved": "https://registry.npmjs.org/proby/-/proby-0.25.1.tgz",
-      "integrity": "sha512-j9xvPR6tX+IY3v5/A5+JgIIextbvCma/qXcR2AierryA9kKT38EAfORPZVftnqhplnaiH4psljWmkYRfTc9+lw==",
+      "version": "0.27.0",
+      "resolved": "https://registry.npmjs.org/proby/-/proby-0.27.0.tgz",
+      "integrity": "sha512-qQHyAUivYFzkkGefF3aWxw9AoQ1sZzyBmCmlUMdbgilWeEplEga4uRHzL5eJIqhQiUJaF7h/qtRIXN+xYOCtiw==",
       "dependencies": {
         "@rcompat/assert": {
           "specifier": "^0.16.0",
           "resolution": "@rcompat/assert@0.16.0"
         },
         "@rcompat/cli": {
-          "specifier": "^0.28.0",
-          "resolution": "@rcompat/cli@0.28.0"
+          "specifier": "^0.29.0",
+          "resolution": "@rcompat/cli@0.29.0"
         },
         "@rcompat/env": {
-          "specifier": "^0.26.0",
-          "resolution": "@rcompat/env@0.26.0"
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
         },
         "@rcompat/fs": {
-          "specifier": "^0.38.0",
-          "resolution": "@rcompat/fs@0.38.0"
+          "specifier": "^0.39.0",
+          "resolution": "@rcompat/fs@0.39.0"
         },
         "@rcompat/io": {
           "specifier": "^0.16.0",
@@ -8090,8 +8010,8 @@
           "resolution": "@rcompat/is@0.14.0"
         },
         "@rcompat/runtime": {
-          "specifier": "^0.21.0",
-          "resolution": "@rcompat/runtime@0.21.0"
+          "specifier": "^0.23.0",
+          "resolution": "@rcompat/runtime@0.23.0"
         }
       },
       "peerDependencies": {

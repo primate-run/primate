@@ -19,7 +19,7 @@
     "@primate/marko": "workspace:^",
     "@rcompat/http": "^0.37.0",
     "@rcompat/is": "^0.14.0",
-    "@rcompat/runtime": "^0.22.0",
+    "@rcompat/runtime": "^0.23.0",
     "@rcompat/string": "^0.24.0",
     "marko": "^6.4.0",
     "pema": "workspace:^",
@@ -42,7 +42,7 @@
     "@primate/svelte": "workspace:^",
     "@primate/test": "workspace:^",
     "@primate/vue": "workspace:^",
-    "@rcompat/env": "^0.27.0",
+    "@rcompat/env": "^0.28.0",
     "@rcompat/fs": "^0.39.0",
     "marked": "^18.0.14",
     "pema": "workspace:^"

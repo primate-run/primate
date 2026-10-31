@@ -32,7 +32,7 @@
     "@rcompat/fs": "^0.39.0",
     "@rcompat/io": "^0.16.0",
     "@rcompat/is": "^0.14.0",
-    "@rcompat/runtime": "^0.22.0",
+    "@rcompat/runtime": "^0.23.0",
     "@rcompat/webview": "^0.30.0",
     "pema": "workspace:^"
   },
