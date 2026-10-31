@@ -87,7 +87,7 @@ async function submit(pathname: string, body: any, method: string) {
   const { requested, response } = await refetch(pathname, { body, method });
 
   if (is_json(response)) {
-    storage.replace({}, requested.pathname + requested.search);
+    storage.replace(undefined, requested.pathname + requested.search);
   } else {
     globalThis.location.assign(requested.toString());
   }

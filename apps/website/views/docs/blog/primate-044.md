@@ -122,6 +122,40 @@ Adding `.dict()` to `p.json()` constrains only the outer value; it does not
 silently turn every nested object into a dictionary schema. See [JSON
 values][json-values].
 
+## Carry private context with a history entry
+
+Client navigation can now attach structured, ephemeral state to its destination
+history entry without putting that context in the URL.
+
+```ts
+import navigate from "primate/navigate";
+
+await navigate(`/tasks/${task.id}`, {
+  state: { returnTo: "/tasks?status=open" },
+});
+```
+
+The destination reads the current value through `navigate.state()`. Completion
+listeners also receive it as `state` alongside `source` and `url`.
+
+```ts
+const unsubscribe = navigate.after(({ source, state, url }) => {
+  console.log({ source, state, url });
+});
+```
+
+State follows the exact browser history entry within one client partition,
+including Back and Forward. Replacing an entry replaces its state as well. A
+navigation into another client partition discards the supplied state so private
+context cannot escape its source partition. Primate validates values with the
+browser's structured-clone rules and does not commit state from a failed or
+superseded navigation.
+
+The value is deliberately document-local. It is absent from copied URLs, direct
+loads, new tabs and full refreshes, so it is suitable for return destinations
+and other transient navigation context rather than persistent preferences. See
+[client navigation state][navigation-state].
+
 ## Resolve application aliases in config and migration builds
 
 Primate's Node-oriented config and migration evaluation now bundles application
@@ -239,6 +273,7 @@ in [#primate on irc.libera.chat][irc], or starring us on [GitHub].
 [build-validation]: /docs/platform#build
 [body-validation]: /docs/validation
 [json-values]: /docs/pema/collections#json-values
+[navigation-state]: /docs/frontend/navigation#ephemeral-entry-state
 [database-configuration]: /docs/database
 [go-backend]: /docs/backend/go
 [discord]: https://discord.gg/RSg4NNwM4f

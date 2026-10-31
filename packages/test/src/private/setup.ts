@@ -74,6 +74,13 @@ export default function setup(dirname: string) {
       const page = browser.newPage();
 
       async function polyfill() {
+        const browser_window = page.mainFrame.window as
+          typeof page.mainFrame.window & {
+            structuredClone?: typeof globalThis.structuredClone;
+          };
+        if (is.undefined(browser_window.structuredClone)) {
+          browser_window.structuredClone = globalThis.structuredClone;
+        }
         await page.evaluate(`
           if (typeof MessageChannel === "undefined") {
             globalThis.MessageChannel = class {

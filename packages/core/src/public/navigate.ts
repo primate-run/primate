@@ -17,6 +17,7 @@ function navigate(
 
 navigate.refresh = navigation.refresh;
 navigate.after = navigation_event.after;
+navigate.state = navigation.state;
 
 export type {
   NavigateOptions,

@@ -6,6 +6,7 @@ const last = -1;
 const scrollTop = () => global.document.scrollingElement!.scrollTop;
 const marker_key = "$$primate_navigation$$";
 type Marker = {
+  entry: string;
   partition: string;
   path: string;
   position: number;
@@ -21,12 +22,16 @@ let path = "";
 let position = 0;
 let view = 0;
 let partition = "";
+let entry: string = crypto.randomUUID();
+const entries = new Map<number, string>();
+const states = new Map<string, { partition: string; value: unknown }>();
 
 function marker(state: unknown): Marker | undefined {
   if (!is.dict(state)) return;
   const value = state[marker_key];
   if (
     !is.dict(value)
+    || !is.string(value.entry)
     || !is.string(value.partition)
     || !is.number(value.position)
     || !is.string(value.path)
@@ -37,11 +42,23 @@ function marker(state: unknown): Marker | undefined {
   return value as Marker;
 }
 
-function state_with_marker(state: unknown) {
-  const navigation = { partition, path, position, view };
-  return is.dict(state)
-    ? { ...state, [marker_key]: navigation }
-    : { [marker_key]: navigation };
+function state_with_marker() {
+  const navigation = { entry, partition, path, position, view };
+  return { [marker_key]: navigation };
+}
+
+function new_entry(state: unknown) {
+  entry = crypto.randomUUID();
+  entries.set(position, entry);
+  if (is.defined(state)) states.set(entry, { partition, value: state });
+}
+
+function discard_forward_entries() {
+  for (const [index, id] of entries) {
+    if (index <= position) continue;
+    entries.delete(index);
+    states.delete(id);
+  }
 }
 
 export default {
@@ -50,11 +67,13 @@ export default {
     const b = marker(second);
     return is.defined(a) && is.defined(b)
       && a.partition === b.partition
+      && a.entry === b.entry
       && a.path === b.path
       && a.position === b.position
       && a.view === b.view;
   },
   matches(state: unknown, snapshot: {
+    entry: string;
     partition: string;
     path: string;
     position: number;
@@ -63,6 +82,7 @@ export default {
     const value = marker(state);
     return is.defined(value)
       && value.partition === snapshot.partition
+      && value.entry === snapshot.entry
       && value.path === snapshot.path
       && value.position === snapshot.position
       && value.view === snapshot.view;
@@ -70,6 +90,7 @@ export default {
   snapshot() {
     return {
       partition,
+      entry,
       path,
       position,
       stored: this.get(),
@@ -78,12 +99,14 @@ export default {
   },
   restore(snapshot: {
     partition: string;
+    entry: string;
     path: string;
     position: number;
     stored: unknown;
     view: number;
   }) {
     partition = snapshot.partition;
+    entry = snapshot.entry;
     path = snapshot.path;
     position = snapshot.position;
     view = snapshot.view;
@@ -96,13 +119,16 @@ export default {
     partition = name;
     const current = marker(global.history.state);
     if (is.defined(current)) {
+      entry = current.entry;
+      entries.set(current.position, entry);
       path = current.path;
       position = current.position;
       view = current.view;
       return;
     }
     path = global.location.pathname + global.location.search;
-    global.history.replaceState(state_with_marker(global.history.state), "");
+    entries.set(position, entry);
+    global.history.replaceState(state_with_marker(), "");
   },
   move(state: unknown): Movement | undefined {
     const target = marker(state);
@@ -118,20 +144,35 @@ export default {
     path = target.path;
     position = target.position;
     view = target.view;
+    entry = target.entry;
+    entries.set(position, entry);
     return movement;
   },
   push(state: unknown, url: string, view_changed = true) {
     const target = new URL(url, global.location.href);
     path = target.pathname + target.search;
+    discard_forward_entries();
     position++;
     if (view_changed) view++;
-    global.history.pushState(state_with_marker(state), "", url);
+    new_entry(state);
+    global.history.pushState(state_with_marker(), "", url);
   },
   replace(state: unknown, url: string, view_changed = true) {
     const target = new URL(url, global.location.href);
     path = target.pathname + target.search;
     if (view_changed) view++;
-    global.history.replaceState(state_with_marker(state), "", url);
+    states.delete(entry);
+    new_entry(state);
+    global.history.replaceState(state_with_marker(), "", url);
+  },
+  state(value?: unknown) {
+    const history = Reflect.get(global, "history") as History | undefined;
+    const target = marker(is.undefined(value) ? history?.state : value);
+    if (is.undefined(target) || target.partition !== partition) return;
+    const entry_state = states.get(target.entry);
+    return is.undefined(entry_state) || entry_state.partition !== partition
+      ? undefined
+      : globalThis.structuredClone(entry_state.value);
   },
   // going back in the history
   back() {
@@ -169,13 +210,13 @@ export default {
   },
   name: "$$primate$$",
   // placing a new item into the history
-  new(entry: any) {
+  new(history_entry: any) {
     const { stack = [] } = this.get();
     this.set({
       next: [],
       // pushing a new entry invalidates all old and next items
       old: [],
-      stack: [...stack, entry],
+      stack: [...stack, history_entry],
     });
   },
   peek() {

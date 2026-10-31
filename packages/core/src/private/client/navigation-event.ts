@@ -1,7 +1,10 @@
+import storage from "#client/storage";
+
 export type NavigationSource = "form" | "history" | "navigate" | "refresh";
 
 export type NavigationEventDetail = {
   source: NavigationSource;
+  state: unknown;
   url: string;
 };
 
@@ -18,6 +21,7 @@ function after(listener: NavigationListener) {
 function end(source: NavigationSource) {
   const detail: NavigationEventDetail = {
     source,
+    state: storage.state(),
     url: globalThis.location.href,
   };
   globalThis.dispatchEvent(new CustomEvent("primate:navigation-end", {

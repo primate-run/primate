@@ -249,20 +249,26 @@ async function redirect(response: Response, operation: number) {
   const { location, document } = globalThis;
   const scrollTop = document.scrollingElement?.scrollTop ?? 0;
 
-  if (!await navigate.update(
-    await response.json(),
-    () => navigate.active(operation),
-  )) return true;
+  navigate.stage_state(operation, undefined);
+  try {
+    if (!await navigate.update(
+      await response.json(),
+      () => navigate.active(operation),
+    )) return true;
 
-  storage.new({
-    hash: location.hash,
-    pathname: location.pathname,
-    scrollTop,
-  });
+    storage.new({
+      hash: location.hash,
+      pathname: location.pathname,
+      scrollTop,
+    });
 
-  const url = new URL(response.url);
-  storage.push({}, url.pathname + url.search);
-  navigation_event.end("form");
+    const url = new URL(response.url);
+    storage.push(undefined, url.pathname + url.search);
+    navigate.clear_state(operation);
+    navigation_event.end("form");
+  } finally {
+    navigate.clear_state(operation);
+  }
 
   return true;
 }

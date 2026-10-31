@@ -18,6 +18,7 @@ test.case("public navigate exposes callable API", async assert => {
     assert(args).equals(["/next", options, undefined]);
     assert(navigate.refresh === navigation.refresh).true();
     assert(navigate.after === navigation_event.after).true();
+    assert(navigate.state === navigation.state).true();
   } finally {
     navigation.go = original;
   }

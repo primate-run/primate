@@ -20,6 +20,7 @@ async function submit(
     return await submit_request(
       target, body, method, request_headers, operation);
   } finally {
+    navigate.clear_state(operation);
     navigate.finish(operation);
   }
 }
@@ -57,6 +58,7 @@ async function submit_request(
     const { location, document } = globalThis;
     const scrollTop = document.scrollingElement?.scrollTop ?? 0;
 
+    navigate.stage_state(operation, undefined);
     if (!await navigate.update(
       await transport.page(response),
       () => navigate.active(operation),
@@ -68,13 +70,16 @@ async function submit_request(
       scrollTop,
     });
 
-    storage.push({}, requested.pathname + requested.search + requested.hash);
+    storage.push(undefined,
+      requested.pathname + requested.search + requested.hash);
+    navigate.clear_state(operation);
     navigate.scroll_hash(requested.hash);
     navigation_event.end("form");
     return response;
   }
 
   if (transport.is_page(response)) {
+    navigate.stage_state(operation, undefined);
     if (await navigate.update(
       await transport.page(response),
       () => navigate.active(operation),
@@ -87,10 +92,11 @@ async function submit_request(
           pathname: location.pathname,
           scrollTop: document.scrollingElement?.scrollTop ?? 0,
         });
-        storage.push({}, destination);
+        storage.push(undefined, destination);
       } else {
-        storage.replace({}, destination);
+        storage.replace(undefined, destination);
       }
+      navigate.clear_state(operation);
       navigation_event.end("form");
     }
     return response;

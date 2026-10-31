@@ -63,6 +63,7 @@ type Location = {
 export type NavigateOptions = {
   replace?: boolean;
   shallow?: boolean;
+  state?: unknown;
 };
 
 type NavigationResult = "completed" | "failed" | "superseded" | "unloading";
@@ -71,6 +72,7 @@ let current = 0;
 let controller: AbortController | undefined;
 let foreground: number | undefined;
 let running_refresh: number | undefined;
+let pending_state: { operation: number; value: unknown } | undefined;
 let pending_refresh: {
   promise: Promise<boolean>;
   resolve: (result: boolean) => void;
@@ -117,6 +119,15 @@ const signal = (operation: number) => {
   aborted.abort();
   return aborted.signal;
 };
+const stage_state = (operation: number, value: unknown) => {
+  pending_state = { operation, value };
+};
+const clear_state = (operation: number) => {
+  if (pending_state?.operation === operation) pending_state = undefined;
+};
+const state = () => pending_state?.operation === current
+  ? globalThis.structuredClone(pending_state.value)
+  : storage.state();
 
 async function update(data: Data, valid: () => boolean = () => true) {
   if (!valid()) return false;
@@ -149,10 +160,12 @@ async function update(data: Data, valid: () => boolean = () => true) {
 
 async function goto(
   target: Location,
-  state = false,
+  write_history = false,
   after?: (destination: URL) => void,
   operation?: number,
   preserve_location = false,
+  entry_state?: unknown,
+  replace = false,
 ): Promise<NavigationResult> {
   const owned = is.undefined(operation);
   operation ??= begin();
@@ -172,14 +185,24 @@ async function goto(
       if (!response.ok) return "failed";
       const data = await transport.page(response);
       if (operation !== current) return "superseded";
+      const destination_state = data.partition === root.partition()
+        ? entry_state
+        : undefined;
+      if (write_history) stage_state(operation, destination_state);
       if (!await update(data, () => operation === current)
         || operation !== current) return "superseded";
-      if (state) {
-        storage.new({
-          hash: location.hash, pathname: location.pathname, scrollTop,
-        });
-        storage.push({},
-          requested.pathname + requested.search + requested.hash);
+      if (write_history) {
+        const destination = requested.pathname + requested.search
+          + requested.hash;
+        if (replace) {
+          storage.replace(destination_state, destination);
+        } else {
+          storage.new({
+            hash: location.hash, pathname: location.pathname, scrollTop,
+          });
+          storage.push(destination_state, destination);
+        }
+        clear_state(operation);
       }
       after?.(requested);
       return "completed";
@@ -199,6 +222,7 @@ async function goto(
     console.warn(error);
     return "failed";
   } finally {
+    clear_state(operation);
     if (owned) finish(operation);
   }
 }
@@ -249,13 +273,16 @@ async function go(
   }
 
   event?.preventDefault();
+  const entry_state = "state" in options
+    ? globalThis.structuredClone(options.state)
+    : undefined;
 
   if (options.shallow === true && location.pathname === pathname) {
     const operation = begin();
     try {
       const target = `${pathname}${search}${hash}`;
       if (options.replace === true) {
-        storage.replace({}, target, false);
+        storage.replace(entry_state, target, false);
       } else {
         const { scrollTop } = globalThis.document.scrollingElement!;
         storage.new({
@@ -263,7 +290,7 @@ async function go(
           pathname: location.pathname,
           scrollTop,
         });
-        storage.push({}, target, false);
+        storage.push(entry_state, target, false);
       }
       root.shallow(url);
     } finally {
@@ -279,7 +306,7 @@ async function go(
         destination_hash = destination.hash;
         scroll_hash(destination.hash);
         navigation_event.end("navigate");
-      }, operation);
+      }, operation, false, entry_state, options.replace === true);
       if (completed !== "completed") return;
     } finally {
       finish(operation);
@@ -287,15 +314,19 @@ async function go(
   } else if (location.hash !== destination_hash) {
     const operation = begin();
     try {
-      const { scrollTop } = globalThis.document.scrollingElement!;
-      storage.new({
-        hash: location.hash, pathname: location.pathname, scrollTop, stop: true,
-      });
-      storage.push(
-        null,
-        `${location.pathname}${location.search}${destination_hash}`,
-        false,
-      );
+      const target = location.pathname + location.search + destination_hash;
+      if (options.replace === true) {
+        storage.replace(entry_state, target, false);
+      } else {
+        const { scrollTop } = globalThis.document.scrollingElement!;
+        storage.new({
+          hash: location.hash,
+          pathname: location.pathname,
+          scrollTop,
+          stop: true,
+        });
+        storage.push(entry_state, target, false);
+      }
       scroll_hash(destination_hash);
     } finally {
       finish(operation);
@@ -318,12 +349,15 @@ const shallow = (location: Location) => {
 const navigate = {
   active,
   begin,
+  clear_state,
   finish,
   go,
   goto,
   refresh,
   signal,
   shallow,
+  stage_state,
+  state,
   scroll_hash,
   update,
 };

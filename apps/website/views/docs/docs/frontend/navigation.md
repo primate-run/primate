@@ -124,6 +124,38 @@ Frontend page responses are rendered even when they use an error status such as
 load. JSON API responses are not treated as frontend pages; use `fetch` when an
 application needs to consume an API payload directly.
 
+## Ephemeral entry state
+
+Pass `state` to associate non-URL context with the destination history entry:
+
+```ts
+await navigate(`/tasks/${task.id}`, {
+  state: { returnTo: "/tasks?status=open" },
+});
+```
+
+The destination can read the current entry's state with `navigate.state()`:
+
+```ts
+const state = navigate.state() as { returnTo?: string } | undefined;
+```
+
+Primate clones the value before navigation using the browser's structured-clone
+rules. Values such as functions that cannot be cloned reject the navigation
+without changing the current entry. Failed or superseded navigations also leave
+the current entry's state unchanged.
+
+State belongs only to the resulting entry in the current document and client
+partition. Back and Forward restore it while revisiting that partition, and
+`{ replace: true }` replaces it together with the current entry. A navigation
+that switches client partitions discards the supplied state rather than
+exposing source-partition context to the destination.
+
+State is not written into the URL or exposed through the browser's public
+history state. A copied URL, direct load, new tab, or full document refresh has
+no state. Use persistent application storage instead when data must survive
+those boundaries.
+
 ## Navigation completion
 
 Use `navigate.after()` when application-wide browser behavior must run after
@@ -133,8 +165,8 @@ observes both the destination URL and its DOM:
 ```ts
 import navigate from "primate/navigate";
 
-const unsubscribe = navigate.after(({ source, url }) => {
-  analytics.page(url, { source });
+const unsubscribe = navigate.after(({ source, state, url }) => {
+  analytics.page(url, { source, state });
 });
 
 // Stop listening when the owning integration is disposed.
@@ -144,7 +176,9 @@ unsubscribe();
 `source` is `"navigate"` for enhanced links and `navigate()`, `"form"`
 for enhanced form navigation, `"history"` for Back and Forward, or `"refresh"`
 for `navigate.refresh()`. A successful navigation invokes listeners exactly
-once. Failed, superseded, and full-document navigation does not invoke them.
+once. `state` is the destination entry's ephemeral state, or `undefined` when
+the entry has none. Failed, superseded, and full-document navigation does not
+invoke listeners.
 
 Hash-only and shallow navigation do not invoke listeners because they do not
 mount or update a destination view. Back and Forward between shallow states

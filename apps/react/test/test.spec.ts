@@ -118,6 +118,133 @@ test.case("shallow history updates the request store", async assert => {
   await tab.waitfor(() => tab.get("#query").text() === "a");
 });
 
+test.case("navigation state follows its history entry", async assert => {
+  if (!csr) return;
+
+  await using tab = await browser.open();
+  await tab.goto("/pathname");
+  const events: Array<{ source: string; state: unknown; url: string }> = [];
+  tab.window.addEventListener("primate:navigation-end", event => {
+    events.push((event as CustomEvent).detail);
+  });
+
+  await tab.click("#state-navigate");
+  await tab.waitfor(() => tab.pathname() === "/pathnamed");
+  const expected = {
+    "$$primate_navigation$$": "application value",
+    filters: ["open", "mine"],
+    returnTo: "/pathname",
+  };
+  assert(tab.window.location.search).equals("");
+  assert(tab.get("#navigation-state").json()).equals(expected);
+  assert(JSON.stringify(tab.window.history.state).includes(
+    "application value",
+  )).false();
+  assert(events.at(-1)).equals({
+    source: "navigate",
+    state: expected,
+    url: `${tab.window.location.origin}/pathnamed`,
+  });
+
+  await using direct = await browser.open();
+  await direct.goto("/pathnamed");
+  assert(direct.get("#navigation-state").text()).equals("");
+
+  await tab.back();
+  await tab.waitfor(() => tab.pathname() === "/pathname");
+  assert(tab.get("#navigation-state").text()).equals("");
+
+  await tab.forward();
+  await tab.waitfor(() => tab.pathname() === "/pathnamed");
+  assert(tab.get("#navigation-state").json()).equals(expected);
+  assert(events.at(-1)?.source).equals("history");
+  assert(events.at(-1)?.state).equals(expected);
+
+  await tab.goto("/pathnamed");
+  assert(tab.get("#navigation-state").text()).equals("");
+});
+
+test.case("replace navigation replaces the entry state", async assert => {
+  if (!csr) return;
+
+  await using tab = await browser.open();
+  await tab.goto("/");
+  await tab.click("#pathname");
+  await tab.waitfor(() => tab.pathname() === "/pathname");
+  await tab.click("#replace-state");
+  await tab.waitfor(() => tab.window.location.search === "?from=replace");
+
+  assert(tab.get("#navigation-state").json()).equals({
+    returnTo: "/pathname",
+  });
+  await tab.back();
+  await tab.waitfor(() => tab.pathname() === "/");
+
+  await tab.forward();
+  await tab.waitfor(() => tab.window.location.search === "?from=replace");
+  assert(tab.get("#navigation-state").json()).equals({
+    returnTo: "/pathname",
+  });
+});
+
+test.case("navigation state cannot cross client partitions", async assert => {
+  if (!csr) return;
+
+  await using tab = await browser.open();
+  await tab.goto("/bundle-public");
+  const states: unknown[] = [];
+  tab.window.addEventListener("primate:navigation-end", event => {
+    states.push((event as CustomEvent).detail.state);
+  });
+  await tab.click("#bundle-cross-state");
+  await tab.waitfor(() => states.length === 1);
+  assert(tab.pathname()).equals("/bundle-protected");
+  assert(tab.get("#navigation-state").text()).equals("");
+  assert(states[0]).equals(undefined);
+
+  await tab.back();
+  await tab.waitfor(() => states.length === 2);
+  assert(tab.pathname()).equals("/bundle-public");
+  assert(tab.get("#navigation-state").text()).equals("");
+  assert(states[1]).equals(undefined);
+
+  await tab.forward();
+  await tab.waitfor(() => states.length === 3);
+  assert(tab.pathname()).equals("/bundle-protected");
+  assert(tab.get("#navigation-state").text()).equals("");
+  assert(states[2]).equals(undefined);
+
+  await using replace = await browser.open();
+  await replace.goto("/bundle-public");
+  await replace.click("#bundle-cross-replace-state");
+  await replace.waitfor(() => replace.pathname() === "/bundle-protected");
+  assert(replace.get("#navigation-state").text()).equals("");
+});
+
+test.case("invalid and failed navigation state does not leak", async assert => {
+  if (!csr) return;
+
+  await using tab = await browser.open();
+  await tab.goto("/pathname");
+  const window = tab.window;
+  const fetch = window.fetch.bind(window);
+  window.fetch = (input, init) => input.toString().includes("failed=1")
+    ? Promise.resolve(Response.json({}, {
+      headers: { "Primate-Response": "view" },
+      status: 500,
+    }))
+    : fetch(input, init);
+  await tab.click("#failed-state");
+  await tab.waitfor(() => tab.get("#state-result").text() === "undefined");
+  assert(tab.pathname()).equals("/pathname");
+  assert(tab.get("#navigation-state").text()).equals("");
+
+  await tab.click("#invalid-state");
+  await tab.waitfor(() => tab.get("#state-result").text() === "rejected");
+  assert(tab.pathname()).equals("/pathname");
+  assert(tab.get("#navigation-state").text()).equals("");
+});
+
 test.case("new navigation suppresses a stale response", async assert => {
   if (!csr) return;
 
@@ -147,6 +274,7 @@ test.case("new navigation suppresses a stale response", async assert => {
 
   assert(window.location.pathname).equals("/pathnamed");
   assert(window.location.search).equals("?from=navigate");
+  assert(tab.get("#navigation-state").text()).equals("");
 });
 
 for (const [name, hash, expected] of [

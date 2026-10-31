@@ -44,6 +44,7 @@ test.case("after subscribes and unsubscribes", assert => {
 
     assert(received).equals([{
       source: "navigate",
+      state: undefined,
       url: "https://primate.run/first",
     }]);
   } finally {
