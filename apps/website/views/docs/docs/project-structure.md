@@ -106,7 +106,6 @@ must be uniquely handled by one frontend.
 | `*.eta`          | [Eta](/docs/frontend/eta) views                 |
 | `*.htmx`         | [HTMX](/docs/frontend/htmx) views               |
 | `*.hbs`          | [Handlebars](/docs/frontend/handlebars) views   |
-| `*.webc`         | [Web components](/docs/frontend/web-components) |
 
 [React]: /docs/frontend/react
 [Solid]: /docs/frontend/solid

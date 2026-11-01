@@ -32,7 +32,6 @@
         "apps/ts": "apps/ts",
         "apps/voby": "apps/voby",
         "apps/vue": "apps/vue",
-        "apps/webc": "apps/webc",
         "apps/website": "apps/website",
         "packages/angular": "packages/angular",
         "packages/core": "packages/core",
@@ -60,7 +59,6 @@
         "packages/test": "packages/test",
         "packages/voby": "packages/voby",
         "packages/vue": "packages/vue",
-        "packages/webc": "packages/webc",
         "scripts": "scripts"
       }
     },
@@ -95,7 +93,6 @@
         "apps/ts": "apps/ts",
         "apps/voby": "apps/voby",
         "apps/vue": "apps/vue",
-        "apps/webc": "apps/webc",
         "apps/website": "apps/website",
         "packages/angular": "packages/angular",
         "packages/core": "packages/core",
@@ -123,7 +120,6 @@
         "packages/test": "packages/test",
         "packages/voby": "packages/voby",
         "packages/vue": "packages/vue",
-        "packages/webc": "packages/webc",
         "scripts": "scripts"
       }
     }
@@ -1028,18 +1024,6 @@
         "@primate/test": {
           "specifier": "workspace:^",
           "resolution": "workspace:packages/test"
-        }
-      }
-    },
-    "apps/webc": {
-      "dependencies": {
-        "@primate/webc": {
-          "specifier": "workspace:^",
-          "resolution": "workspace:packages/webc"
-        },
-        "primate": {
-          "specifier": "workspace:^",
-          "resolution": "workspace:packages/primate"
         }
       }
     },
@@ -2328,37 +2312,6 @@
         }
       }
     },
-    "packages/webc": {
-      "dependencies": {
-        "@primate/core": {
-          "specifier": "workspace:^",
-          "resolution": "workspace:packages/core"
-        },
-        "@rcompat/error": {
-          "specifier": "^0.11.0",
-          "resolution": "@rcompat/error@0.11.0"
-        },
-        "@rcompat/fs": {
-          "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
-        },
-        "@rcompat/is": {
-          "specifier": "^0.14.0",
-          "resolution": "@rcompat/is@0.14.0"
-        }
-      },
-      "devDependencies": {
-        "@rcompat/type": {
-          "specifier": "^0.19.0",
-          "resolution": "@rcompat/type@0.19.0"
-        }
-      },
-      "peerDependencies": {
-        "primate": {
-          "specifier": "workspace:^"
-        }
-      }
-    },
     "scripts": {
       "devDependencies": {
         "@rcompat/fs": {
@@ -2468,10 +2421,6 @@
     "apps/vue": {
       "name": "@app/vue",
       "path": "apps/vue"
-    },
-    "apps/webc": {
-      "name": "@app/webc",
-      "path": "apps/webc"
     },
     "apps/website": {
       "name": "@app/website",
@@ -2606,11 +2555,6 @@
       "name": "@primate/vue",
       "version": "0.23.0-pre",
       "path": "packages/vue"
-    },
-    "packages/webc": {
-      "name": "@primate/webc",
-      "version": "0.13.0-pre",
-      "path": "packages/webc"
     },
     "scripts": {
       "name": "@primate/scripts",

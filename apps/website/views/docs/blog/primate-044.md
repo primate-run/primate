@@ -11,12 +11,13 @@ If you're new to Primate, we recommend reading the [quickstart] page to get
 started.
 !!!
 
-## Retire the HTML frontend
+## Retire the HTML and Web Components frontends
 
-Primate no longer includes the `@primate/html` frontend. Applications using
-`.html` views should migrate those views to any of the other supported
-frontends, such as Marko, HTMX, Eta or Handlebars. Remove `@primate/html` from
-the application configuration and package manifest after migrating every view.
+Primate no longer includes the `@primate/html` and `@primate/webc` frontends.
+Applications using `.html` or `.webc` views should migrate those views to any
+other supported frontend, such as Marko, HTMX, Voby, React or Svelte. Remove the
+retired frontend modules from the application configuration and package
+manifest after migrating every view.
 
 ## Upgrade one release line at a time
 

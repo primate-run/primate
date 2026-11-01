@@ -21,7 +21,6 @@ mix them in the same app.
 | *Component-based frontends* |     |           |     |         |      |       |      |
 | [HTMX]                      | ✓   |           |     |         |      |       |      |
 | [Voby]                      | ✓   |           |     |         |      |       |      |
-| [Web Components]            |     | ✓         |     |         |      |       |      |
 | *Template engines*          |     |           |     |         |      |       |      |
 | [Eta]                       | ✓   |           |     |         |      |       |      |
 | [Handlebars]                | ✓   |           |     |         |      |       |      |
@@ -35,7 +34,6 @@ mix them in the same app.
 [HTMX]: /docs/frontend/htmx
 [Marko]: /docs/frontend/marko
 [Voby]: /docs/frontend/voby
-[Web Components]: /docs/frontend/web-components
 [Eta]: /docs/frontend/eta
 [Handlebars]: /docs/frontend/handlebars
 [Markdown]: /docs/frontend/markdown
@@ -80,7 +78,7 @@ one model. Suited for complex state and frequent interactions.
 
 ## Component-based frontends
 
-*HTMX*, *Marko*, *Voby*, *Web Components*
+*HTMX*, *Marko*, *Voby*
 
 Components without CSR. Works well for server-driven pages and simple
 dashboards with minimal client JS.
