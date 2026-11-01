@@ -82,6 +82,39 @@ Generic `p.uuid` and explicit `p.uuid.v7()` generate UUIDv7 keys; explicit
 `p.uuid.v4()` generates UUIDv4. See [Primary keys] for generation and foreign
 key rules.
 
+## Integer sequences
+
+Use `.sequence()` when a Store field needs a persistent, increasing unsigned
+integer:
+
+```ts
+const Event = store({
+  table: "event",
+  db,
+  schema: {
+    id: store.key.primary(p.uuid),
+    number: p.u32.sequence(),
+  },
+});
+```
+
+Sequences are available on `p.u8`, `p.u16`, `p.u32`, `p.u64` and `p.u128`.
+The field is optional when inserting but required on the returned and stored
+record. Ordinary Pema parsing still requires a value: `.sequence()` is Store
+metadata, not a context-free default.
+
+Generated values begin at `1`. The Store keeps a persistent high-water mark,
+allocates batches in input order and coordinates concurrent writers so generated
+values do not collide. Deleting a row never makes its value available again.
+Allocation may leave gaps, including after an insert fails, so do not interpret
+gaps as missing records. A sequence is unsuitable for legally gapless invoice,
+receipt or similar numbering.
+
+An explicit value remains valid input. A value above the high-water mark moves
+the sequence forward; a lower value does not move it backward. Reaching the
+unsigned type's upper bound rejects the next generated value instead of
+wrapping. `u64` and `u128` sequence values remain exact `bigint` values.
+
 ## Store-facing types
 
 Pema exports lower-level types used by Store implementations and generic code:

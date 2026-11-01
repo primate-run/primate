@@ -1,4 +1,5 @@
 import MySQL from "#MySQL";
+import type { As } from "@primate/core/db";
 import baseTest from "@primate/core/db/test";
 import testFork from "@primate/core/db/testFork";
 import testSQL from "@primate/core/db/testSQL";
@@ -22,6 +23,42 @@ type PoolInternals = {
 };
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+suite.case("sequences lock fresh and existing counters across pools",
+  async assert => {
+    const first = new MySQL(config);
+    const second = new MySQL(config);
+    const as: As = {
+      table: "independent_sequence",
+      pk: null,
+      sequences: ["number"],
+      types: { number: "u32" },
+    };
+    try {
+      await first.schema.delete(as.table);
+      await first.schema.create(as.table, { name: null, generate: false },
+        as.types);
+
+      const fresh = await Promise.all([
+        first.sequence(as, [{}]),
+        second.sequence(as, [{}]),
+      ]);
+      const fresh_values = new Set(fresh.map(([record]) => record.number));
+      assert(fresh_values).equals(new Set([1, 2]));
+
+      const existing = await Promise.all([
+        first.sequence(as, [{}]),
+        second.sequence(as, [{}]),
+      ]);
+      const existing_values = new Set(
+        existing.map(([record]) => record.number),
+      );
+      assert(existing_values).equals(new Set([3, 4]));
+    } finally {
+      await first.schema.delete(as.table);
+      await Promise.all([first.close(), second.close()]);
+    }
+  });
 
 function pool_config(db: MySQL) {
   return (db.client as unknown as PoolInternals).pool.config;

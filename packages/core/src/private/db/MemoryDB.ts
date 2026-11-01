@@ -150,6 +150,7 @@ function to_sorted<T extends Dict>(d1: T, d2: T, sort: Sort) {
 export default class MemoryDB implements DB<Tables> {
   #tables: Tables = {};
   #types: PartialDict<Types> = {};
+  #sequences = new Map<string, bigint>();
 
   #use(name: string) {
     this.#tables[name] ??= [];
@@ -169,6 +170,9 @@ export default class MemoryDB implements DB<Tables> {
       },
       delete: table => {
         if (is.defined(this.#tables[table])) delete this.#tables[table];
+        for (const key of this.#sequences.keys()) {
+          if (key.startsWith(`${table}.`)) this.#sequences.delete(key);
+        }
       },
       introspect: table => {
         if (is.undefined(this.#tables[table])) return null;
@@ -184,10 +188,18 @@ export default class MemoryDB implements DB<Tables> {
 
         const { add, drop, rename } = diff;
         for (const [field, type] of Object.entries(add)) types[field] = type;
-        for (const field of drop) delete types[field];
+        for (const field of drop) {
+          delete types[field];
+          this.#sequences.delete(`${table}.${field}`);
+        }
         for (const [from, to] of rename) {
           types[to] = types[from];
           delete types[from];
+          const value = this.#sequences.get(`${table}.${from}`);
+          if (is.defined(value)) {
+            this.#sequences.set(`${table}.${to}`, value);
+            this.#sequences.delete(`${table}.${from}`);
+          }
         }
 
         this.#types[table] = types;
@@ -197,6 +209,27 @@ export default class MemoryDB implements DB<Tables> {
 
   // noop
   close() { }
+
+  sequence(as: As, records: readonly Dict[]) {
+    let prepared = records.map(record => ({ ...record }));
+    const table = this.#use(as.table);
+    for (const field of as.sequences ?? []) {
+      const key = `${as.table}.${field}`;
+      const type = as.types[field];
+      const current = this.#sequences.get(key)
+        ?? table.reduce((high, record) => {
+          const value = record[field];
+          if (is.undefined(value)) return high;
+          const candidate = BigInt(value as number | bigint);
+          return candidate > high ? candidate : high;
+        }, 0n);
+      const allocated = base.sequence(prepared, field, type, current);
+      if (allocated.exhausted) throw E.sequence_exhausted(as.table, field);
+      prepared = allocated.prepared;
+      this.#sequences.set(key, allocated.high);
+    }
+    return prepared;
+  }
 
   #next_id(as: As, table = this.#use(as.table)) {
     const size = table.length;

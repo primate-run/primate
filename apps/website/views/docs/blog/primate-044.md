@@ -122,6 +122,33 @@ Adding `.dict()` to `p.json()` constrains only the outer value; it does not
 silently turn every nested object into a dictionary schema. See [JSON
 values][json-values].
 
+## Allocate portable Store sequences
+
+Unsigned Pema integer fields can now own a portable, persistent sequence:
+
+```ts
+const Event = store({
+  table: "event",
+  db,
+  schema: {
+    id: store.key.primary(p.uuid),
+    number: p.u32.sequence(),
+  },
+});
+
+await Event.insert({});              // number: 1
+await Event.insert({ number: 10 });  // number: 10
+await Event.insert({});              // number: 11
+```
+
+Sequence fields are optional in insert input and required in stored output.
+Counters survive row deletion, coordinate batches and concurrent writers, and
+reject overflow rather than wrapping. Explicit high values advance the counter;
+lower values never rewind it. Gaps can occur after failed inserts and are not
+evidence of missing rows, so sequences must not be used for legally gapless
+numbering. The API is available on `u8`, `u16`, `u32`, `u64` and `u128`, with
+exact `bigint` values for the two larger widths. See [integer sequences].
+
 ## Carry private context with a history entry
 
 Client navigation can now attach structured, ephemeral state to its destination
@@ -273,6 +300,7 @@ in [#primate on irc.libera.chat][irc], or starring us on [GitHub].
 [build-validation]: /docs/platform#build
 [body-validation]: /docs/validation
 [json-values]: /docs/pema/collections#json-values
+[integer sequences]: /docs/pema/stores#integer-sequences
 [navigation-state]: /docs/frontend/navigation#ephemeral-entry-state
 [database-configuration]: /docs/database
 [go-backend]: /docs/backend/go

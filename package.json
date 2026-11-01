@@ -16,8 +16,8 @@
     "scripts"
   ],
   "allowScripts": {
-    "esbuild": true,
-    "oracledb": true
+    "esbuild@0.28.2": true,
+    "oracledb@7.0.1": true
   },
   "scripts": {
     "build": "flog build --workspace='./{packages,apps}/**' --no-bail --jobs auto",

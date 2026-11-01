@@ -197,14 +197,32 @@ export default class SQLite implements SQLDB<Client> {
     return this.#db.prepare(query);
   }
 
+  #all<T>(query: string, binds?: Binds) {
+    const statement = this.#sql(query);
+    try {
+      return statement.all(binds) as T[];
+    } finally {
+      statement.close();
+    }
+  }
+
+  #run(query: string, binds?: Binds) {
+    const statement = this.#sql(query);
+    try {
+      return statement.run(binds);
+    } finally {
+      statement.close();
+    }
+  }
+
   #query_all(as: As, query: string, binds: Binds) {
     this.#capture(as.table, query, binds);
-    const rows = this.#sql(query).all(binds) as Dict[];
+    const rows = this.#all<Dict>(query, binds);
     return rows.map(r => unbind(as.types, r));
   }
 
   #query_run(query: string, binds: Binds) {
-    return Number(this.#sql(query).run(binds).changes);
+    return Number(this.#run(query, binds).changes);
   }
 
   #capture(table: string, query: string, binds: Binds) {
@@ -212,7 +230,10 @@ export default class SQLite implements SQLDB<Client> {
 
     type Details = { detail: string }[];
 
-    const rows = this.#sql(`EXPLAIN QUERY PLAN ${query}`).all(binds) as Details;
+    const rows = this.#all<Details[number]>(
+      `EXPLAIN QUERY PLAN ${query}`,
+      binds,
+    );
     this.#explain[table] = { query, plans: rows.map(r => r.detail) };
   }
 
@@ -237,15 +258,24 @@ export default class SQLite implements SQLDB<Client> {
           }
         }
 
-        this.#sql(Q`CREATE TABLE IF NOT EXISTS ${table} (${columns})`).run();
+        this.#db.exec(Q`CREATE TABLE IF NOT EXISTS ${table} (${columns})`);
+        this.#db.exec(`CREATE TABLE IF NOT EXISTS "__primate_sequences" (
+          "id" TEXT PRIMARY KEY, "value" TEXT NOT NULL
+        )`);
       },
       delete: (table: string) => {
-        this.#sql(Q`DROP TABLE IF EXISTS ${table}`).run();
+        this.#db.exec(Q`DROP TABLE IF EXISTS ${table}`);
+        this.#db.exec(`CREATE TABLE IF NOT EXISTS "__primate_sequences" (
+          "id" TEXT PRIMARY KEY, "value" TEXT NOT NULL
+        )`);
+        this.#db.exec(`DELETE FROM "__primate_sequences"
+          WHERE SUBSTR("id", 1, LENGTH(?)) = ?`, `${table}.`, `${table}.`);
       },
       introspect: (table): Dict<DataKey[]> | null => {
         type PragmaRow = { name: string; type: string };
-        const rows = this.#sql(`PRAGMA table_info(${sql.quote(table)})`)
-          .all() as PragmaRow[];
+        const rows = this.#all<PragmaRow>(
+          `PRAGMA table_info(${sql.quote(table)})`,
+        );
         if (rows.length === 0) return null;
 
         const result: Dict<DataKey[]> = {};
@@ -260,17 +290,24 @@ export default class SQLite implements SQLDB<Client> {
         if (is.null(existing)) throw E.table_not_found(table);
 
         for (const [from, to] of diff.rename) {
-          this.#sql(Q`ALTER TABLE ${table}
-            RENAME COLUMN ${[sql.quote(from)]} TO ${[sql.quote(to)]}`).run();
+          this.#db.exec(Q`ALTER TABLE ${table}
+            RENAME COLUMN ${[sql.quote(from)]} TO ${[sql.quote(to)]}`);
+          this.#db.exec(`CREATE TABLE IF NOT EXISTS "__primate_sequences" (
+            "id" TEXT PRIMARY KEY, "value" TEXT NOT NULL
+          )`);
+          this.#db.exec(`UPDATE "__primate_sequences" SET "id" = ?
+            WHERE "id" = ?`, `${table}.${to}`, `${table}.${from}`);
         }
 
         for (const field of diff.drop) {
-          this.#sql(Q`ALTER TABLE ${table}
-            DROP COLUMN ${[sql.quote(field)]}`).run();
+          this.#db.exec(Q`ALTER TABLE ${table}
+            DROP COLUMN ${[sql.quote(field)]}`);
+          this.#db.exec(`DELETE FROM "__primate_sequences"
+            WHERE "id" = ?`, `${table}.${field}`);
         }
         for (const [field, type] of Object.entries(diff.add)) {
-          this.#sql(Q`ALTER TABLE ${table}
-            ADD COLUMN ${[`${sql.quote(field)} ${get_column(type)}`]}`).run();
+          this.#db.exec(Q`ALTER TABLE ${table}
+            ADD COLUMN ${[`${sql.quote(field)} ${get_column(type)}`]}`);
         }
       },
     };
@@ -412,7 +449,7 @@ export default class SQLite implements SQLDB<Client> {
     if (base.BIGINT_STRING_TYPES.includes(type)) {
       const query = Q`SELECT ${pk} AS v
         FROM ${as.table} ORDER BY LENGTH(${pk}) DESC, ${pk} DESC LIMIT 1`;
-      const rows = this.#sql(query).all() as { v: PK }[];
+      const rows = this.#all<{ v: PK }>(query);
       return rows[0]?.v ? BigInt(rows[0].v) + 1n : 1n;
     }
 
@@ -425,6 +462,60 @@ export default class SQLite implements SQLDB<Client> {
       fields.map(sql.quote),
       fields.map(field => `${BIND_BY}${field}`),
     ];
+  }
+
+  async sequence(as: As, records: readonly Dict[]): Promise<Dict[]> {
+    if ((as.sequences?.length ?? 0) === 0) return records.map(r => ({ ...r }));
+    return await this.#exclusive(async () => {
+      this.#db.exec("BEGIN IMMEDIATE");
+      try {
+        this.#db.exec(`CREATE TABLE IF NOT EXISTS "__primate_sequences" (
+          "id" TEXT PRIMARY KEY, "value" TEXT NOT NULL
+        )`);
+        let prepared = records.map(record => ({ ...record }));
+        for (const field of as.sequences!) {
+          const id = `${as.table}.${field}`;
+          const type = as.types[field];
+          const column = sql.quote(field);
+          const table = sql.quote(as.table);
+          const maximum_statement = base.UNSIGNED_BIGINT_TYPES.includes(type)
+            ? this.#sql(`SELECT ${column} AS value FROM ${table}
+              WHERE ${column} IS NOT NULL
+              ORDER BY LENGTH(${column}) DESC, ${column} DESC LIMIT 1`)
+            : this.#sql(`SELECT MAX(${column}) AS value FROM ${table}`);
+          let maximum: { value: number | string | null }[];
+          try {
+            maximum = maximum_statement.all() as typeof maximum;
+          } finally {
+            maximum_statement.close();
+          }
+          const initial = maximum[0]?.value ?? 0;
+          this.#db.exec(`INSERT OR IGNORE INTO "__primate_sequences"
+            ("id", "value") VALUES (?, ?)`, id, String(initial));
+          const statement = this.#sql(`SELECT "value"
+            FROM "__primate_sequences" WHERE "id" = ?`);
+          let rows: { value: string }[];
+          try {
+            rows = statement.all(id) as { value: string }[];
+          } finally {
+            statement.close();
+          }
+          const row = rows[0];
+          const allocated = base.sequence(
+            prepared, field, type, BigInt(row.value),
+          );
+          if (allocated.exhausted) throw E.sequence_exhausted(as.table, field);
+          this.#db.exec(`UPDATE "__primate_sequences" SET "value" = ?
+            WHERE "id" = ?`, allocated.high.toString(), id);
+          prepared = allocated.prepared;
+        }
+        this.#db.exec("COMMIT");
+        return prepared;
+      } catch (error) {
+        this.#db.exec("ROLLBACK");
+        throw error;
+      }
+    });
   }
 
   async create<O extends Dict>(as: As, record: Dict): Promise<O> {
@@ -443,7 +534,7 @@ export default class SQLite implements SQLDB<Client> {
       const query = keys.length > 0
         ? Q`INSERT INTO ${as.table} (${keys}) VALUES (${values})`
         : Q`INSERT INTO ${as.table} DEFAULT VALUES`;
-      this.#sql(query).run(await bind(as.types, record));
+      this.#run(query, await bind(as.types, record));
       return record as O;
     }
 
@@ -457,7 +548,7 @@ export default class SQLite implements SQLDB<Client> {
       const query = keys.length > 0
         ? Q`INSERT INTO ${table} (${keys}) VALUES (${values}) RETURNING ${pk}`
         : Q`INSERT INTO ${table} DEFAULT VALUES RETURNING ${pk}`;
-      const rows = this.#sql(query).all(await bind(as.types, record)) as Dict[];
+      const rows = this.#all<Dict>(query, await bind(as.types, record));
       const pk_value = unbind_one(type, rows[0][pk]);
       return { ...record, [pk]: pk_value } as O;
     }
@@ -467,7 +558,7 @@ export default class SQLite implements SQLDB<Client> {
     const to_insert = { ...record, [pk]: pk_value } as DataDict;
     const [keys, values] = this.#create(to_insert);
     const query = Q`INSERT INTO ${table} (${keys}) VALUES (${values})`;
-    this.#sql(query).run(await bind(as.types, to_insert));
+    this.#run(query, await bind(as.types, to_insert));
     return to_insert as O;
   }
 
@@ -496,7 +587,7 @@ export default class SQLite implements SQLDB<Client> {
     }
 
     return await this.#exclusive(async () => {
-      this.#sql("BEGIN IMMEDIATE").run();
+      this.#db.exec("BEGIN IMMEDIATE");
       try {
         const prepared: Dict[] = [];
         let generated_bigint: bigint | undefined;
@@ -545,12 +636,11 @@ export default class SQLite implements SQLDB<Client> {
         const query = `INSERT INTO ${sql.quote(as.table)} (${
           fields.map(sql.quote).join(", ")
         }) VALUES ${values.join(", ")}${returning}`;
-        const statement = this.#sql(query);
         const bound = await bind(as.types, params);
         const rows = database_generated
-          ? statement.all(bound) as Dict[]
-          : (statement.run(bound), []);
-        this.#sql("COMMIT").run();
+          ? this.#all<Dict>(query, bound)
+          : (this.#run(query, bound), []);
+        this.#db.exec("COMMIT");
 
         if (!database_generated) return prepared as O[];
         const type = as.types[pk!];
@@ -558,7 +648,7 @@ export default class SQLite implements SQLDB<Client> {
           ? record as O
           : { ...record, [pk!]: unbind_one(type, rows[index][pk!]) } as O);
       } catch (error) {
-        this.#sql("ROLLBACK").run();
+        this.#db.exec("ROLLBACK");
         throw error;
       }
     });
@@ -608,7 +698,7 @@ export default class SQLite implements SQLDB<Client> {
 
     this.#capture(table, query, binds);
 
-    const rows = this.#sql(query).all(binds) as { n: bigint }[];
+    const rows = this.#all<{ n: bigint }>(query, binds);
 
     const length = rows.length;
     assert.true(length === 1, E.record_number_invalid(length, "count"));
@@ -831,7 +921,7 @@ export default class SQLite implements SQLDB<Client> {
 
     const query = `SELECT ${SELECT} FROM ${FROM} ${JOINS} ${ORDER_BY}`;
     const binds = await this.#bind_where(as.types, args.where);
-    const rows = this.#sql(query).all(binds) as Dict[];
+    const rows = this.#all<Dict>(query, binds);
 
     this.#capture(as.table, query, binds);
 
@@ -892,11 +982,7 @@ export default class SQLite implements SQLDB<Client> {
         return `${BIND_BY}${name}`;
       },
     );
-    const statement = this.#sql(query);
-    if (is.undefined(options.output)) {
-      statement.run(binds);
-      return;
-    }
-    return options.output.parse(statement.all(binds) as Dict[]);
+    if (is.undefined(options.output)) return void this.#run(query, binds);
+    return options.output.parse(this.#all<Dict>(query, binds));
   }
 }

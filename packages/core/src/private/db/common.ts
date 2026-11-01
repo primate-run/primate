@@ -12,6 +12,37 @@ const BIGINT_STRING_TYPES = [...UNSIGNED_BIGINT_TYPES, ...SIGNED_BIGINT_TYPES];
 const INT_TYPES = ["u8", "u16", "u32", "i8", "i16", "i32"];
 const UUID_TYPES = ["uuid", "uuid_v4", "uuid_v7"] as DataKey[];
 
+function sequence_max(type: DataKey) {
+  if (type === "u8") return 255n;
+  if (type === "u16") return 65_535n;
+  if (type === "u32") return 4_294_967_295n;
+  if (type === "u64") return (1n << 64n) - 1n;
+  if (type === "u128") return (1n << 128n) - 1n;
+  throw new TypeError(`invalid sequence type ${type}`);
+}
+
+function sequence(
+  records: readonly Dict[],
+  field: string,
+  type: DataKey,
+  current: bigint,
+) {
+  const prepared = records.map(record => ({ ...record }));
+  const maximum = sequence_max(type);
+  let high = current;
+  for (const record of prepared) {
+    if (field in record) {
+      const explicit = BigInt(record[field] as number | bigint);
+      if (explicit > high) high = explicit;
+      continue;
+    }
+    if (high >= maximum) return { exhausted: true as const, high, prepared };
+    high++;
+    record[field] = UNSIGNED_BIGINT_TYPES.includes(type) ? high : Number(high);
+  }
+  return { exhausted: false as const, high, prepared };
+}
+
 function bytes_to_hex(bytes: Uint8Array) {
   let hex = "";
   for (const byte of bytes) hex += byte.toString(16).padStart(2, "0");
@@ -80,6 +111,8 @@ const BASE = {
 
   generate_uuid,
   is_uuid_type,
+  sequence,
+  sequence_max,
 
   BIGINT_STRING_TYPES,
   UNSIGNED_BIGINT_TYPES,

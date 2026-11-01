@@ -508,11 +508,20 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
         await this.#sql(
           `CREATE TABLE IF NOT EXISTS ${quote(table)} (${columns.join(", ")})`,
         );
+        await this.#ensure_sequences();
       },
 
       delete: async table => {
         await this.#sql(
           `DROP TABLE IF EXISTS ${quote(table)} CASCADE CONSTRAINTS PURGE`,
+        );
+        await this.#ensure_sequences();
+        await this.#sql(
+          `DELETE FROM ${quote("__primate_sequences")}
+           WHERE SUBSTR(${quote("id")}, 1, LENGTH(:1)) = :2`,
+          [`${table}.`, `${table}.`],
+          undefined,
+          true,
         );
       },
 
@@ -563,12 +572,28 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
           await this.#sql(
             `ALTER TABLE ${quote(table)} RENAME COLUMN ${quote(from)} TO ${quote(to)}`,
           );
+          await this.#ensure_sequences();
+          await this.#sql(
+            `UPDATE ${quote("__primate_sequences")} SET ${quote("id")} = :1
+             WHERE ${quote("id")} = :2`,
+            [`${table}.${to}`, `${table}.${from}`],
+            undefined,
+            true,
+          );
         }
 
         // drop next
         for (const field of diff.drop) {
           await this.#sql(
             `ALTER TABLE ${quote(table)} DROP COLUMN ${quote(field)}`,
+          );
+          await this.#ensure_sequences();
+          await this.#sql(
+            `DELETE FROM ${quote("__primate_sequences")}
+             WHERE ${quote("id")} = :1`,
+            [`${table}.${field}`],
+            undefined,
+            true,
           );
         }
 
@@ -584,6 +609,85 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
 
   async create<O extends Dict>(as: As, record: Dict): Promise<O> {
     return await this.#create<O>(as, record, true);
+  }
+
+  async #ensure_sequences(connection?: oracledb.Connection) {
+    try {
+      await this.#sql(
+        `CREATE TABLE ${quote("__primate_sequences")} (
+          ${quote("id")} VARCHAR2(255) PRIMARY KEY,
+          ${quote("value")} VARCHAR2(40) NOT NULL
+        )`,
+        [],
+        connection,
+      );
+    } catch (error) {
+      if ((error as { errorNum?: number }).errorNum !== 955) throw error;
+    }
+  }
+
+  async sequence(as: As, records: readonly Dict[]): Promise<Dict[]> {
+    if ((as.sequences?.length ?? 0) === 0) return records.map(r => ({ ...r }));
+    const connection = await this.#open();
+    try {
+      await this.#ensure_sequences(connection);
+      await this.#sql(
+        `LOCK TABLE ${quote("__primate_sequences")} IN EXCLUSIVE MODE`,
+        [],
+        connection,
+      );
+      let prepared = records.map(record => ({ ...record }));
+      for (const field of as.sequences!) {
+        const id = `${as.table}.${field}`;
+        const type = as.types[field];
+        const column = quote(field);
+        const order = type === "u128"
+          ? `LENGTH(${column}) DESC, ${column} DESC`
+          : `${column} DESC`;
+        const maxima = await this.#sql<{ value: string }[]>(
+          `SELECT ${column} AS ${quote("value")} FROM ${quote(as.table)}
+           WHERE ${column} IS NOT NULL ORDER BY ${order}
+           FETCH FIRST 1 ROWS ONLY`,
+          [],
+          connection,
+        );
+        const initial = maxima[0]?.value ?? "0";
+        await this.#sql(
+          `MERGE INTO ${quote("__primate_sequences")} target
+           USING (SELECT :1 AS ${quote("id")}, :2 AS ${quote("value")}
+             FROM DUAL) source
+           ON (target.${quote("id")} = source.${quote("id")})
+           WHEN NOT MATCHED THEN INSERT (${quote("id")}, ${quote("value")})
+             VALUES (source.${quote("id")}, source.${quote("value")})`,
+          [id, String(initial)],
+          connection,
+        );
+        const rows = await this.#sql<{ value: string }[]>(
+          `SELECT ${quote("value")} FROM ${quote("__primate_sequences")}
+           WHERE ${quote("id")} = :1 FOR UPDATE`,
+          [id],
+          connection,
+        );
+        const allocated = base.sequence(
+          prepared, field, as.types[field], BigInt(rows[0].value),
+        );
+        if (allocated.exhausted) throw E.sequence_exhausted(as.table, field);
+        await this.#sql(
+          `UPDATE ${quote("__primate_sequences")} SET ${quote("value")} = :1
+           WHERE ${quote("id")} = :2`,
+          [allocated.high.toString(), id],
+          connection,
+        );
+        prepared = allocated.prepared;
+      }
+      await connection.commit();
+      return prepared;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      await connection.close();
+    }
   }
 
   async #create<O extends Dict>(

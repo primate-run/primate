@@ -2,11 +2,16 @@ import SQLite from "#SQLite";
 import type { As } from "@primate/core/db";
 import baseTest from "@primate/core/db/test";
 import testSQL from "@primate/core/db/testSQL";
+import fs from "@rcompat/fs";
 import is from "@rcompat/is";
 import test from "@rcompat/test";
 import type { Dict } from "@rcompat/type";
-import { rm } from "node:fs/promises";
 import p from "pema";
+
+async function remove_file(path: string) {
+  const file = fs.ref(path);
+  if (await file.exists()) await file.remove();
+}
 
 test.case("migration claims are exclusive across database instances",
   async assert => {
@@ -56,7 +61,34 @@ test.case("migration claims are exclusive across database instances",
       release();
       first_db.close();
       second_db.close();
-      await rm(database, { force: true });
+      await remove_file(database);
+    }
+  });
+
+test.case("sequences are atomic across independent database instances",
+  async assert => {
+    const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+    const first = new SQLite({ database });
+    const second = new SQLite({ database });
+    const as: As = {
+      table: "independent_sequence",
+      pk: null,
+      sequences: ["number"],
+      types: { number: "u32" },
+    };
+    try {
+      await first.schema.create(as.table, { name: null, generate: false },
+        as.types);
+      const [left, right] = await Promise.all([
+        first.sequence(as, [{}]),
+        second.sequence(as, [{}]),
+      ]);
+      const values = new Set([left[0].number, right[0].number]);
+      assert(values).equals(new Set([1, 2]));
+    } finally {
+      first.close();
+      second.close();
+      await remove_file(database);
     }
   });
 
@@ -169,7 +201,7 @@ test.case("migration conversion excludes apply and another conversion",
       converting.close();
       applying.close();
       overlapping.close();
-      await rm(database, { force: true });
+      await remove_file(database);
     }
   });
 
@@ -270,7 +302,7 @@ for (const failure_index of [0, 1]) {
         assert(runs).equals(0);
       } finally {
         seed.close();
-        await rm(database, { force: true });
+        await remove_file(database);
       }
     });
 }
@@ -329,7 +361,7 @@ test.case("conversion preserves a populated target without an id column",
       reopened.close();
     } finally {
       seed.close();
-      await rm(database, { force: true });
+      await remove_file(database);
     }
   });
 
@@ -386,7 +418,7 @@ test.case("conversion preserves a populated schema-less target",
       reopened.close();
     } finally {
       seed.close();
-      await rm(database, { force: true });
+      await remove_file(database);
     }
   });
 
@@ -446,7 +478,7 @@ test.case("conversion preserves an unrecognized populated id type",
       reopened.close();
     } finally {
       seed.close();
-      await rm(database, { force: true });
+      await remove_file(database);
     }
   });
 
@@ -505,7 +537,7 @@ test.case("completed conversion revalidates a restored numeric ledger",
       reopened.close();
     } finally {
       first.close();
-      await rm(database, { force: true });
+      await remove_file(database);
     }
   });
 

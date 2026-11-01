@@ -2175,11 +2175,15 @@
           "resolution": "@rcompat/is@0.14.0"
         },
         "@rcompat/sqlite": {
-          "specifier": "^0.19.0",
-          "resolution": "@rcompat/sqlite@0.19.0"
+          "specifier": "^0.20.0",
+          "resolution": "@rcompat/sqlite@0.20.0"
         }
       },
       "devDependencies": {
+        "@rcompat/fs": {
+          "specifier": "^0.39.0",
+          "resolution": "@rcompat/fs@0.39.0"
+        },
         "@rcompat/type": {
           "specifier": "^0.19.0",
           "resolution": "@rcompat/type@0.19.0"
@@ -4112,11 +4116,11 @@
       "resolved": "https://registry.npmjs.org/@rcompat/source-map/-/source-map-0.2.0.tgz",
       "integrity": "sha512-sf1OQdkXgIljut6EDzwsf4zNeHNlcOwB0LYWTOw9ntkjZBbtO9TWNKPyR3XZePP4LMPyNoMbQ9mHVR2TB8F/hw=="
     },
-    "@rcompat/sqlite@0.19.0": {
+    "@rcompat/sqlite@0.20.0": {
       "name": "@rcompat/sqlite",
-      "version": "0.19.0",
-      "resolved": "https://registry.npmjs.org/@rcompat/sqlite/-/sqlite-0.19.0.tgz",
-      "integrity": "sha512-fWxzzCHOX9k7Xj941eTuKuDQGL3/c39Hydl2etVEN8gspgChJiRcpZ8iG0sVSVgIAOBsEln2939DASrgGX8H5Q==",
+      "version": "0.20.0",
+      "resolved": "https://registry.npmjs.org/@rcompat/sqlite/-/sqlite-0.20.0.tgz",
+      "integrity": "sha512-L2lsQ/LEBsZO7IlQUExqwclMM1u4HdgG3viN6+PXfWQuEkviC4eh7FRMUZuunfpoGgd90cTRyeo4FOP5KtHJeQ==",
       "dependencies": {
         "@rcompat/is": {
           "specifier": "^0.14.0",

@@ -267,6 +267,7 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
         const db = client.db(this.#database);
         // ignore if already exists
         await db.createCollection(collection).catch(() => { });
+        await db.createCollection("__primate_sequences").catch(() => { });
       },
       delete: async collection => {
         const client = this.#client ??= await this.#factory();
@@ -275,6 +276,10 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
         // ignore if doesn't exist
         await db.dropCollection(collection).catch(() => { });
         await db.collection("__primate_keys").deleteOne({ _id: collection as any });
+        const escaped = collection.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        await db.collection("__primate_sequences").deleteMany({
+          _id: { $regex: `^${escaped}\\.` },
+        } as any);
       },
       introspect: async (name, pk) => {
         const client = (this.#client ??= await this.#factory());
@@ -315,11 +320,24 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
         if (diff.rename.length > 0) {
           const $rename = Object.fromEntries(diff.rename);
           await collection.updateMany({}, { $rename });
+          const counters = db.collection("__primate_sequences");
+          for (const [from, to] of diff.rename) {
+            const old_id = `${name}.${from}` as any;
+            const next_id = `${name}.${to}` as any;
+            const counter = await counters.findOne({ _id: old_id });
+            if (!is.null(counter)) {
+              await counters.insertOne({ ...counter, _id: next_id });
+              await counters.deleteOne({ _id: old_id });
+            }
+          }
         }
 
         if (diff.drop.length > 0) {
           const $unset = Object.fromEntries(diff.drop.map(f => [f, ""]));
           await collection.updateMany({}, { $unset });
+          await db.collection("__primate_sequences").deleteMany({
+            _id: { $in: diff.drop.map(field => `${name}.${field}`) },
+          } as any);
         }
       },
     };
@@ -399,6 +417,70 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
     );
     const previous = reserved!.value as number | bigint;
     return bigint ? BigInt(previous) + 1n : Number(previous) + 1;
+  }
+
+  async sequence(as: As, records: readonly Dict[]): Promise<Dict[]> {
+    if ((as.sequences?.length ?? 0) === 0) return records.map(r => ({ ...r }));
+    await this.#collection(as.table);
+    const session = this.#client!.startSession();
+    let result: Dict[] = [];
+    try {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await session.withTransaction(async () => {
+            let prepared = records.map(record => ({ ...record }));
+            const database = this.#client!.db(this.#database);
+            const collection = database.collection(as.table);
+            const counters = database.collection("__primate_sequences");
+            for (const field of as.sequences!) {
+              const id = `${as.table}.${field}` as any;
+              let counter = await counters.findOne({ _id: id }, { session });
+              if (is.null(counter)) {
+                let high = 0n;
+                const cursor = collection.find({}, {
+                  projection: { [field]: 1 },
+                  session,
+                });
+                for await (const document of cursor) {
+                  const value = document[field];
+                  if (is.nullish(value)) continue;
+                  const candidate = BigInt(String(value));
+                  if (candidate > high) high = candidate;
+                }
+                await counters.updateOne(
+                  { _id: id },
+                  { $setOnInsert: { value: high.toString() } },
+                  { upsert: true, session },
+                );
+                counter = await counters.findOne({ _id: id }, { session });
+              }
+              const allocated = base.sequence(
+                prepared,
+                field,
+                as.types[field],
+                BigInt(String(counter!.value)),
+              );
+              if (allocated.exhausted) {
+                throw E.sequence_exhausted(as.table, field);
+              }
+              await counters.updateOne(
+                { _id: id },
+                { $set: { value: allocated.high.toString() } },
+                { session },
+              );
+              prepared = allocated.prepared;
+            }
+            result = prepared;
+          });
+          return result;
+        } catch (error) {
+          const duplicate = (error as { code?: number }).code === 11000;
+          if (!duplicate || attempt === 4) throw error;
+        }
+      }
+    } finally {
+      await session.endSession();
+    }
   }
 
   async create<O extends Dict>(as: As, record: Dict): Promise<O> {

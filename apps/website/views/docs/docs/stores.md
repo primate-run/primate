@@ -167,6 +167,32 @@ MongoDB uses a transaction to provide the same all-or-nothing contract, so
 array insertion requires a replica-set member or `mongos`. See the
 [MongoDB adapter notes](/docs/database/mongodb).
 
+### Generated integer sequences
+
+Unsigned integer fields decorated with `.sequence()` may be omitted from insert
+input. Returned records always contain the generated value:
+
+```ts
+const Event = store({
+  table: "event",
+  db,
+  schema: {
+    id: store.key.primary(p.uuid),
+    number: p.u32.sequence(),
+  },
+});
+
+const first = await Event.insert({}); // number: 1
+const batch = await Event.insert([{}, {}]); // number: 2, then 3
+```
+
+The counter persists independently of rows and is atomic across concurrent
+writers. Values are never reused after deletion, and failed inserts may consume
+values. Gaps are therefore expected; use a separate legally appropriate system
+when numbering must be gapless. Explicit values advance the high-water mark only
+when higher, and allocation rejects at the integer type's upper bound. See
+[Pema integer sequences] for the complete contract.
+
 ## Relations
 
 Define relationships between stores inline in the schema using `store.relation`.
@@ -774,3 +800,4 @@ See the [databases](/docs/database#raw-sql) page for the full
 `db.sql` API.
 
 [Pema and Stores]: /docs/pema/stores
+[Pema integer sequences]: /docs/pema/stores#integer-sequences

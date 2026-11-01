@@ -32,6 +32,7 @@ export type { default as PartialType } from "#PartialType";
 export type { default as PureType } from "#PureType";
 export type { default as RecordType } from "#RecordType";
 export type { default as Schema } from "#Schema";
+export type { default as Sequence } from "#Sequence";
 export type { default as Serialized } from "#Serialized";
 export type { default as Storable } from "#Storable";
 export type { default as StoreId } from "#StoreId";

@@ -228,9 +228,16 @@ export default class MySQL
         }
 
         await this.#sql(Q`CREATE TABLE IF NOT EXISTS ${table} (${columns})`);
+        await this.#ensure_sequences();
       },
       delete: async table => {
         await this.#sql(Q`DROP TABLE IF EXISTS ${table}`);
+        await this.#ensure_sequences();
+        await this.#sql(
+          `DELETE FROM \`__primate_sequences\`
+           WHERE LEFT(\`id\`, CHAR_LENGTH(:prefix)) = :prefix`,
+          { prefix: `${table}.` },
+        );
       },
       introspect: async table => {
         const rows = await this.#sql<RowDataPacket[]>(`
@@ -258,6 +265,12 @@ export default class MySQL
           await this.#sql(Q`
             ALTER TABLE ${table}
             RENAME COLUMN ${[sql.quote(from)]} TO ${[sql.quote(to)]}`);
+          await this.#ensure_sequences();
+          await this.#sql(`UPDATE \`__primate_sequences\` SET \`id\` = :to
+            WHERE \`id\` = :from`, {
+            from: `${table}.${from}`,
+            to: `${table}.${to}`,
+          });
         }
 
         const parts: string[] = [];
@@ -269,6 +282,13 @@ export default class MySQL
         }
         if (parts.length > 0) {
           await this.#sql(Q`ALTER TABLE ${table} ${[parts.join(", ")]}`);
+        }
+        if (diff.drop.length > 0) {
+          await this.#ensure_sequences();
+          for (const field of diff.drop) {
+            await this.#sql(`DELETE FROM \`__primate_sequences\`
+              WHERE \`id\` = :id`, { id: `${table}.${field}` });
+          }
         }
       },
     };
@@ -402,6 +422,56 @@ export default class MySQL
       params[k] = await bind_value(types[k], record[k]);
     }
     return params;
+  }
+
+  async #ensure_sequences(client: Pool | PoolConnection = this.#db) {
+    await this.#sql(`CREATE TABLE IF NOT EXISTS \`__primate_sequences\` (
+      \`id\` VARCHAR(255) PRIMARY KEY,
+      \`value\` DECIMAL(39, 0) NOT NULL
+    )`, undefined, client);
+  }
+
+  async sequence(as: As, records: readonly Dict[]): Promise<Dict[]> {
+    if ((as.sequences?.length ?? 0) === 0) return records.map(r => ({ ...r }));
+    await this.#ensure_sequences();
+    const connection = await this.#db.getConnection();
+    await connection.beginTransaction();
+    try {
+      let prepared = records.map(record => ({ ...record }));
+      for (const field of as.sequences!) {
+        const id = `${as.table}.${field}`;
+        const column = sql.quote(field);
+        const table = sql.quote(as.table);
+        await this.#sql(`INSERT INTO \`__primate_sequences\`
+          (\`id\`, \`value\`)
+          SELECT :id, COALESCE(MAX(CAST(${column} AS DECIMAL(39, 0))), 0)
+          FROM ${table}
+          ON DUPLICATE KEY UPDATE
+            \`id\` = \`__primate_sequences\`.\`id\``, { id }, connection);
+        const rows = await this.#sql<RowDataPacket[]>(
+          `SELECT CAST(\`value\` AS CHAR) AS value
+           FROM \`__primate_sequences\` WHERE \`id\` = :id FOR UPDATE`,
+          { id }, connection,
+        );
+        const allocated = base.sequence(
+          prepared, field, as.types[field], BigInt(rows[0].value),
+        );
+        if (allocated.exhausted) throw E.sequence_exhausted(as.table, field);
+        await this.#sql(`UPDATE \`__primate_sequences\` SET \`value\` = :value
+          WHERE \`id\` = :id`, {
+          id,
+          value: allocated.high.toString(),
+        }, connection);
+        prepared = allocated.prepared;
+      }
+      await connection.commit();
+      return prepared;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
   }
 
   async create<O extends Dict>(as: As, record: Dict): Promise<O> {

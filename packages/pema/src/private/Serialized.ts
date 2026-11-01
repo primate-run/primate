@@ -18,8 +18,8 @@ type PrimitiveSerialized =
   | { type: "function" }
   ;
 
-type NumberSerialized = { type: "number" } & DT;
-type BigIntSerialized = { type: "bigint" } & DT;
+type NumberSerialized = { type: "number"; sequence?: true } & DT;
+type BigIntSerialized = { type: "bigint"; sequence?: true } & DT;
 
 type StructuralSerialized =
   | { type: "newable"; of: string }

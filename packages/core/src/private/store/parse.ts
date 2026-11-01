@@ -17,6 +17,7 @@ export default function parse(input: StoreInput) {
   let generate_pk = true;
   const fks = new Map<string, ForeignKey<AllowedFKType>>();
   const schema: Dict<Storable<DataKey>> = {};
+  const sequences: string[] = [];
 
   for (const [key, value] of Object.entries(input)) {
     if (is_pk(value)) {
@@ -33,7 +34,9 @@ export default function parse(input: StoreInput) {
     } else {
       schema[key] = value as Storable<DataKey>;
     }
+    if ((schema[key] as Storable & { generated?: string }).generated
+      === "sequence") sequences.push(key);
   }
 
-  return { pk, generate_pk, fks, schema };
+  return { pk, generate_pk, fks, schema, sequences };
 }
