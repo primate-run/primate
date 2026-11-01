@@ -71,19 +71,23 @@ deno run -A npm:primate serve
 
 ### Update guidance
 
-Run `primate update` from an application to inspect its installed Primate
-version and print the required steps for the immediate next stable release
-line:
+Primate 0.44 and later include `primate update`. Run it from an application to
+send the installed release line to the update service and print the todos for
+the single immediate next stable release, when one exists:
 
 ```bash
-npx primate update
+primate update
 ```
 
 The command is read-only. It does not install packages, edit application files,
-run migrations or execute instructions downloaded from the upgrade guide. It
-never skips release lines; after completing one update, run it again for the
-next transition. Network and invalid-guide failures are reported explicitly
-rather than being interpreted as proof that the application is current.
+run migrations or execute returned todos. It never skips release lines; after
+manually completing one update, run it again to request the next transition.
+Unknown release lines and service failures are reported as errors rather than
+being interpreted as proof that the application is current.
+
+Primate 0.43 does not include this command, so it cannot guide the 0.43 to 0.44
+upgrade. Use the [0.44 upgrade notes](/blog/primate-044#upgrade-notes) for that
+transition.
 
 ## Unified APIs with `rcompat`
 

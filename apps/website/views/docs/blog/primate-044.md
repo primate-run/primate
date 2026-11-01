@@ -17,10 +17,9 @@ started.
 
 ## Upgrade one release line at a time
 
-Primate 0.44 adds a read-only update command. After installing the 0.44 CLI, run
-it from an application to inspect the installed Primate version and request
-instructions for the immediate next stable release line when guide metadata is
-available.
+Primate 0.44 adds a read-only update command. Run it from an application to send
+the installed release line to the update service and request todos for the
+single immediate next stable release, when one exists.
 
 ```bash
 primate update
@@ -28,30 +27,27 @@ primate update
 
 The command resolves the application's installed `primate` package rather than
 reporting the version of a globally installed or otherwise executing CLI. It
-then reads structured, versioned metadata from a Primate-owned endpoint and
-prints required changes, optional recommendations and verification commands.
+requests only that release line and prints the returned current line, next line
+and upgrade todos.
 
-The guide is deliberately linear. It returns one release transition at a time
-rather than a shortcut across multiple releases. After completing a transition
-and updating dependencies together, run the command again for the next release
-line.
+The update service is deliberately linear. It returns one release transition at
+a time rather than a shortcut across multiple releases. After completing a
+transition and updating dependencies together, run the command again for the
+next release line.
 
-The command is new in 0.44, so it cannot guide an application from 0.43 to 0.44
-before the 0.44 CLI is installed. Use the upgrade notes in this post for that
-transition. The command also reports unavailable guide metadata as an error; it
-does not treat an unreachable or missing endpoint as proof that an application
+The command is new in 0.44, so it cannot guide an application from 0.43 to 0.44.
+Use the upgrade notes in this post for that transition. Unknown release lines
+and service failures are errors; neither is treated as proof that an application
 is current.
 
 `primate update` does not install packages, edit application files, run
-migrations or execute downloaded instructions. Metadata is treated only as
-validated display text and is read with a five-second deadline and a 256 KiB
-streaming limit.
+migrations or execute returned todos. The response is treated only as validated
+display text and is read with a five-second deadline and a 256 KiB streaming
+limit.
 
-An application already on the current release line can receive a same-line
-patch suggestion. When metadata has no transition for the installed line, the
-command says that the guide is missing instead of claiming that no migration is
-required. Offline, HTTP, oversized and malformed-response failures are also
-reported explicitly. See [Update guidance][update-guidance].
+An application on the current release line receives an empty todo list and a
+clear up-to-date result. Offline, HTTP, unknown-line, oversized and malformed
+responses are reported explicitly. See [Update guidance][update-guidance].
 
 ## Catch invalid body routes during production builds
 

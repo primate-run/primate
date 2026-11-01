@@ -95,6 +95,29 @@ test.case("grouped website sections preserve public URLs", async assert => {
   assert(is.null(document.querySelector("rss > channel > item"))).false();
 });
 
+test.case("update endpoint identifies release lines", async assert => {
+  await using tab = await browser.open();
+  for (const path of ["/update", "/update?from=0.44.0"]) {
+    const invalid = await tab.fetch(path);
+    assert(invalid.status).equals(400);
+    assert(await invalid.json()).equals({
+      error: "from must be a release line",
+    });
+  }
+
+  const unknown = await tab.fetch("/update?from=0.43");
+  assert(unknown.status).equals(404);
+  assert(await unknown.json()).equals({ error: "unknown release line" });
+
+  const current = await tab.fetch("/update?from=0.44");
+  assert(current.status).equals(200);
+  assert(await current.json()).equals({
+    current: "0.44",
+    to: null,
+    todos: [],
+  });
+});
+
 test.case("Pema reference is complete and follows Platforms", async assert => {
   await using tab = await browser.open();
   const pages = [

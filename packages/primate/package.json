@@ -43,6 +43,10 @@
     "node": ">=24"
   },
   "imports": {
+    "#private/*": {
+      "@primate/source": "./src/private/*.ts",
+      "default": "./lib/private/*.js"
+    },
     "#commands/*": {
       "@primate/source": "./src/commands/*.ts",
       "default": "./lib/commands/*.js"
