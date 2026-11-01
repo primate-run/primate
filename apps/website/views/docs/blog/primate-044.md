@@ -4,56 +4,39 @@ epoch: 1793534400000
 author: terrablue
 ---
 
-Today we're announcing Primate 0.44. This release adds one-release-line-at-a-time
-upgrade guidance, catches invalid body route declarations during production
-builds, and introduces JSON dictionary fields and portable Store sequences. It
-also carries private state with browser history entries and resolves application
-aliases in configuration and migration builds.
+Today we're announcing Primate 0.44. This release makes upgrades easier, catches
+route mistakes during builds, and adds more flexible schemas, Store sequences
+and client navigation state.
 
 !!!
 If you're new to Primate, we recommend reading the [quickstart] page to get
 started.
 !!!
 
-## Upgrade one release line at a time
+## See what to do before upgrading
 
-Primate 0.44 adds a read-only update command. Run it from an application to send
-the installed release line to the update service and request todos for the
-single immediate next stable release, when one exists.
+Primate 0.44 adds a read-only command that tells you whether your application is
+up to date and, when a newer release is available, what to do next.
 
 ```bash
 primate update
 ```
 
-The command resolves the application's installed `primate` package rather than
-reporting the version of a globally installed or otherwise executing CLI. It
-requests only that release line and prints the returned current line, next line
-and upgrade todos.
+On 0.44, before the next release ships, the command says that you're up to date.
+Once the next release ships, it shows the steps for upgrading to that release.
+Complete those steps, upgrade your dependencies, and run the command again to
+check for the next upgrade.
 
-The update service is deliberately linear. It returns one release transition at
-a time rather than a shortcut across multiple releases. After completing a
-transition and updating dependencies together, run the command again for the
-next release line.
-
-The command is new in 0.44, so it cannot guide an application from 0.43 to 0.44.
-Use the upgrade notes in this post for that transition. Unknown release lines
-and service failures are errors; neither is treated as proof that an application
-is current.
-
-`primate update` does not install packages, edit application files, run
-migrations or execute returned todos. The response is treated only as validated
-display text and is read with a five-second deadline and a 256 KiB streaming
-limit.
-
-An application on the current release line receives an empty todo list and a
-clear up-to-date result. Offline, HTTP, unknown-line, oversized and malformed
-responses are reported explicitly. See [Update guidance][update-guidance].
+The command does not change your application or install anything. Because it is
+new in 0.44, use this post's [upgrade notes](#upgrade-notes) when moving from
+0.43 to 0.44. See [Update guidance][update-guidance] for the full command
+contract.
 
 ## Catch invalid body routes during production builds
 
-A production build now evaluates route declarations and rejects a route that
-declares a body schema without declaring its content type. The same mistake no
-longer waits until a request reaches the running application.
+Production builds now catch routes that declare a body schema without its
+content type, so you can fix the mistake before it reaches a running
+application.
 
 ```ts
 import p from "pema";
@@ -75,21 +58,14 @@ export default route({
 });
 ```
 
-The build performs this check in an isolated, time-limited process. It loads
-route declarations but does not start the application server, invoke handlers,
-run serve hooks or apply migrations.
-
-Route modules and everything they import are still trusted application code.
-Top-level initialization can read files, contact services or perform other I/O,
-and must work on the build host. Cross-runtime builds use the build host's
-runtime conditions, so target-specific declarations still need testing on the
-target runtime. See [Build validation][build-validation] and [request body
-validation][body-validation].
+Route modules still run their top-level initialization during this check, so
+their imports and setup must work on the build host. See [Build
+validation][build-validation] and [request body validation][body-validation].
 
 ## Require a top-level object for JSON fields
 
-Pema's JSON schema can now require a dictionary at the top level while retaining
-the complete nested JSON value model.
+Use `p.json().dict()` when a JSON field must contain an object while its nested
+values may use any valid JSON shape.
 
 ```ts
 import p from "pema";
@@ -103,27 +79,22 @@ Preferences.parse({
 });
 ```
 
-`p.json().dict()` rejects a top-level array or primitive. Nested values may
-still be any valid JSON value, including arrays, objects and primitives. The
-schema remains Storable with datatype `json`, so the complete object occupies
-one Store field.
+It rejects a top-level array or primitive but accepts arrays, objects and
+primitives inside the object.
 
-This is distinct from `p.dict()`. The latter is a string-key record schema whose
-values all use one supplied schema, defaulting to `p.string`, and is
-validation-only:
+Use `p.dict()` instead when every property must follow the same schema:
 
 ```ts
 p.dict();          // Record<string, string>
 p.dict(p.boolean); // Record<string, boolean>
 ```
 
-Adding `.dict()` to `p.json()` constrains only the outer value; it does not
-silently turn every nested object into a dictionary schema. See [JSON
-values][json-values].
+See [JSON values][json-values] for the complete comparison.
 
 ## Allocate portable Store sequences
 
-Unsigned Pema integer fields can now own a portable, persistent sequence:
+Unsigned Pema integer fields can now generate portable, persistent sequence
+numbers:
 
 ```ts
 const Event = store({
@@ -140,18 +111,16 @@ await Event.insert({ number: 10 });  // number: 10
 await Event.insert({});              // number: 11
 ```
 
-Sequence fields are optional in insert input and required in stored output.
-Counters survive row deletion, coordinate batches and concurrent writers, and
-reject overflow rather than wrapping. Explicit high values advance the counter;
-lower values never rewind it. Gaps can occur after failed inserts and are not
-evidence of missing rows, so sequences must not be used for legally gapless
-numbering. The API is available on `u8`, `u16`, `u32`, `u64` and `u128`, with
-exact `bigint` values for the two larger widths. See [integer sequences].
+Omit the field to use the next number, or provide a higher value to advance the
+sequence. Counters work across batches and concurrent writers and survive row
+deletion. Gaps can occur after failed inserts, so do not use sequences where
+gapless numbering is required. The API is available on `u8`, `u16`, `u32`,
+`u64` and `u128`. See [integer sequences].
 
 ## Carry private context with a history entry
 
-Client navigation can now attach structured, ephemeral state to its destination
-history entry without putting that context in the URL.
+Client navigation can now carry private, temporary context with a browser
+history entry without adding it to the URL.
 
 ```ts
 import navigate from "primate/navigate";
@@ -170,23 +139,14 @@ const unsubscribe = navigate.after(({ source, state, url }) => {
 });
 ```
 
-State follows the exact browser history entry within one client partition,
-including Back and Forward. Replacing an entry replaces its state as well. A
-navigation into another client partition discards the supplied state so private
-context cannot escape its source partition. Primate validates values with the
-browser's structured-clone rules and does not commit state from a failed or
-superseded navigation.
-
-The value is deliberately document-local. It is absent from copied URLs, direct
-loads, new tabs and full refreshes, so it is suitable for return destinations
-and other transient navigation context rather than persistent preferences. See
-[client navigation state][navigation-state].
+State follows the entry through Back and Forward navigation but is absent from
+copied URLs, new tabs and full refreshes. Use it for temporary context such as a
+return destination, not persistent preferences. See [client navigation
+state][navigation-state].
 
 ## Resolve application aliases in config and migration builds
 
-Primate's Node-oriented config and migration evaluation now bundles application
-source with the application's `tsconfig.json`. Any alias in
-`compilerOptions.paths` can consequently be used when loading configuration,
+Aliases from `compilerOptions.paths` now work when Primate loads configuration,
 Stores and migration inputs.
 
 ```json
@@ -206,26 +166,16 @@ import db from "@db";
 export default db;
 ```
 
-`@/` remains a convention, not a hard-coded prefix. This corrects Primate build
-and migration paths; it does not teach Node to apply TypeScript aliases when a
-module is executed directly outside Primate. Direct Node entrypoints still need
-a relative import or a package import whose key starts with `#`. See [Database
+This applies to code loaded by Primate. Scripts run directly by Node still need
+relative imports or package imports beginning with `#`. See [Database
 configuration][database-configuration].
 
-## Published Go packages load their vendored runtime
+## Run Go applications from installed packages
 
-The published `@primate/go` package previously mapped its internal
-`#vendored/wasm_exec` import to a source file that was not present in the npm
-tarball. Importing `@primate/go/env` could therefore fail before a Go-backed
-application started.
-
-The mapping is now conditional. Source-workspace builds continue to use the
-vendored file under `src/`, while ordinary installed packages resolve the copy
-shipped under `lib/`.
-
-This fix is not exclusive to 0.44. It has also shipped as
-`@primate/go@0.12.1` for applications on Primate 0.43. See the [Go backend
-guide][go-backend].
+Installed `@primate/go` packages now load their bundled WebAssembly support
+correctly, so importing `@primate/go/env` no longer fails before the application
+starts. This fix is also available to Primate 0.43 applications in
+`@primate/go@0.12.1`. See the [Go backend guide][go-backend].
 
 ## Upgrade notes
 
@@ -263,14 +213,6 @@ the same non-JSON-field schema.
 Aliases configured in `tsconfig.json` work in the Primate config and migration
 bundle, but not in a module launched directly by Node. Keep direct scripts on
 relative or `#` package imports instead of relying on an application alias.
-
-## Bug fixes
-
-- Application path aliases now work when Primate evaluates configuration and
-  migration-command source under Node-oriented build paths.
-- Installed `@primate/go` packages resolve their shipped vendored WebAssembly
-  environment instead of an unpublished source path. Primate 0.43 users can
-  receive this fix through `@primate/go@0.12.1`.
 
 ## Fin
 
