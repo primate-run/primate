@@ -133,7 +133,7 @@
         },
         "@types/node": {
           "specifier": "^26.6.4",
-          "resolution": "@types/node@26.6.5"
+          "resolution": "@types/node@26.6.6"
         },
         "@typescript/native": {
           "specifier": "npm:typescript@^7.0.2",
@@ -142,11 +142,11 @@
         },
         "apekit": {
           "specifier": "0.0.58",
-          "resolution": "apekit@0.0.58(7e75a20e573e845a7d80a8e87085e8d42c6e2f867c518796a05454f3a8422ce1)"
+          "resolution": "apekit@0.0.58(dd2830554e853399b4b29f7576995f83865bdce4c0125e137757e3cfe47a3181)"
         },
         "eslint": {
           "specifier": "^10.12.0",
-          "resolution": "eslint@10.12.0(29d812ce4a99dd14c6dafcd439ab695a2af5db5f8f21876dde0663cc45596f37)"
+          "resolution": "eslint@10.14.0(85c9b5909b356d2323422780ca19f657e2354a0c85f05d2c017e3a990b26aad7)"
         },
         "proby": {
           "specifier": "^0.27.0",
@@ -163,23 +163,23 @@
       "dependencies": {
         "@angular/common": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/common@22.2.2(a365dbc2a320b3dae8f30c6a8beb419d013525454527c1491d303117f877a501)"
+          "resolution": "@angular/common@22.2.4(a86f26bb6f891fd4c8cc8b2487b4d8193156676be13bddf5e122e7fd3a406869)"
         },
         "@angular/compiler": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/compiler@22.2.2"
+          "resolution": "@angular/compiler@22.2.4"
         },
         "@angular/core": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/core@22.2.2(08b41dc322f193d6d70148ff874920dcbbd458083bca9e51fd180e36cd507800)"
+          "resolution": "@angular/core@22.2.4(7c1fab8537a904bbe9135a1bb02a91a93a17a471c8ad61c548f92167a173a44e)"
         },
         "@angular/forms": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/forms@22.2.2(3c4543c37ad1ed3d4eead3638c338240d689725ddf1672e62ef4686dddea5c7f)"
+          "resolution": "@angular/forms@22.2.4(a5a1f0828f49b82f8c2f6251a2fce2477e2440a32ac19c0a9eeba4c0f1ac917f)"
         },
         "@angular/platform-browser": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/platform-browser@22.2.2(be18ce5398a629feef7513d6c73139f6eb31e04b05c9e8707e668fb7257bbd28)"
+          "resolution": "@angular/platform-browser@22.2.4(ae871f5e0dd8e54ed9c876eb832da5a5bef66bd034ff6748f4f879d6aaf88c5e)"
         },
         "@primate/angular": {
           "specifier": "workspace:^",
@@ -225,7 +225,7 @@
         },
         "marko": {
           "specifier": "^6.4.0",
-          "resolution": "marko@6.4.5"
+          "resolution": "marko@6.4.7"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -303,19 +303,19 @@
       "dependencies": {
         "@angular/common": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/common@22.2.2(a365dbc2a320b3dae8f30c6a8beb419d013525454527c1491d303117f877a501)"
+          "resolution": "@angular/common@22.2.4(a86f26bb6f891fd4c8cc8b2487b4d8193156676be13bddf5e122e7fd3a406869)"
         },
         "@angular/compiler": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/compiler@22.2.2"
+          "resolution": "@angular/compiler@22.2.4"
         },
         "@angular/core": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/core@22.2.2(08b41dc322f193d6d70148ff874920dcbbd458083bca9e51fd180e36cd507800)"
+          "resolution": "@angular/core@22.2.4(7c1fab8537a904bbe9135a1bb02a91a93a17a471c8ad61c548f92167a173a44e)"
         },
         "@angular/platform-browser": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/platform-browser@22.2.2(be18ce5398a629feef7513d6c73139f6eb31e04b05c9e8707e668fb7257bbd28)"
+          "resolution": "@angular/platform-browser@22.2.4(ae871f5e0dd8e54ed9c876eb832da5a5bef66bd034ff6748f4f879d6aaf88c5e)"
         },
         "@primate/angular": {
           "specifier": "workspace:^",
@@ -351,7 +351,7 @@
         },
         "marko": {
           "specifier": "^6.4.0",
-          "resolution": "marko@6.4.5"
+          "resolution": "marko@6.4.7"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -363,19 +363,19 @@
         },
         "react": {
           "specifier": "^19.3.0",
-          "resolution": "react@19.3.0"
+          "resolution": "react@19.3.1"
         },
         "react-dom": {
           "specifier": "^19.3.0",
-          "resolution": "react-dom@19.3.0(408401c323b791d4ac77522b457d5a6bf3ef678df1eb3b80b5a2da71d7ea454a)"
+          "resolution": "react-dom@19.3.1(b904e40ac856b19c1b0fcb3b4f5d7cb2dfc992ba8b86b5c26a0117d87d16f01f)"
         },
         "solid-js": {
           "specifier": "^1.9.15",
-          "resolution": "solid-js@1.9.17"
+          "resolution": "solid-js@1.9.18"
         },
         "svelte": {
           "specifier": "^5.57.1",
-          "resolution": "svelte@5.57.2"
+          "resolution": "svelte@5.57.3"
         },
         "typescript": {
           "specifier": "^7.0.2",
@@ -425,7 +425,7 @@
         },
         "svelte": {
           "specifier": "^5.57.1",
-          "resolution": "svelte@5.57.2"
+          "resolution": "svelte@5.57.3"
         }
       },
       "devDependencies": {
@@ -523,7 +523,7 @@
         },
         "svelte": {
           "specifier": "^5.57.1",
-          "resolution": "svelte@5.57.2"
+          "resolution": "svelte@5.57.3"
         }
       },
       "devDependencies": {
@@ -541,7 +541,7 @@
         },
         "marked": {
           "specifier": "^18.0.14",
-          "resolution": "marked@18.1.1"
+          "resolution": "marked@18.1.2"
         },
         "primate": {
           "specifier": "workspace:^",
@@ -567,7 +567,7 @@
         },
         "marko": {
           "specifier": "^6.4.0",
-          "resolution": "marko@6.4.5"
+          "resolution": "marko@6.4.7"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -625,7 +625,7 @@
         },
         "svelte": {
           "specifier": "^5.57.1",
-          "resolution": "svelte@5.57.2"
+          "resolution": "svelte@5.57.3"
         }
       },
       "devDependencies": {
@@ -667,11 +667,11 @@
         },
         "react": {
           "specifier": "^19.3.0",
-          "resolution": "react@19.3.0"
+          "resolution": "react@19.3.1"
         },
         "react-dom": {
           "specifier": "^19.3.0",
-          "resolution": "react-dom@19.3.0(408401c323b791d4ac77522b457d5a6bf3ef678df1eb3b80b5a2da71d7ea454a)"
+          "resolution": "react-dom@19.3.1(b904e40ac856b19c1b0fcb3b4f5d7cb2dfc992ba8b86b5c26a0117d87d16f01f)"
         }
       },
       "devDependencies": {
@@ -735,7 +735,7 @@
         },
         "svelte": {
           "specifier": "^5.57.1",
-          "resolution": "svelte@5.57.2"
+          "resolution": "svelte@5.57.3"
         }
       },
       "devDependencies": {
@@ -769,7 +769,7 @@
         },
         "babel-preset-solid": {
           "specifier": "^1.9.15",
-          "resolution": "babel-preset-solid@1.9.16(12a3411109e88f8136b41335c5a92672ebd6fb3b23b03c08870846a37c6eccd2)"
+          "resolution": "babel-preset-solid@1.9.16(3f94746681875f6f8ddb2315983c2a2924c8c428f7b1990d9b5a24f4ad1b782b)"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -781,7 +781,7 @@
         },
         "solid-js": {
           "specifier": "^1.9.15",
-          "resolution": "solid-js@1.9.17"
+          "resolution": "solid-js@1.9.18"
         }
       },
       "devDependencies": {
@@ -805,7 +805,7 @@
         },
         "marko": {
           "specifier": "^6.4.0",
-          "resolution": "marko@6.4.5"
+          "resolution": "marko@6.4.7"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -821,7 +821,7 @@
       "dependencies": {
         "@lucide/svelte": {
           "specifier": "^1.50.0",
-          "resolution": "@lucide/svelte@1.56.0(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)"
+          "resolution": "@lucide/svelte@1.66.0(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)"
         },
         "@primate/sqlite": {
           "specifier": "workspace:^",
@@ -845,11 +845,11 @@
         },
         "bits-ui": {
           "specifier": "^2.19.4",
-          "resolution": "bits-ui@2.19.5(93bc8179a01001fdfaa5308eb865761182379df72f3559685157f87a506e01ed)"
+          "resolution": "bits-ui@2.20.3(e7c26d1a76ea7efc0a23ee1dfe6608a8081678c479986043ed9f178722712984)"
         },
         "mode-watcher": {
           "specifier": "^1.1.0",
-          "resolution": "mode-watcher@1.1.0(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)"
+          "resolution": "mode-watcher@1.1.0(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -861,7 +861,7 @@
         },
         "svelte": {
           "specifier": "^5.57.1",
-          "resolution": "svelte@5.57.2"
+          "resolution": "svelte@5.57.3"
         }
       },
       "devDependencies": {
@@ -901,11 +901,11 @@
         },
         "react": {
           "specifier": "^19.3.0",
-          "resolution": "react@19.3.0"
+          "resolution": "react@19.3.1"
         },
         "react-dom": {
           "specifier": "^19.3.0",
-          "resolution": "react-dom@19.3.0(408401c323b791d4ac77522b457d5a6bf3ef678df1eb3b80b5a2da71d7ea454a)"
+          "resolution": "react-dom@19.3.1(b904e40ac856b19c1b0fcb3b4f5d7cb2dfc992ba8b86b5c26a0117d87d16f01f)"
         },
         "tailwindcss": {
           "specifier": "^4.3.3",
@@ -931,7 +931,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/http": {
           "specifier": "^0.37.0",
@@ -947,7 +947,7 @@
         },
         "svelte": {
           "specifier": "^5.57.1",
-          "resolution": "svelte@5.57.2"
+          "resolution": "svelte@5.57.3"
         }
       },
       "devDependencies": {
@@ -1055,7 +1055,7 @@
         },
         "marko": {
           "specifier": "^6.4.0",
-          "resolution": "marko@6.4.5"
+          "resolution": "marko@6.4.7"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -1073,11 +1073,11 @@
       "devDependencies": {
         "@angular/common": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/common@22.2.2(a365dbc2a320b3dae8f30c6a8beb419d013525454527c1491d303117f877a501)"
+          "resolution": "@angular/common@22.2.4(a86f26bb6f891fd4c8cc8b2487b4d8193156676be13bddf5e122e7fd3a406869)"
         },
         "@angular/core": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/core@22.2.2(3fb59b62e16770d239d109802ed4ef0e30029c6b53596bc421a97bcd56b8221d)"
+          "resolution": "@angular/core@22.2.4(3fb59b62e16770d239d109802ed4ef0e30029c6b53596bc421a97bcd56b8221d)"
         },
         "@primate/angular": {
           "specifier": "workspace:^",
@@ -1137,11 +1137,11 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "marked": {
           "specifier": "^18.0.14",
-          "resolution": "marked@18.1.1"
+          "resolution": "marked@18.1.2"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -1159,11 +1159,11 @@
         },
         "react": {
           "specifier": "19",
-          "resolution": "react@19.3.0"
+          "resolution": "react@19.3.1"
         },
         "react-dom": {
           "specifier": "19",
-          "resolution": "react-dom@19.3.0(408401c323b791d4ac77522b457d5a6bf3ef678df1eb3b80b5a2da71d7ea454a)"
+          "resolution": "react-dom@19.3.1(b904e40ac856b19c1b0fcb3b4f5d7cb2dfc992ba8b86b5c26a0117d87d16f01f)"
         },
         "rxjs": {
           "specifier": "^6.5.3 || ^7.4.0",
@@ -1171,11 +1171,11 @@
         },
         "solid-js": {
           "specifier": "1",
-          "resolution": "solid-js@1.9.17"
+          "resolution": "solid-js@1.9.18"
         },
         "svelte": {
           "specifier": "5",
-          "resolution": "svelte@5.57.2"
+          "resolution": "svelte@5.57.3"
         },
         "vue": {
           "specifier": "3",
@@ -1187,27 +1187,31 @@
       "dependencies": {
         "@angular/common": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/common@22.2.2(a365dbc2a320b3dae8f30c6a8beb419d013525454527c1491d303117f877a501)"
+          "resolution": "@angular/common@22.2.4(a86f26bb6f891fd4c8cc8b2487b4d8193156676be13bddf5e122e7fd3a406869)"
         },
         "@angular/compiler": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/compiler@22.2.2"
+          "resolution": "@angular/compiler@22.2.4"
         },
         "@angular/core": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/core@22.2.2(08b41dc322f193d6d70148ff874920dcbbd458083bca9e51fd180e36cd507800)"
+          "resolution": "@angular/core@22.2.4(7c1fab8537a904bbe9135a1bb02a91a93a17a471c8ad61c548f92167a173a44e)"
         },
         "@angular/platform-browser": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/platform-browser@22.2.2(be18ce5398a629feef7513d6c73139f6eb31e04b05c9e8707e668fb7257bbd28)"
+          "resolution": "@angular/platform-browser@22.2.4(ae871f5e0dd8e54ed9c876eb832da5a5bef66bd034ff6748f4f879d6aaf88c5e)"
         },
         "@angular/platform-server": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/platform-server@22.2.2(5f987098c2cf79b938716ff02d5fcf7eabd647fb7cceafe23980ec6e0647d37c)"
+          "resolution": "@angular/platform-server@22.2.4(ac261bd891fad70c64bbef2e25ad26f65944bc5cf173e2dd304487be916463b7)"
+        },
+        "@angular/router": {
+          "specifier": "^22.2.1",
+          "resolution": "@angular/router@22.2.4(a5a1f0828f49b82f8c2f6251a2fce2477e2440a32ac19c0a9eeba4c0f1ac917f)"
         },
         "@angular/ssr": {
           "specifier": "^22.2.1",
-          "resolution": "@angular/ssr@22.2.2(5dd88346438b279bdc1ba8fb393eb45d18ba9df8ef155f82c416afde85fcf59a)"
+          "resolution": "@angular/ssr@22.2.5(2883a68fa5057a193a76f432aa9c6d29aa9080669f12834b07108e5e9fed8090)"
         },
         "@primate/core": {
           "specifier": "workspace:^",
@@ -1231,12 +1235,6 @@
         "rxjs": {
           "specifier": "^7.8.2",
           "resolution": "rxjs@7.8.2"
-        }
-      },
-      "peerProviders": {
-        "@angular/router": {
-          "specifier": "^22.0.0",
-          "resolution": "@angular/router@22.2.2(3c4543c37ad1ed3d4eead3638c338240d689725ddf1672e62ef4686dddea5c7f)"
         }
       },
       "peerDependencies": {
@@ -1273,7 +1271,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/http": {
           "specifier": "^0.37.0",
@@ -1350,7 +1348,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/io": {
           "specifier": "^0.16.0",
@@ -1410,7 +1408,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/html": {
           "specifier": "^0.18.0",
@@ -1486,7 +1484,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/is": {
           "specifier": "^0.14.0",
@@ -1521,7 +1519,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/is": {
           "specifier": "^0.14.0",
@@ -1533,7 +1531,7 @@
         },
         "marked": {
           "specifier": "^18.0.14",
-          "resolution": "marked@18.1.1"
+          "resolution": "marked@18.1.2"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -1556,7 +1554,7 @@
       "dependencies": {
         "@marko/compiler": {
           "specifier": "^5.42.10",
-          "resolution": "@marko/compiler@5.42.11"
+          "resolution": "@marko/compiler@5.42.13"
         },
         "@primate/core": {
           "specifier": "workspace:^",
@@ -1564,7 +1562,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/is": {
           "specifier": "^0.14.0",
@@ -1572,7 +1570,7 @@
         },
         "marko": {
           "specifier": "^6.4.0",
-          "resolution": "marko@6.4.5"
+          "resolution": "marko@6.4.7"
         }
       },
       "devDependencies": {
@@ -1610,7 +1608,7 @@
         },
         "mongodb": {
           "specifier": "^7.7.0",
-          "resolution": "mongodb@7.7.0"
+          "resolution": "mongodb@7.8.0"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -1645,7 +1643,7 @@
         },
         "mysql2": {
           "specifier": "^3.24.5",
-          "resolution": "mysql2@3.24.6(985c4633856c485fa47bd8facbeb12f0e18908b3b61b7196425207f209bcf337)"
+          "resolution": "mysql2@3.24.6(9012776e006ef86dbd80bd8b746b9f8a5b0e825ae84bbe3e6043be4fca7d26b6)"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -1661,7 +1659,7 @@
       "peerProviders": {
         "@types/node": {
           "specifier": ">= 8",
-          "resolution": "@types/node@26.6.5"
+          "resolution": "@types/node@26.6.6"
         }
       },
       "peerDependencies": {
@@ -1686,7 +1684,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/io": {
           "specifier": "^0.16.0",
@@ -1835,7 +1833,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/http": {
           "specifier": "^0.37.0",
@@ -1873,7 +1871,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/io": {
           "specifier": "^0.16.0",
@@ -1938,11 +1936,11 @@
         },
         "react": {
           "specifier": "^19.3.0",
-          "resolution": "react@19.3.0"
+          "resolution": "react@19.3.1"
         },
         "react-dom": {
           "specifier": "^19.3.0",
-          "resolution": "react-dom@19.3.0(408401c323b791d4ac77522b457d5a6bf3ef678df1eb3b80b5a2da71d7ea454a)"
+          "resolution": "react-dom@19.3.1(b904e40ac856b19c1b0fcb3b4f5d7cb2dfc992ba8b86b5c26a0117d87d16f01f)"
         }
       },
       "peerDependencies": {
@@ -1983,7 +1981,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/http": {
           "specifier": "^0.37.0",
@@ -2046,7 +2044,7 @@
         },
         "babel-preset-solid": {
           "specifier": "^1.9.15",
-          "resolution": "babel-preset-solid@1.9.16(12a3411109e88f8136b41335c5a92672ebd6fb3b23b03c08870846a37c6eccd2)"
+          "resolution": "babel-preset-solid@1.9.16(3f94746681875f6f8ddb2315983c2a2924c8c428f7b1990d9b5a24f4ad1b782b)"
         }
       },
       "devDependencies": {
@@ -2064,7 +2062,7 @@
         },
         "solid-js": {
           "specifier": "^1.9.15",
-          "resolution": "solid-js@1.9.17"
+          "resolution": "solid-js@1.9.18"
         }
       },
       "peerDependencies": {
@@ -2098,7 +2096,7 @@
       "devDependencies": {
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/type": {
           "specifier": "^0.19.0",
@@ -2123,7 +2121,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/is": {
           "specifier": "^0.14.0",
@@ -2141,7 +2139,7 @@
         },
         "svelte": {
           "specifier": "^5.57.1",
-          "resolution": "svelte@5.57.2"
+          "resolution": "svelte@5.57.3"
         }
       },
       "peerDependencies": {
@@ -2161,7 +2159,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@tailwindcss/postcss": {
           "specifier": "^4.3.3",
@@ -2169,7 +2167,7 @@
         },
         "autoprefixer": {
           "specifier": "^10.6.1",
-          "resolution": "autoprefixer@10.6.1(16a8886a3f3e3d6e383db47a1494d2e4c52fdbde6905568e6ee4df5eb8f4e93b)"
+          "resolution": "autoprefixer@10.6.2(9d2d54577e087314723ced4813027813f42d3c432d44ba7eb2846737ffa79937)"
         },
         "esbuild": {
           "specifier": "^0.28.2",
@@ -2181,7 +2179,7 @@
         },
         "postcss": {
           "specifier": "^8.5.28",
-          "resolution": "postcss@8.5.30"
+          "resolution": "postcss@8.5.32"
         }
       },
       "devDependencies": {
@@ -2215,7 +2213,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/http": {
           "specifier": "^0.37.0",
@@ -2286,7 +2284,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/is": {
           "specifier": "^0.14.0",
@@ -2316,7 +2314,7 @@
       "devDependencies": {
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/io": {
           "specifier": "^0.16.0",
@@ -2568,11 +2566,11 @@
       "resolved": "https://registry.npmjs.org/@alloc/quick-lru/-/quick-lru-5.3.0.tgz",
       "integrity": "sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA=="
     },
-    "@angular/common@22.2.2(a365dbc2a320b3dae8f30c6a8beb419d013525454527c1491d303117f877a501)": {
+    "@angular/common@22.2.4(a86f26bb6f891fd4c8cc8b2487b4d8193156676be13bddf5e122e7fd3a406869)": {
       "name": "@angular/common",
-      "version": "22.2.2",
-      "resolved": "https://registry.npmjs.org/@angular/common/-/common-22.2.2.tgz",
-      "integrity": "sha512-d+mbF1UQLpsoJiC7h4pl58G7XeLHKU8DdLbq9u7TuOK0AnC1t2rrphi8M8WqUrZ+bfmFKCU4i1i4+vOF1N5GtA==",
+      "version": "22.2.4",
+      "resolved": "https://registry.npmjs.org/@angular/common/-/common-22.2.4.tgz",
+      "integrity": "sha512-i5oosToLSAXumbkOF5pZyti0W0jrfRppj4y6a913f+AY4Em+iHT87JIOKrfybR7vkHs0eceZnpS0CpzylVAvgA==",
       "dependencies": {
         "tslib": {
           "specifier": "^2.3.0",
@@ -2580,23 +2578,23 @@
         }
       },
       "peerDependencies": {
-        "@angular/core": "22.2.2",
+        "@angular/core": "22.2.4",
         "rxjs": "^6.5.3 || ^7.4.0"
       },
       "peerContext": {
-        "@angular/core": "22.2.2",
+        "@angular/core": "22.2.4",
         "rxjs": "7.8.2"
       },
       "resolutionContext": {
-        "@angular/core": "@angular/core@22.2.2",
+        "@angular/core": "@angular/core@22.2.4",
         "rxjs": "rxjs@7.8.2"
       }
     },
-    "@angular/compiler@22.2.2": {
+    "@angular/compiler@22.2.4": {
       "name": "@angular/compiler",
-      "version": "22.2.2",
-      "resolved": "https://registry.npmjs.org/@angular/compiler/-/compiler-22.2.2.tgz",
-      "integrity": "sha512-hg8Kvhq29w97vs3O5KsSeqA+oobrAKpr/GvsWBIqjRzfrxxeFdjRRoEv1/MVgMSJK36VLigNCjB1qPF3MB17uA==",
+      "version": "22.2.4",
+      "resolved": "https://registry.npmjs.org/@angular/compiler/-/compiler-22.2.4.tgz",
+      "integrity": "sha512-Az14b7hE1iCMqNhskOjA28+8w3VQDhSkrVUU+2gyucDHey1qw9rX5x45/z3qNanz4VtTBShvqEDsjctkobKJSA==",
       "dependencies": {
         "tslib": {
           "specifier": "^2.3.0",
@@ -2604,11 +2602,11 @@
         }
       }
     },
-    "@angular/core@22.2.2(08b41dc322f193d6d70148ff874920dcbbd458083bca9e51fd180e36cd507800)": {
+    "@angular/core@22.2.4(3fb59b62e16770d239d109802ed4ef0e30029c6b53596bc421a97bcd56b8221d)": {
       "name": "@angular/core",
-      "version": "22.2.2",
-      "resolved": "https://registry.npmjs.org/@angular/core/-/core-22.2.2.tgz",
-      "integrity": "sha512-mFiSoAs7Gp/7VlbdSxDyV2I/FEyYeNZRaHH7QrMWSB9t+k7wm37uCaYOt9fy6fgXU/UbCgBESp09fV9bUTQcmA==",
+      "version": "22.2.4",
+      "resolved": "https://registry.npmjs.org/@angular/core/-/core-22.2.4.tgz",
+      "integrity": "sha512-FME4hPQ6+RbOkaRtUHWytwyAFXZYjIQ81TDJ3Dj7tx+vzKs0StpH9g/0AoZwQUDmhPlN84IazBimQ7II7lmwVw==",
       "dependencies": {
         "tslib": {
           "specifier": "^2.3.0",
@@ -2616,40 +2614,7 @@
         }
       },
       "peerDependencies": {
-        "@angular/compiler": "22.2.2",
-        "rxjs": "^6.5.3 || ^7.4.0",
-        "zone.js": "~0.15.0 || ~0.16.0"
-      },
-      "peerDependenciesMeta": {
-        "@angular/compiler": {
-          "optional": true
-        },
-        "zone.js": {
-          "optional": true
-        }
-      },
-      "peerContext": {
-        "@angular/compiler": "22.2.2",
-        "rxjs": "7.8.2"
-      },
-      "resolutionContext": {
-        "@angular/compiler": "@angular/compiler@22.2.2",
-        "rxjs": "rxjs@7.8.2"
-      }
-    },
-    "@angular/core@22.2.2(3fb59b62e16770d239d109802ed4ef0e30029c6b53596bc421a97bcd56b8221d)": {
-      "name": "@angular/core",
-      "version": "22.2.2",
-      "resolved": "https://registry.npmjs.org/@angular/core/-/core-22.2.2.tgz",
-      "integrity": "sha512-mFiSoAs7Gp/7VlbdSxDyV2I/FEyYeNZRaHH7QrMWSB9t+k7wm37uCaYOt9fy6fgXU/UbCgBESp09fV9bUTQcmA==",
-      "dependencies": {
-        "tslib": {
-          "specifier": "^2.3.0",
-          "resolution": "tslib@2.8.1"
-        }
-      },
-      "peerDependencies": {
-        "@angular/compiler": "22.2.2",
+        "@angular/compiler": "22.2.4",
         "rxjs": "^6.5.3 || ^7.4.0",
         "zone.js": "~0.15.0 || ~0.16.0"
       },
@@ -2668,11 +2633,44 @@
         "rxjs": "rxjs@7.8.2"
       }
     },
-    "@angular/forms@22.2.2(3c4543c37ad1ed3d4eead3638c338240d689725ddf1672e62ef4686dddea5c7f)": {
+    "@angular/core@22.2.4(7c1fab8537a904bbe9135a1bb02a91a93a17a471c8ad61c548f92167a173a44e)": {
+      "name": "@angular/core",
+      "version": "22.2.4",
+      "resolved": "https://registry.npmjs.org/@angular/core/-/core-22.2.4.tgz",
+      "integrity": "sha512-FME4hPQ6+RbOkaRtUHWytwyAFXZYjIQ81TDJ3Dj7tx+vzKs0StpH9g/0AoZwQUDmhPlN84IazBimQ7II7lmwVw==",
+      "dependencies": {
+        "tslib": {
+          "specifier": "^2.3.0",
+          "resolution": "tslib@2.8.1"
+        }
+      },
+      "peerDependencies": {
+        "@angular/compiler": "22.2.4",
+        "rxjs": "^6.5.3 || ^7.4.0",
+        "zone.js": "~0.15.0 || ~0.16.0"
+      },
+      "peerDependenciesMeta": {
+        "@angular/compiler": {
+          "optional": true
+        },
+        "zone.js": {
+          "optional": true
+        }
+      },
+      "peerContext": {
+        "@angular/compiler": "22.2.4",
+        "rxjs": "7.8.2"
+      },
+      "resolutionContext": {
+        "@angular/compiler": "@angular/compiler@22.2.4",
+        "rxjs": "rxjs@7.8.2"
+      }
+    },
+    "@angular/forms@22.2.4(a5a1f0828f49b82f8c2f6251a2fce2477e2440a32ac19c0a9eeba4c0f1ac917f)": {
       "name": "@angular/forms",
-      "version": "22.2.2",
-      "resolved": "https://registry.npmjs.org/@angular/forms/-/forms-22.2.2.tgz",
-      "integrity": "sha512-Fgh+EnDoULSFzuDy44da/5Chi+4Sd2Qc4SLjFj23bktvMJ1yfuBPWkvpR9xgWg9Auq+9x84wJVK6WyNwIjXYWA==",
+      "version": "22.2.4",
+      "resolved": "https://registry.npmjs.org/@angular/forms/-/forms-22.2.4.tgz",
+      "integrity": "sha512-siFy9s0p4PjPUeDX7zI7bo5x3YstBnFfBGqO/obL0TdR2rBxrmW8iR11TxbGh41NKYc5GvbZezVKsN8WEW2ooA==",
       "dependencies": {
         "@standard-schema/spec": {
           "specifier": "^1.0.0",
@@ -2688,29 +2686,29 @@
         }
       },
       "peerDependencies": {
-        "@angular/common": "22.2.2",
-        "@angular/core": "22.2.2",
-        "@angular/platform-browser": "22.2.2",
+        "@angular/common": "22.2.4",
+        "@angular/core": "22.2.4",
+        "@angular/platform-browser": "22.2.4",
         "rxjs": "^6.5.3 || ^7.4.0"
       },
       "peerContext": {
-        "@angular/common": "22.2.2",
-        "@angular/core": "22.2.2",
-        "@angular/platform-browser": "22.2.2",
+        "@angular/common": "22.2.4",
+        "@angular/core": "22.2.4",
+        "@angular/platform-browser": "22.2.4",
         "rxjs": "7.8.2"
       },
       "resolutionContext": {
-        "@angular/common": "@angular/common@22.2.2",
-        "@angular/core": "@angular/core@22.2.2",
-        "@angular/platform-browser": "@angular/platform-browser@22.2.2",
+        "@angular/common": "@angular/common@22.2.4",
+        "@angular/core": "@angular/core@22.2.4",
+        "@angular/platform-browser": "@angular/platform-browser@22.2.4",
         "rxjs": "rxjs@7.8.2"
       }
     },
-    "@angular/platform-browser@22.2.2(be18ce5398a629feef7513d6c73139f6eb31e04b05c9e8707e668fb7257bbd28)": {
+    "@angular/platform-browser@22.2.4(ae871f5e0dd8e54ed9c876eb832da5a5bef66bd034ff6748f4f879d6aaf88c5e)": {
       "name": "@angular/platform-browser",
-      "version": "22.2.2",
-      "resolved": "https://registry.npmjs.org/@angular/platform-browser/-/platform-browser-22.2.2.tgz",
-      "integrity": "sha512-DnAyZTLty5bVNeDhcSPNQABqb9SmNvYfYhvgU3dKoGEpONrrECfYo/X4MN0g7Z9Dn/DkgBCNRoC9AZWxbO9HDQ==",
+      "version": "22.2.4",
+      "resolved": "https://registry.npmjs.org/@angular/platform-browser/-/platform-browser-22.2.4.tgz",
+      "integrity": "sha512-NAQ8/Zcl8nRlNqxlXQGrQJ/c5V8lN5vJSlc8qkD3OUN+ClyNuS6UCXffYtKvvbovpyb/q1uYSQjqiEctz+5niw==",
       "dependencies": {
         "tslib": {
           "specifier": "^2.3.0",
@@ -2718,9 +2716,9 @@
         }
       },
       "peerDependencies": {
-        "@angular/animations": "22.2.2",
-        "@angular/common": "22.2.2",
-        "@angular/core": "22.2.2"
+        "@angular/animations": "22.2.4",
+        "@angular/common": "22.2.4",
+        "@angular/core": "22.2.4"
       },
       "peerDependenciesMeta": {
         "@angular/animations": {
@@ -2728,19 +2726,19 @@
         }
       },
       "peerContext": {
-        "@angular/common": "22.2.2",
-        "@angular/core": "22.2.2"
+        "@angular/common": "22.2.4",
+        "@angular/core": "22.2.4"
       },
       "resolutionContext": {
-        "@angular/common": "@angular/common@22.2.2",
-        "@angular/core": "@angular/core@22.2.2"
+        "@angular/common": "@angular/common@22.2.4",
+        "@angular/core": "@angular/core@22.2.4"
       }
     },
-    "@angular/platform-server@22.2.2(5f987098c2cf79b938716ff02d5fcf7eabd647fb7cceafe23980ec6e0647d37c)": {
+    "@angular/platform-server@22.2.4(ac261bd891fad70c64bbef2e25ad26f65944bc5cf173e2dd304487be916463b7)": {
       "name": "@angular/platform-server",
-      "version": "22.2.2",
-      "resolved": "https://registry.npmjs.org/@angular/platform-server/-/platform-server-22.2.2.tgz",
-      "integrity": "sha512-CBqkqtkpIkEAtKJBRSplgBlWzNe2CMsbIZ4FFOPh9uHzBTmztA/D/QXqZKgnHLSP79FUmGjzrBizpk8fo9oVSg==",
+      "version": "22.2.4",
+      "resolved": "https://registry.npmjs.org/@angular/platform-server/-/platform-server-22.2.4.tgz",
+      "integrity": "sha512-IN2tqpP63PQzW2dGOPLOwvgGseKKeoi1eRP0HANklGXzvugFOY/c2v5MqLMMIBji+5tFGneJRsy0Dwe/kpda5w==",
       "dependencies": {
         "tslib": {
           "specifier": "^2.3.0",
@@ -2752,32 +2750,32 @@
         }
       },
       "peerDependencies": {
-        "@angular/common": "22.2.2",
-        "@angular/compiler": "22.2.2",
-        "@angular/core": "22.2.2",
-        "@angular/platform-browser": "22.2.2",
+        "@angular/common": "22.2.4",
+        "@angular/compiler": "22.2.4",
+        "@angular/core": "22.2.4",
+        "@angular/platform-browser": "22.2.4",
         "rxjs": "^6.5.3 || ^7.4.0"
       },
       "peerContext": {
-        "@angular/common": "22.2.2",
-        "@angular/compiler": "22.2.2",
-        "@angular/core": "22.2.2",
-        "@angular/platform-browser": "22.2.2",
+        "@angular/common": "22.2.4",
+        "@angular/compiler": "22.2.4",
+        "@angular/core": "22.2.4",
+        "@angular/platform-browser": "22.2.4",
         "rxjs": "7.8.2"
       },
       "resolutionContext": {
-        "@angular/common": "@angular/common@22.2.2",
-        "@angular/compiler": "@angular/compiler@22.2.2",
-        "@angular/core": "@angular/core@22.2.2",
-        "@angular/platform-browser": "@angular/platform-browser@22.2.2",
+        "@angular/common": "@angular/common@22.2.4",
+        "@angular/compiler": "@angular/compiler@22.2.4",
+        "@angular/core": "@angular/core@22.2.4",
+        "@angular/platform-browser": "@angular/platform-browser@22.2.4",
         "rxjs": "rxjs@7.8.2"
       }
     },
-    "@angular/router@22.2.2(3c4543c37ad1ed3d4eead3638c338240d689725ddf1672e62ef4686dddea5c7f)": {
+    "@angular/router@22.2.4(a5a1f0828f49b82f8c2f6251a2fce2477e2440a32ac19c0a9eeba4c0f1ac917f)": {
       "name": "@angular/router",
-      "version": "22.2.2",
-      "resolved": "https://registry.npmjs.org/@angular/router/-/router-22.2.2.tgz",
-      "integrity": "sha512-45HP/henqbPRTCBHzwF4ZV8JU75u2TmBMR4BtwcXcKF5SWragKWE0rMz4NpHnCQIy3bIy5SVTvawpf7EJ/kRyw==",
+      "version": "22.2.4",
+      "resolved": "https://registry.npmjs.org/@angular/router/-/router-22.2.4.tgz",
+      "integrity": "sha512-HKe2lqHbeCxczwiRoUlGfNLcJWi/VWGCF3a2v2w3qCBBGUBqed0RghbjdEQzl13led8PsLgse7U1ZC8zlz+BMw==",
       "dependencies": {
         "tslib": {
           "specifier": "^2.3.0",
@@ -2785,29 +2783,29 @@
         }
       },
       "peerDependencies": {
-        "@angular/common": "22.2.2",
-        "@angular/core": "22.2.2",
-        "@angular/platform-browser": "22.2.2",
+        "@angular/common": "22.2.4",
+        "@angular/core": "22.2.4",
+        "@angular/platform-browser": "22.2.4",
         "rxjs": "^6.5.3 || ^7.4.0"
       },
       "peerContext": {
-        "@angular/common": "22.2.2",
-        "@angular/core": "22.2.2",
-        "@angular/platform-browser": "22.2.2",
+        "@angular/common": "22.2.4",
+        "@angular/core": "22.2.4",
+        "@angular/platform-browser": "22.2.4",
         "rxjs": "7.8.2"
       },
       "resolutionContext": {
-        "@angular/common": "@angular/common@22.2.2",
-        "@angular/core": "@angular/core@22.2.2",
-        "@angular/platform-browser": "@angular/platform-browser@22.2.2",
+        "@angular/common": "@angular/common@22.2.4",
+        "@angular/core": "@angular/core@22.2.4",
+        "@angular/platform-browser": "@angular/platform-browser@22.2.4",
         "rxjs": "rxjs@7.8.2"
       }
     },
-    "@angular/ssr@22.2.2(5dd88346438b279bdc1ba8fb393eb45d18ba9df8ef155f82c416afde85fcf59a)": {
+    "@angular/ssr@22.2.5(2883a68fa5057a193a76f432aa9c6d29aa9080669f12834b07108e5e9fed8090)": {
       "name": "@angular/ssr",
-      "version": "22.2.2",
-      "resolved": "https://registry.npmjs.org/@angular/ssr/-/ssr-22.2.2.tgz",
-      "integrity": "sha512-iMcwT5ZynIj33R0XSq+AtC5Ra6FGKOvV3qU0sjRr+lUaGfL6MjygPovPFsKLi8HzuGOA5dYDKffJfPedsC9Rxg==",
+      "version": "22.2.5",
+      "resolved": "https://registry.npmjs.org/@angular/ssr/-/ssr-22.2.5.tgz",
+      "integrity": "sha512-NVZf70y6h/npUPzcMJj31tkoNe8+3X/o47mCW0jusT2NhghDGdS0y2iaaHSlIl/0xoairym1s6/19DWOE+F0RA==",
       "dependencies": {
         "beasties": {
           "specifier": "0.5.4",
@@ -2830,16 +2828,16 @@
         }
       },
       "peerContext": {
-        "@angular/common": "22.2.2",
-        "@angular/core": "22.2.2",
-        "@angular/platform-server": "22.2.2",
-        "@angular/router": "22.2.2"
+        "@angular/common": "22.2.4",
+        "@angular/core": "22.2.4",
+        "@angular/platform-server": "22.2.4",
+        "@angular/router": "22.2.4"
       },
       "resolutionContext": {
-        "@angular/common": "@angular/common@22.2.2",
-        "@angular/core": "@angular/core@22.2.2",
-        "@angular/platform-server": "@angular/platform-server@22.2.2",
-        "@angular/router": "@angular/router@22.2.2"
+        "@angular/common": "@angular/common@22.2.4",
+        "@angular/core": "@angular/core@22.2.4",
+        "@angular/platform-server": "@angular/platform-server@22.2.4",
+        "@angular/router": "@angular/router@22.2.4"
       }
     },
     "@babel/code-frame@7.29.7": {
@@ -3264,7 +3262,7 @@
         "x64"
       ]
     },
-    "@eslint-community/eslint-utils@4.10.1(29d812ce4a99dd14c6dafcd439ab695a2af5db5f8f21876dde0663cc45596f37)": {
+    "@eslint-community/eslint-utils@4.10.1(85c9b5909b356d2323422780ca19f657e2354a0c85f05d2c017e3a990b26aad7)": {
       "name": "@eslint-community/eslint-utils",
       "version": "4.10.1",
       "resolved": "https://registry.npmjs.org/@eslint-community/eslint-utils/-/eslint-utils-4.10.1.tgz",
@@ -3279,10 +3277,10 @@
         "eslint": "^6.0.0 || ^7.0.0 || >=8.0.0"
       },
       "peerContext": {
-        "eslint": "10.12.0"
+        "eslint": "10.14.0"
       },
       "resolutionContext": {
-        "eslint": "eslint@10.12.0"
+        "eslint": "eslint@10.14.0"
       }
     },
     "@eslint-community/regexpp@4.12.2": {
@@ -3335,7 +3333,7 @@
         }
       }
     },
-    "@eslint/js@10.0.1(29d812ce4a99dd14c6dafcd439ab695a2af5db5f8f21876dde0663cc45596f37)": {
+    "@eslint/js@10.0.1(85c9b5909b356d2323422780ca19f657e2354a0c85f05d2c017e3a990b26aad7)": {
       "name": "@eslint/js",
       "version": "10.0.1",
       "resolved": "https://registry.npmjs.org/@eslint/js/-/js-10.0.1.tgz",
@@ -3349,10 +3347,10 @@
         }
       },
       "peerContext": {
-        "eslint": "10.12.0"
+        "eslint": "10.14.0"
       },
       "resolutionContext": {
-        "eslint": "eslint@10.12.0"
+        "eslint": "eslint@10.14.0"
       }
     },
     "@eslint/object-schema@3.0.5": {
@@ -3564,19 +3562,19 @@
       "resolved": "https://registry.npmjs.org/@keyv/serialize/-/serialize-1.1.1.tgz",
       "integrity": "sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA=="
     },
-    "@lucide/svelte@1.56.0(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)": {
+    "@lucide/svelte@1.66.0(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)": {
       "name": "@lucide/svelte",
-      "version": "1.56.0",
-      "resolved": "https://registry.npmjs.org/@lucide/svelte/-/svelte-1.56.0.tgz",
-      "integrity": "sha512-YzbcmneHmPog3wAdXSl7oORgJhFc6klu8rRLMmm5uXwPQ8B0740c7dcNd3oJ72nCPvlbCW1XEmsWa4I0SDIogw==",
+      "version": "1.66.0",
+      "resolved": "https://registry.npmjs.org/@lucide/svelte/-/svelte-1.66.0.tgz",
+      "integrity": "sha512-G2qFyutQpgk9TY0QYgqXk9rQtUt8p509mFpQzmTpyc894hfRSFhGNcGAVAUgB8znAyVsp5WTF/2vmCwprnNQ/w==",
       "peerDependencies": {
         "svelte": "^5"
       },
       "peerContext": {
-        "svelte": "5.57.2"
+        "svelte": "5.57.3"
       },
       "resolutionContext": {
-        "svelte": "svelte@5.57.2"
+        "svelte": "svelte@5.57.3"
       }
     },
     "@luxass/strip-json-comments@2.0.2": {
@@ -3585,11 +3583,11 @@
       "resolved": "https://registry.npmjs.org/@luxass/strip-json-comments/-/strip-json-comments-2.0.2.tgz",
       "integrity": "sha512-EWtlxDlLx1LYFLwS47FEb92DeXdQiIGJBTrxHiL4v1ajZ4ZuTlIuA+my6b1OZkXgDXNILqvHskzIsk4Nii/XaQ=="
     },
-    "@marko/compiler@5.42.11": {
+    "@marko/compiler@5.42.13": {
       "name": "@marko/compiler",
-      "version": "5.42.11",
-      "resolved": "https://registry.npmjs.org/@marko/compiler/-/compiler-5.42.11.tgz",
-      "integrity": "sha512-+lc8ykzIhrUAXhyNNHlRXLTwIMnEMcnJv4SEx0pEcyuwDGotpzm5Ar1HmE8jp/4Vx/ngaJd6Q44uMJnsXHiJiA==",
+      "version": "5.42.13",
+      "resolved": "https://registry.npmjs.org/@marko/compiler/-/compiler-5.42.13.tgz",
+      "integrity": "sha512-Z2dhSO3095s4DBFd1H1phyoWRuBj6cf4TRvEY0stI63GJW3LA7R1U8uckIBKhDJoQ+emO4hH7t91DcZ8+PDhVg==",
       "dependencies": {
         "@luxass/strip-json-comments": {
           "specifier": "^2.0.1",
@@ -3705,7 +3703,7 @@
       "dependencies": {
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/io": {
           "specifier": "^0.16.0",
@@ -3843,11 +3841,11 @@
         }
       }
     },
-    "@rcompat/fs@0.39.0": {
+    "@rcompat/fs@0.39.1": {
       "name": "@rcompat/fs",
-      "version": "0.39.0",
-      "resolved": "https://registry.npmjs.org/@rcompat/fs/-/fs-0.39.0.tgz",
-      "integrity": "sha512-pAAPw6kXJ2CaXYr5Kfcz1YrJV7YmGiQwr1fi8pPvgIUNrvHdPA4wXCWIdwqTfDvMvRVX5XossZl0eWOcEqroJQ==",
+      "version": "0.39.1",
+      "resolved": "https://registry.npmjs.org/@rcompat/fs/-/fs-0.39.1.tgz",
+      "integrity": "sha512-sMdvT0MXISxQKgJrpwZU+Kn2QEp0G4cVbvOwuLqGzk1ttayX1i+uGA01j1bPt7hOwznx+SD/WxnrMZFu53/LsQ==",
       "dependencies": {
         "@rcompat/assert": {
           "specifier": "^0.16.0",
@@ -3893,7 +3891,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/is": {
           "specifier": "^0.14.0",
@@ -3969,7 +3967,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/type": {
           "specifier": "^0.19.0",
@@ -4217,7 +4215,7 @@
       "resolved": "https://registry.npmjs.org/@standard-schema/spec/-/spec-1.1.0.tgz",
       "integrity": "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="
     },
-    "@stylistic/eslint-plugin@5.10.0(29d812ce4a99dd14c6dafcd439ab695a2af5db5f8f21876dde0663cc45596f37)": {
+    "@stylistic/eslint-plugin@5.10.0(85c9b5909b356d2323422780ca19f657e2354a0c85f05d2c017e3a990b26aad7)": {
       "name": "@stylistic/eslint-plugin",
       "version": "5.10.0",
       "resolved": "https://registry.npmjs.org/@stylistic/eslint-plugin/-/eslint-plugin-5.10.0.tgz",
@@ -4225,7 +4223,7 @@
       "dependencies": {
         "@eslint-community/eslint-utils": {
           "specifier": "^4.9.1",
-          "resolution": "@eslint-community/eslint-utils@4.10.1(29d812ce4a99dd14c6dafcd439ab695a2af5db5f8f21876dde0663cc45596f37)"
+          "resolution": "@eslint-community/eslint-utils@4.10.1(85c9b5909b356d2323422780ca19f657e2354a0c85f05d2c017e3a990b26aad7)"
         },
         "@typescript-eslint/types": {
           "specifier": "^8.56.0",
@@ -4252,10 +4250,10 @@
         "eslint": "^9.0.0 || ^10.0.0"
       },
       "peerContext": {
-        "eslint": "10.12.0"
+        "eslint": "10.14.0"
       },
       "resolutionContext": {
-        "eslint": "eslint@10.12.0"
+        "eslint": "eslint@10.14.0"
       }
     },
     "@sveltejs/acorn-typescript@1.0.13(2718ebe3288847cb9e13f8db226da71bcfd5d998545cd425ac524ecdf979834c)": {
@@ -4421,7 +4419,7 @@
         },
         "postcss": {
           "specifier": "^8.5.16",
-          "resolution": "postcss@8.5.30"
+          "resolution": "postcss@8.5.32"
         },
         "tailwindcss": {
           "specifier": "4.3.3",
@@ -4437,7 +4435,7 @@
       "dependencies": {
         "@types/node": {
           "specifier": "*",
-          "resolution": "@types/node@26.6.5"
+          "resolution": "@types/node@26.6.6"
         }
       }
     },
@@ -4521,7 +4519,7 @@
         },
         "@types/node": {
           "specifier": "*",
-          "resolution": "@types/node@26.6.5"
+          "resolution": "@types/node@26.6.6"
         }
       }
     },
@@ -4533,7 +4531,7 @@
       "dependencies": {
         "@types/node": {
           "specifier": "*",
-          "resolution": "@types/node@26.6.5"
+          "resolution": "@types/node@26.6.6"
         }
       }
     },
@@ -4563,7 +4561,7 @@
       "dependencies": {
         "@types/node": {
           "specifier": "*",
-          "resolution": "@types/node@26.6.5"
+          "resolution": "@types/node@26.6.6"
         },
         "@types/qs": {
           "specifier": "*",
@@ -4643,7 +4641,7 @@
         },
         "@types/node": {
           "specifier": "*",
-          "resolution": "@types/node@26.6.5"
+          "resolution": "@types/node@26.6.6"
         }
       }
     },
@@ -4671,11 +4669,11 @@
         }
       }
     },
-    "@types/node@26.6.5": {
+    "@types/node@26.6.6": {
       "name": "@types/node",
-      "version": "26.6.5",
-      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.5.tgz",
-      "integrity": "sha512-uMzsv9stDdofIZBx4UGh4Z9ZgXnGC9seRDscilBcTHAeOFk67MZg/k9bWVfO+bk4qZmG+l52hRnLwUiH2LnJTg==",
+      "version": "26.6.6",
+      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.6.tgz",
+      "integrity": "sha512-MzQj+8Kx3XI40OmUAE6Qoh58ZMNstNNMwn2nfd3qWsfe7nDNSqJNzes4njhz6AHwrSHOffSLwXU6yb474Q4aog==",
       "dependencies": {
         "undici-types": {
           "specifier": "~8.9.0",
@@ -4691,7 +4689,7 @@
       "dependencies": {
         "@types/node": {
           "specifier": "*",
-          "resolution": "@types/node@26.6.5"
+          "resolution": "@types/node@26.6.6"
         }
       }
     },
@@ -4742,7 +4740,7 @@
       "dependencies": {
         "@types/node": {
           "specifier": "*",
-          "resolution": "@types/node@26.6.5"
+          "resolution": "@types/node@26.6.6"
         }
       }
     },
@@ -4758,7 +4756,7 @@
         },
         "@types/node": {
           "specifier": "*",
-          "resolution": "@types/node@26.6.5"
+          "resolution": "@types/node@26.6.6"
         }
       }
     },
@@ -4800,11 +4798,11 @@
       "dependencies": {
         "@types/node": {
           "specifier": "*",
-          "resolution": "@types/node@26.6.5"
+          "resolution": "@types/node@26.6.6"
         }
       }
     },
-    "@typescript-eslint/eslint-plugin@8.71.2(d28287a5d31a324e0ab52cf2562d970991b97bc9dc73c3e7026851a02d858ffb)": {
+    "@typescript-eslint/eslint-plugin@8.71.2(8f106e6b549d3bf6bcf5e6b4b22f951298b9b135ec87d57ab16566711445e62a)": {
       "name": "@typescript-eslint/eslint-plugin",
       "version": "8.71.2",
       "resolved": "https://registry.npmjs.org/@typescript-eslint/eslint-plugin/-/eslint-plugin-8.71.2.tgz",
@@ -4820,11 +4818,11 @@
         },
         "@typescript-eslint/type-utils": {
           "specifier": "8.71.2",
-          "resolution": "@typescript-eslint/type-utils@8.71.2(acc06c0750b2121eee4e7a907122693d18035bee3611a4362efe643bead264b8)"
+          "resolution": "@typescript-eslint/type-utils@8.71.2(d26170663127852ceeb7e57d8a80d229998b07d4e78ef4086646243c9445b98f)"
         },
         "@typescript-eslint/utils": {
           "specifier": "8.71.2",
-          "resolution": "@typescript-eslint/utils@8.71.2(acc06c0750b2121eee4e7a907122693d18035bee3611a4362efe643bead264b8)"
+          "resolution": "@typescript-eslint/utils@8.71.2(d26170663127852ceeb7e57d8a80d229998b07d4e78ef4086646243c9445b98f)"
         },
         "@typescript-eslint/visitor-keys": {
           "specifier": "8.71.2",
@@ -4850,16 +4848,16 @@
       },
       "peerContext": {
         "@typescript-eslint/parser": "8.71.2",
-        "eslint": "10.12.0",
+        "eslint": "10.14.0",
         "typescript": "6.0.3"
       },
       "resolutionContext": {
         "@typescript-eslint/parser": "@typescript-eslint/parser@8.71.2",
-        "eslint": "eslint@10.12.0",
+        "eslint": "eslint@10.14.0",
         "typescript": "typescript@6.0.3"
       }
     },
-    "@typescript-eslint/parser@8.71.2(acc06c0750b2121eee4e7a907122693d18035bee3611a4362efe643bead264b8)": {
+    "@typescript-eslint/parser@8.71.2(d26170663127852ceeb7e57d8a80d229998b07d4e78ef4086646243c9445b98f)": {
       "name": "@typescript-eslint/parser",
       "version": "8.71.2",
       "resolved": "https://registry.npmjs.org/@typescript-eslint/parser/-/parser-8.71.2.tgz",
@@ -4891,11 +4889,11 @@
         "typescript": ">=4.8.4 <6.1.0"
       },
       "peerContext": {
-        "eslint": "10.12.0",
+        "eslint": "10.14.0",
         "typescript": "6.0.3"
       },
       "resolutionContext": {
-        "eslint": "eslint@10.12.0",
+        "eslint": "eslint@10.14.0",
         "typescript": "typescript@6.0.3"
       }
     },
@@ -4959,7 +4957,7 @@
         "typescript": "typescript@6.0.3"
       }
     },
-    "@typescript-eslint/type-utils@8.71.2(acc06c0750b2121eee4e7a907122693d18035bee3611a4362efe643bead264b8)": {
+    "@typescript-eslint/type-utils@8.71.2(d26170663127852ceeb7e57d8a80d229998b07d4e78ef4086646243c9445b98f)": {
       "name": "@typescript-eslint/type-utils",
       "version": "8.71.2",
       "resolved": "https://registry.npmjs.org/@typescript-eslint/type-utils/-/type-utils-8.71.2.tgz",
@@ -4975,7 +4973,7 @@
         },
         "@typescript-eslint/utils": {
           "specifier": "8.71.2",
-          "resolution": "@typescript-eslint/utils@8.71.2(acc06c0750b2121eee4e7a907122693d18035bee3611a4362efe643bead264b8)"
+          "resolution": "@typescript-eslint/utils@8.71.2(d26170663127852ceeb7e57d8a80d229998b07d4e78ef4086646243c9445b98f)"
         },
         "debug": {
           "specifier": "^4.4.3",
@@ -4991,11 +4989,11 @@
         "typescript": ">=4.8.4 <6.1.0"
       },
       "peerContext": {
-        "eslint": "10.12.0",
+        "eslint": "10.14.0",
         "typescript": "6.0.3"
       },
       "resolutionContext": {
-        "eslint": "eslint@10.12.0",
+        "eslint": "eslint@10.14.0",
         "typescript": "typescript@6.0.3"
       }
     },
@@ -5058,7 +5056,7 @@
         "typescript": "typescript@6.0.3"
       }
     },
-    "@typescript-eslint/utils@8.71.2(acc06c0750b2121eee4e7a907122693d18035bee3611a4362efe643bead264b8)": {
+    "@typescript-eslint/utils@8.71.2(d26170663127852ceeb7e57d8a80d229998b07d4e78ef4086646243c9445b98f)": {
       "name": "@typescript-eslint/utils",
       "version": "8.71.2",
       "resolved": "https://registry.npmjs.org/@typescript-eslint/utils/-/utils-8.71.2.tgz",
@@ -5066,7 +5064,7 @@
       "dependencies": {
         "@eslint-community/eslint-utils": {
           "specifier": "^4.9.1",
-          "resolution": "@eslint-community/eslint-utils@4.10.1(29d812ce4a99dd14c6dafcd439ab695a2af5db5f8f21876dde0663cc45596f37)"
+          "resolution": "@eslint-community/eslint-utils@4.10.1(85c9b5909b356d2323422780ca19f657e2354a0c85f05d2c017e3a990b26aad7)"
         },
         "@typescript-eslint/scope-manager": {
           "specifier": "8.71.2",
@@ -5086,11 +5084,11 @@
         "typescript": ">=4.8.4 <6.1.0"
       },
       "peerContext": {
-        "eslint": "10.12.0",
+        "eslint": "10.14.0",
         "typescript": "6.0.3"
       },
       "resolutionContext": {
-        "eslint": "eslint@10.12.0",
+        "eslint": "eslint@10.14.0",
         "typescript": "typescript@6.0.3"
       }
     },
@@ -5221,7 +5219,7 @@
         },
         "postcss": {
           "specifier": "^8.5.29",
-          "resolution": "postcss@8.5.30"
+          "resolution": "postcss@8.5.32"
         },
         "source-map-js": {
           "specifier": "^1.2.2",
@@ -5374,7 +5372,7 @@
         }
       }
     },
-    "apekit@0.0.58(7e75a20e573e845a7d80a8e87085e8d42c6e2f867c518796a05454f3a8422ce1)": {
+    "apekit@0.0.58(dd2830554e853399b4b29f7576995f83865bdce4c0125e137757e3cfe47a3181)": {
       "name": "apekit",
       "version": "0.0.58",
       "resolved": "https://registry.npmjs.org/apekit/-/apekit-0.0.58.tgz",
@@ -5382,7 +5380,7 @@
       "dependencies": {
         "@eslint/js": {
           "specifier": "^10.0.1",
-          "resolution": "@eslint/js@10.0.1(29d812ce4a99dd14c6dafcd439ab695a2af5db5f8f21876dde0663cc45596f37)"
+          "resolution": "@eslint/js@10.0.1(85c9b5909b356d2323422780ca19f657e2354a0c85f05d2c017e3a990b26aad7)"
         },
         "@rcompat/assert": {
           "specifier": "^0.13.0",
@@ -5402,7 +5400,7 @@
         },
         "@stylistic/eslint-plugin": {
           "specifier": "^5.10.0",
-          "resolution": "@stylistic/eslint-plugin@5.10.0(29d812ce4a99dd14c6dafcd439ab695a2af5db5f8f21876dde0663cc45596f37)"
+          "resolution": "@stylistic/eslint-plugin@5.10.0(85c9b5909b356d2323422780ca19f657e2354a0c85f05d2c017e3a990b26aad7)"
         },
         "@types/node": {
           "specifier": "^25.8.0",
@@ -5414,17 +5412,17 @@
         },
         "typescript-eslint": {
           "specifier": "^8.59.3",
-          "resolution": "typescript-eslint@8.71.2(acc06c0750b2121eee4e7a907122693d18035bee3611a4362efe643bead264b8)"
+          "resolution": "typescript-eslint@8.71.2(d26170663127852ceeb7e57d8a80d229998b07d4e78ef4086646243c9445b98f)"
         }
       },
       "peerDependencies": {
         "eslint": "^10.3.0"
       },
       "peerContext": {
-        "eslint": "10.12.0"
+        "eslint": "10.14.0"
       },
       "resolutionContext": {
-        "eslint": "eslint@10.12.0",
+        "eslint": "eslint@10.14.0",
         "typescript": "@typescript/typescript6@6.0.2"
       }
     },
@@ -5440,11 +5438,11 @@
       "resolved": "https://registry.npmjs.org/asap/-/asap-2.0.6.tgz",
       "integrity": "sha512-BSHWgDSAiKs50o2Re8ppvp3seVHXSRM44cdSsT9FfNEUUZLOGWVCsiWaRPWM1Znn+mqZ1OfVZ3z3DWEzSp7hRA=="
     },
-    "autoprefixer@10.6.1(16a8886a3f3e3d6e383db47a1494d2e4c52fdbde6905568e6ee4df5eb8f4e93b)": {
+    "autoprefixer@10.6.2(9d2d54577e087314723ced4813027813f42d3c432d44ba7eb2846737ffa79937)": {
       "name": "autoprefixer",
-      "version": "10.6.1",
-      "resolved": "https://registry.npmjs.org/autoprefixer/-/autoprefixer-10.6.1.tgz",
-      "integrity": "sha512-cL1Qz6ADZhcEbny/8HPfe99J6HhNoYtpX2LFLIbhgGE7Q1hlQVkYFdetDN7Id3KiQxhDrHwzlHr/YQCnZ8+xSA==",
+      "version": "10.6.2",
+      "resolved": "https://registry.npmjs.org/autoprefixer/-/autoprefixer-10.6.2.tgz",
+      "integrity": "sha512-VOw9/yGTGwPPgzFcODtcv6zhEPIeIWkRSe10L2ri2f5vZ7ID7lCt6jZzRF5/ubgOZ+szYydmEF5AYsA5jxX1tA==",
       "dependencies": {
         "browserslist": {
           "specifier": "^4.28.9",
@@ -5471,10 +5469,10 @@
         "postcss": "^8.1.0"
       },
       "peerContext": {
-        "postcss": "8.5.30"
+        "postcss": "8.5.32"
       },
       "resolutionContext": {
-        "postcss": "postcss@8.5.30"
+        "postcss": "postcss@8.5.32"
       }
     },
     "aws-ssl-profiles@1.1.2": {
@@ -5526,7 +5524,7 @@
         "@babel/core": "@babel/core@7.29.7"
       }
     },
-    "babel-preset-solid@1.9.16(12a3411109e88f8136b41335c5a92672ebd6fb3b23b03c08870846a37c6eccd2)": {
+    "babel-preset-solid@1.9.16(3f94746681875f6f8ddb2315983c2a2924c8c428f7b1990d9b5a24f4ad1b782b)": {
       "name": "babel-preset-solid",
       "version": "1.9.16",
       "resolved": "https://registry.npmjs.org/babel-preset-solid/-/babel-preset-solid-1.9.16.tgz",
@@ -5548,11 +5546,11 @@
       },
       "peerContext": {
         "@babel/core": "7.29.7",
-        "solid-js": "1.9.17"
+        "solid-js": "1.9.18"
       },
       "resolutionContext": {
         "@babel/core": "@babel/core@7.29.7",
-        "solid-js": "solid-js@1.9.17"
+        "solid-js": "solid-js@1.9.18"
       }
     },
     "balanced-match@4.0.4": {
@@ -5599,7 +5597,7 @@
         },
         "postcss": {
           "specifier": "^8.4.49",
-          "resolution": "postcss@8.5.30"
+          "resolution": "postcss@8.5.32"
         },
         "postcss-media-query-parser": {
           "specifier": "^0.2.3",
@@ -5607,38 +5605,38 @@
         },
         "postcss-safe-parser": {
           "specifier": "^7.0.1",
-          "resolution": "postcss-safe-parser@7.1.0(16a8886a3f3e3d6e383db47a1494d2e4c52fdbde6905568e6ee4df5eb8f4e93b)"
+          "resolution": "postcss-safe-parser@7.1.0(9d2d54577e087314723ced4813027813f42d3c432d44ba7eb2846737ffa79937)"
         }
       }
     },
-    "bits-ui@2.19.5(93bc8179a01001fdfaa5308eb865761182379df72f3559685157f87a506e01ed)": {
+    "bits-ui@2.20.3(e7c26d1a76ea7efc0a23ee1dfe6608a8081678c479986043ed9f178722712984)": {
       "name": "bits-ui",
-      "version": "2.19.5",
-      "resolved": "https://registry.npmjs.org/bits-ui/-/bits-ui-2.19.5.tgz",
-      "integrity": "sha512-TEwkLSYElE5SE0fIdcItiFPfyg9vrR67N1Mt6VvZCqZo24dwTA1MpGVV3WeyIg7rfVAaZ0So8a0/dcnPngCoew==",
+      "version": "2.20.3",
+      "resolved": "https://registry.npmjs.org/bits-ui/-/bits-ui-2.20.3.tgz",
+      "integrity": "sha512-KwcmD/DQwzUKk6zxiYhNfBQgYlBCqmUIwHkbeTOEYb+vbx2ZQ3VkbPgnVIXh6RBmS3OqUQOObfP4yZrJCWPLMg==",
       "dependencies": {
         "@floating-ui/core": {
-          "specifier": "^1.7.1",
+          "specifier": "^1.8.0",
           "resolution": "@floating-ui/core@1.8.0"
         },
         "@floating-ui/dom": {
-          "specifier": "^1.7.1",
+          "specifier": "^1.8.0",
           "resolution": "@floating-ui/dom@1.8.0"
         },
         "esm-env": {
-          "specifier": "^1.1.2",
+          "specifier": "^1.2.2",
           "resolution": "esm-env@1.2.2"
         },
         "runed": {
           "specifier": "^0.35.1",
-          "resolution": "runed@0.35.1(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)"
+          "resolution": "runed@0.35.1(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)"
         },
         "svelte-toolbelt": {
           "specifier": "^0.10.6",
-          "resolution": "svelte-toolbelt@0.10.6(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)"
+          "resolution": "svelte-toolbelt@0.10.6(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)"
         },
         "tabbable": {
-          "specifier": "^6.2.0",
+          "specifier": "^6.5.0",
           "resolution": "tabbable@6.5.0"
         }
       },
@@ -5648,11 +5646,11 @@
       },
       "peerContext": {
         "@internationalized/date": "3.12.4",
-        "svelte": "5.57.2"
+        "svelte": "5.57.3"
       },
       "resolutionContext": {
         "@internationalized/date": "@internationalized/date@3.12.4",
-        "svelte": "svelte@5.57.2"
+        "svelte": "svelte@5.57.3"
       }
     },
     "boolbase@2.0.0": {
@@ -5724,7 +5722,7 @@
       "dependencies": {
         "@types/node": {
           "specifier": "*",
-          "resolution": "@types/node@26.6.5"
+          "resolution": "@types/node@26.6.6"
         }
       }
     },
@@ -6275,15 +6273,15 @@
       "resolved": "https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-5.0.1.tgz",
       "integrity": "sha512-tD40eHxA35h0PEIZNeIjkHoDR4YjjJp34biM0mDvplBe//mB+IHCqHDGV7pxF+7MklTvighcCPPZC7ynWyjdTA=="
     },
-    "eslint@10.12.0(29d812ce4a99dd14c6dafcd439ab695a2af5db5f8f21876dde0663cc45596f37)": {
+    "eslint@10.14.0(85c9b5909b356d2323422780ca19f657e2354a0c85f05d2c017e3a990b26aad7)": {
       "name": "eslint",
-      "version": "10.12.0",
-      "resolved": "https://registry.npmjs.org/eslint/-/eslint-10.12.0.tgz",
-      "integrity": "sha512-npHjrHb2o4ehH3mE+YuxABR+0gyb0aVWCIolgJDArwCiHEIsonBm3ZKjel5b0U5+a+MbEvIyRCGCzD3eKKK2NA==",
+      "version": "10.14.0",
+      "resolved": "https://registry.npmjs.org/eslint/-/eslint-10.14.0.tgz",
+      "integrity": "sha512-T0pNsxkb9IKmtQjhpK3d7nWOpFv+YHuMbTJnSVMoQblF0onvXfErrtp4V1jHtsQPan7dKaGVD0q1WCXnzMF31A==",
       "dependencies": {
         "@eslint-community/eslint-utils": {
           "specifier": "^4.8.0",
-          "resolution": "@eslint-community/eslint-utils@4.10.1(29d812ce4a99dd14c6dafcd439ab695a2af5db5f8f21876dde0663cc45596f37)"
+          "resolution": "@eslint-community/eslint-utils@4.10.1(85c9b5909b356d2323422780ca19f657e2354a0c85f05d2c017e3a990b26aad7)"
         },
         "@eslint-community/regexpp": {
           "specifier": "^4.12.2",
@@ -6306,7 +6304,7 @@
           "resolution": "@eslint/plugin-kit@0.7.3"
         },
         "@humanfs/node": {
-          "specifier": "^0.16.6",
+          "specifier": "^0.16.8",
           "resolution": "@humanfs/node@0.16.8"
         },
         "@humanwhocodes/module-importer": {
@@ -6390,7 +6388,7 @@
           "resolution": "json-stable-stringify-without-jsonify@1.0.1"
         },
         "minimatch": {
-          "specifier": "^10.2.5",
+          "specifier": "^10.2.6",
           "resolution": "minimatch@10.2.6"
         },
         "natural-compare": {
@@ -6411,7 +6409,7 @@
         }
       },
       "resolutionContext": {
-        "eslint": "eslint@10.12.0"
+        "eslint": "eslint@10.14.0"
       }
     },
     "esm-env@1.2.2": {
@@ -6706,7 +6704,7 @@
       "dependencies": {
         "@types/node": {
           "specifier": ">=20.0.0",
-          "resolution": "@types/node@26.6.5"
+          "resolution": "@types/node@26.6.6"
         },
         "@types/whatwg-mimetype": {
           "specifier": "^3.0.2",
@@ -7283,21 +7281,21 @@
         }
       }
     },
-    "marked@18.1.1": {
+    "marked@18.1.2": {
       "name": "marked",
-      "version": "18.1.1",
-      "resolved": "https://registry.npmjs.org/marked/-/marked-18.1.1.tgz",
-      "integrity": "sha512-zEGgrtUG8crk+TrMacJSVABU4DYDDkS8uqgU3ohrn/2fW9C2AEfUrO3m6IhpIpQpl7YcVpiXXC9cSMWDANT3dg=="
+      "version": "18.1.2",
+      "resolved": "https://registry.npmjs.org/marked/-/marked-18.1.2.tgz",
+      "integrity": "sha512-DfOnvLAQ6WYeWxWO1u4RyFOeqyHup6dks5PPqnoFiooU7ipRvidO/2j8plhAHIiZg574E9ZlzSjUiPMLAzFkgg=="
     },
-    "marko@6.4.5": {
+    "marko@6.4.7": {
       "name": "marko",
-      "version": "6.4.5",
-      "resolved": "https://registry.npmjs.org/marko/-/marko-6.4.5.tgz",
-      "integrity": "sha512-7VIXVRWsdatSBHn+rKgzzL9LRF7UQeelibeXzgJIfT5LdrGqGUcx2HaWhmN9YdgrzPTzwYJXBqVa7V4zuWTc+Q==",
+      "version": "6.4.7",
+      "resolved": "https://registry.npmjs.org/marko/-/marko-6.4.7.tgz",
+      "integrity": "sha512-rGM8h/dMOYoE+oJziTaMna5JyM29DgrSdxdmQQgR9Of7ZqSf13hS0GAQekZYG5tkJhDFPm9A0y6hAN93eFuYoA==",
       "dependencies": {
         "@marko/compiler": {
-          "specifier": "^5.42.11",
-          "resolution": "@marko/compiler@5.42.11"
+          "specifier": "^5.42.13",
+          "resolution": "@marko/compiler@5.42.13"
         },
         "csstype": {
           "specifier": "^3.2.3",
@@ -7435,7 +7433,7 @@
       "resolved": "https://registry.npmjs.org/minimist/-/minimist-1.2.8.tgz",
       "integrity": "sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA=="
     },
-    "mode-watcher@1.1.0(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)": {
+    "mode-watcher@1.1.0(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)": {
       "name": "mode-watcher",
       "version": "1.1.0",
       "resolved": "https://registry.npmjs.org/mode-watcher/-/mode-watcher-1.1.0.tgz",
@@ -7443,21 +7441,21 @@
       "dependencies": {
         "runed": {
           "specifier": "^0.25.0",
-          "resolution": "runed@0.25.0(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)"
+          "resolution": "runed@0.25.0(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)"
         },
         "svelte-toolbelt": {
           "specifier": "^0.7.1",
-          "resolution": "svelte-toolbelt@0.7.1(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)"
+          "resolution": "svelte-toolbelt@0.7.1(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)"
         }
       },
       "peerDependencies": {
         "svelte": "^5.27.0"
       },
       "peerContext": {
-        "svelte": "5.57.2"
+        "svelte": "5.57.3"
       },
       "resolutionContext": {
-        "svelte": "svelte@5.57.2"
+        "svelte": "svelte@5.57.3"
       }
     },
     "mongodb-connection-string-url@7.0.2": {
@@ -7476,11 +7474,11 @@
         }
       }
     },
-    "mongodb@7.7.0": {
+    "mongodb@7.8.0": {
       "name": "mongodb",
-      "version": "7.7.0",
-      "resolved": "https://registry.npmjs.org/mongodb/-/mongodb-7.7.0.tgz",
-      "integrity": "sha512-XG1xXEqyouAV8GCb3PuRaujofeXKpAJAPvXYWZgHl6Dz4QHSJ1nRLl0+GpqaLTwKvC0RFE9truOur34RNFY1nw==",
+      "version": "7.8.0",
+      "resolved": "https://registry.npmjs.org/mongodb/-/mongodb-7.8.0.tgz",
+      "integrity": "sha512-p2NKagbQ41+daACG/ZSvhTzeAo+DoEyWE9Cmpf/SyP3pTC43+X0mwKE/44PpKtCxp5wOxnXz+t2pXEZRSkt9Yg==",
       "dependencies": {
         "@mongodb-js/saslprep": {
           "specifier": "^1.5.0",
@@ -7540,7 +7538,7 @@
       "resolved": "https://registry.npmjs.org/mustache/-/mustache-4.2.0.tgz",
       "integrity": "sha512-71ippSywq5Yb7/tVYyGbkBggbU8H3u5Rz56fH60jGFgr8uHwxs+aSKeqmluIVzM0m0kB7xQjKS6qPfd0b2ZoqQ=="
     },
-    "mysql2@3.24.6(985c4633856c485fa47bd8facbeb12f0e18908b3b61b7196425207f209bcf337)": {
+    "mysql2@3.24.6(9012776e006ef86dbd80bd8b746b9f8a5b0e825ae84bbe3e6043be4fca7d26b6)": {
       "name": "mysql2",
       "version": "3.24.6",
       "resolved": "https://registry.npmjs.org/mysql2/-/mysql2-3.24.6.tgz",
@@ -7579,10 +7577,10 @@
         "@types/node": ">= 8"
       },
       "peerContext": {
-        "@types/node": "26.6.5"
+        "@types/node": "26.6.6"
       },
       "resolutionContext": {
-        "@types/node": "@types/node@26.6.5"
+        "@types/node": "@types/node@26.6.6"
       }
     },
     "named-placeholders@1.1.6": {
@@ -7797,7 +7795,7 @@
       "resolved": "https://registry.npmjs.org/postcss-media-query-parser/-/postcss-media-query-parser-0.2.3.tgz",
       "integrity": "sha512-3sOlxmbKcSHMjlUXQZKQ06jOswE7oVkXPxmZdoB1r5l0q6gTFTQSHxNxOrCccElbW7dxNytifNEo8qidX2Vsig=="
     },
-    "postcss-safe-parser@7.1.0(16a8886a3f3e3d6e383db47a1494d2e4c52fdbde6905568e6ee4df5eb8f4e93b)": {
+    "postcss-safe-parser@7.1.0(9d2d54577e087314723ced4813027813f42d3c432d44ba7eb2846737ffa79937)": {
       "name": "postcss-safe-parser",
       "version": "7.1.0",
       "resolved": "https://registry.npmjs.org/postcss-safe-parser/-/postcss-safe-parser-7.1.0.tgz",
@@ -7806,10 +7804,10 @@
         "postcss": "^8.4.31"
       },
       "peerContext": {
-        "postcss": "8.5.30"
+        "postcss": "8.5.32"
       },
       "resolutionContext": {
-        "postcss": "postcss@8.5.30"
+        "postcss": "postcss@8.5.32"
       }
     },
     "postcss-value-parser@4.2.0": {
@@ -7818,11 +7816,11 @@
       "resolved": "https://registry.npmjs.org/postcss-value-parser/-/postcss-value-parser-4.2.0.tgz",
       "integrity": "sha512-1NNCs6uurfkVbeXG4S8JFT9t19m45ICnif8zWLd5oPSZ50QnwMfK+H3jv408d4jw/7Bttv5axS5IiHoLaVNHeQ=="
     },
-    "postcss@8.5.30": {
+    "postcss@8.5.32": {
       "name": "postcss",
-      "version": "8.5.30",
-      "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.30.tgz",
-      "integrity": "sha512-zkd+e9S1AQHhmaBKye9zlFHWjOwVgqXl1q3ECYy8561K7qxR2cREf/STLskulBFd78k6AOFeA+ff1TtEzk9bAA==",
+      "version": "8.5.32",
+      "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.32.tgz",
+      "integrity": "sha512-LJlKCCAUFKOuZxipUdYw1NzIITEsPcgyOG9LkvRJvuKj/bRzbuRY0ARXvL0pWGpsZvn8jku+LMep2eU0seHp8g==",
       "dependencies": {
         "nanoid": {
           "specifier": "^3.3.20",
@@ -7870,7 +7868,7 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
-          "resolution": "@rcompat/fs@0.39.0"
+          "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/io": {
           "specifier": "^0.16.0",
@@ -7958,11 +7956,11 @@
       "resolved": "https://registry.npmjs.org/raptor-util/-/raptor-util-3.2.0.tgz",
       "integrity": "sha512-uEDMMkBCJvjTqYMBnJNxn+neiS6a0rhybQNA9RaexGor1uvKjwyHA5VcbZMZEuqXhKUWbL+WNS7PhuZVZNB7pw=="
     },
-    "react-dom@19.3.0(408401c323b791d4ac77522b457d5a6bf3ef678df1eb3b80b5a2da71d7ea454a)": {
+    "react-dom@19.3.1(b904e40ac856b19c1b0fcb3b4f5d7cb2dfc992ba8b86b5c26a0117d87d16f01f)": {
       "name": "react-dom",
-      "version": "19.3.0",
-      "resolved": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.0.tgz",
-      "integrity": "sha512-JDk8dgif51OjFoDE70+OT9ICyYr+69HlmihNwp1+Nsfbna3t5sIiCa9ZJktDmQ4/1b/rn26hIAR2uYXDMr5r0Q==",
+      "version": "19.3.1",
+      "resolved": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz",
+      "integrity": "sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==",
       "dependencies": {
         "scheduler": {
           "specifier": "^0.28.0",
@@ -7970,20 +7968,20 @@
         }
       },
       "peerDependencies": {
-        "react": "^19.3.0"
+        "react": "^19.3.1"
       },
       "peerContext": {
-        "react": "19.3.0"
+        "react": "19.3.1"
       },
       "resolutionContext": {
-        "react": "react@19.3.0"
+        "react": "react@19.3.1"
       }
     },
-    "react@19.3.0": {
+    "react@19.3.1": {
       "name": "react",
-      "version": "19.3.0",
-      "resolved": "https://registry.npmjs.org/react/-/react-19.3.0.tgz",
-      "integrity": "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="
+      "version": "19.3.1",
+      "resolved": "https://registry.npmjs.org/react/-/react-19.3.1.tgz",
+      "integrity": "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw=="
     },
     "regex-recursion@6.0.2": {
       "name": "regex-recursion",
@@ -8027,7 +8025,7 @@
       "resolved": "https://registry.npmjs.org/resolve-from/-/resolve-from-5.0.0.tgz",
       "integrity": "sha512-qYg9KP24dD5qka9J47d0aVky0N+b4fTU89LN9iDnjB5waksiC49rvMB0PrUJQGoTmH50XPiqOvAjDfaijGxYZw=="
     },
-    "runed@0.23.4(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)": {
+    "runed@0.23.4(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)": {
       "name": "runed",
       "version": "0.23.4",
       "resolved": "https://registry.npmjs.org/runed/-/runed-0.23.4.tgz",
@@ -8042,13 +8040,13 @@
         "svelte": "^5.7.0"
       },
       "peerContext": {
-        "svelte": "5.57.2"
+        "svelte": "5.57.3"
       },
       "resolutionContext": {
-        "svelte": "svelte@5.57.2"
+        "svelte": "svelte@5.57.3"
       }
     },
-    "runed@0.25.0(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)": {
+    "runed@0.25.0(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)": {
       "name": "runed",
       "version": "0.25.0",
       "resolved": "https://registry.npmjs.org/runed/-/runed-0.25.0.tgz",
@@ -8063,13 +8061,13 @@
         "svelte": "^5.7.0"
       },
       "peerContext": {
-        "svelte": "5.57.2"
+        "svelte": "5.57.3"
       },
       "resolutionContext": {
-        "svelte": "svelte@5.57.2"
+        "svelte": "svelte@5.57.3"
       }
     },
-    "runed@0.35.1(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)": {
+    "runed@0.35.1(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)": {
       "name": "runed",
       "version": "0.35.1",
       "resolved": "https://registry.npmjs.org/runed/-/runed-0.35.1.tgz",
@@ -8098,10 +8096,10 @@
         }
       },
       "peerContext": {
-        "svelte": "5.57.2"
+        "svelte": "5.57.3"
       },
       "resolutionContext": {
-        "svelte": "svelte@5.57.2"
+        "svelte": "svelte@5.57.3"
       }
     },
     "rxjs@7.8.2": {
@@ -8146,7 +8144,7 @@
       "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.5.tgz",
       "integrity": "sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA=="
     },
-    "seroval-plugins@1.6.9(e29f1c0ea6f71640cf69b6767b76cbb8ed65ab6b48a74a0f8122be7bae7b924e)": {
+    "seroval-plugins@1.6.9(27e6b1a7094772ef46ae383390a10e0b4987f0ada173c1460d6a2c7412aa9c0c)": {
       "name": "seroval-plugins",
       "version": "1.6.9",
       "resolved": "https://registry.npmjs.org/seroval-plugins/-/seroval-plugins-1.6.9.tgz",
@@ -8155,17 +8153,17 @@
         "seroval": "^1.0"
       },
       "peerContext": {
-        "seroval": "1.6.9"
+        "seroval": "1.6.12"
       },
       "resolutionContext": {
-        "seroval": "seroval@1.6.9"
+        "seroval": "seroval@1.6.12"
       }
     },
-    "seroval@1.6.9": {
+    "seroval@1.6.12": {
       "name": "seroval",
-      "version": "1.6.9",
-      "resolved": "https://registry.npmjs.org/seroval/-/seroval-1.6.9.tgz",
-      "integrity": "sha512-UeEzHwAK+yl0YLbsvROV1t5yMYEwZZ0CfKYxDvUgS2fO9Vxdf8djqVIB+OuVpuawRNPqw68LE1Du/GMsW2ZPqA=="
+      "version": "1.6.12",
+      "resolved": "https://registry.npmjs.org/seroval/-/seroval-1.6.12.tgz",
+      "integrity": "sha512-CqbIVfk/7GL3ITwZI55lcPbpQbjHZ2DD5cUj4iH7E9YsCfHNJV1mx7yNp86Z84w5IpmkZZS/2s5vPOWmVWSdQg=="
     },
     "shebang-command@2.0.0": {
       "name": "shebang-command",
@@ -8225,23 +8223,23 @@
         }
       }
     },
-    "solid-js@1.9.17": {
+    "solid-js@1.9.18": {
       "name": "solid-js",
-      "version": "1.9.17",
-      "resolved": "https://registry.npmjs.org/solid-js/-/solid-js-1.9.17.tgz",
-      "integrity": "sha512-4GAmLOWPfNV8H9Jfn2LSFTpNEG6jiOKPiwd5lnLGQtehHaX6l3TOLzJqQ7mqwB/3k1Yy3zyumFVopmc/tm34ow==",
+      "version": "1.9.18",
+      "resolved": "https://registry.npmjs.org/solid-js/-/solid-js-1.9.18.tgz",
+      "integrity": "sha512-CHGO5YFk6Y9m/1YSxVtKnXfrW7JD3Tmof8HmR4z6TmCPsS8efo8LnzIR8CQh3cUvffqYm6DWyBFfk8dQw1CNQQ==",
       "dependencies": {
         "csstype": {
           "specifier": "^3.1.0",
           "resolution": "csstype@3.2.3"
         },
         "seroval": {
-          "specifier": "~1.6.8",
-          "resolution": "seroval@1.6.9"
+          "specifier": "~1.6.11",
+          "resolution": "seroval@1.6.12"
         },
         "seroval-plugins": {
           "specifier": "~1.6.8",
-          "resolution": "seroval-plugins@1.6.9(e29f1c0ea6f71640cf69b6767b76cbb8ed65ab6b48a74a0f8122be7bae7b924e)"
+          "resolution": "seroval-plugins@1.6.9(27e6b1a7094772ef46ae383390a10e0b4987f0ada173c1460d6a2c7412aa9c0c)"
         }
       }
     },
@@ -8331,7 +8329,7 @@
         }
       }
     },
-    "svelte-toolbelt@0.10.6(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)": {
+    "svelte-toolbelt@0.10.6(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)": {
       "name": "svelte-toolbelt",
       "version": "0.10.6",
       "resolved": "https://registry.npmjs.org/svelte-toolbelt/-/svelte-toolbelt-0.10.6.tgz",
@@ -8343,7 +8341,7 @@
         },
         "runed": {
           "specifier": "^0.35.1",
-          "resolution": "runed@0.35.1(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)"
+          "resolution": "runed@0.35.1(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)"
         },
         "style-to-object": {
           "specifier": "^1.0.8",
@@ -8354,13 +8352,13 @@
         "svelte": "^5.30.2"
       },
       "peerContext": {
-        "svelte": "5.57.2"
+        "svelte": "5.57.3"
       },
       "resolutionContext": {
-        "svelte": "svelte@5.57.2"
+        "svelte": "svelte@5.57.3"
       }
     },
-    "svelte-toolbelt@0.7.1(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)": {
+    "svelte-toolbelt@0.7.1(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)": {
       "name": "svelte-toolbelt",
       "version": "0.7.1",
       "resolved": "https://registry.npmjs.org/svelte-toolbelt/-/svelte-toolbelt-0.7.1.tgz",
@@ -8372,7 +8370,7 @@
         },
         "runed": {
           "specifier": "^0.23.2",
-          "resolution": "runed@0.23.4(842c556166d7d8f7a5df5965bae41675cef405ae163651497b5e607b4f57e8c3)"
+          "resolution": "runed@0.23.4(0174d7351e53bbdce6b7fc2766e65808daa033f80fe2967e0721fac7c7c5571a)"
         },
         "style-to-object": {
           "specifier": "^1.0.8",
@@ -8383,17 +8381,17 @@
         "svelte": "^5.0.0"
       },
       "peerContext": {
-        "svelte": "5.57.2"
+        "svelte": "5.57.3"
       },
       "resolutionContext": {
-        "svelte": "svelte@5.57.2"
+        "svelte": "svelte@5.57.3"
       }
     },
-    "svelte@5.57.2": {
+    "svelte@5.57.3": {
       "name": "svelte",
-      "version": "5.57.2",
-      "resolved": "https://registry.npmjs.org/svelte/-/svelte-5.57.2.tgz",
-      "integrity": "sha512-1YiPCAXT0Ct6g1vOMmSLa0Nsc3QRMvtDF32ihgglGVrugIuIK38RyDiFNXVDhtQ81TJjSO57NdMw6DyYLqSGDQ==",
+      "version": "5.57.3",
+      "resolved": "https://registry.npmjs.org/svelte/-/svelte-5.57.3.tgz",
+      "integrity": "sha512-5mAftM3SoDV9X0zdF386F9p2pv8iKOwi/KfBS1XnBAkVCKFzVOLHUoa8iGWAt4buoicLmyWVRpuuD5wplXOQsg==",
       "dependencies": {
         "@jridgewell/remapping": {
           "specifier": "^2.3.5",
@@ -8542,7 +8540,7 @@
         }
       }
     },
-    "typescript-eslint@8.71.2(acc06c0750b2121eee4e7a907122693d18035bee3611a4362efe643bead264b8)": {
+    "typescript-eslint@8.71.2(d26170663127852ceeb7e57d8a80d229998b07d4e78ef4086646243c9445b98f)": {
       "name": "typescript-eslint",
       "version": "8.71.2",
       "resolved": "https://registry.npmjs.org/typescript-eslint/-/typescript-eslint-8.71.2.tgz",
@@ -8550,11 +8548,11 @@
       "dependencies": {
         "@typescript-eslint/eslint-plugin": {
           "specifier": "8.71.2",
-          "resolution": "@typescript-eslint/eslint-plugin@8.71.2(d28287a5d31a324e0ab52cf2562d970991b97bc9dc73c3e7026851a02d858ffb)"
+          "resolution": "@typescript-eslint/eslint-plugin@8.71.2(8f106e6b549d3bf6bcf5e6b4b22f951298b9b135ec87d57ab16566711445e62a)"
         },
         "@typescript-eslint/parser": {
           "specifier": "8.71.2",
-          "resolution": "@typescript-eslint/parser@8.71.2(acc06c0750b2121eee4e7a907122693d18035bee3611a4362efe643bead264b8)"
+          "resolution": "@typescript-eslint/parser@8.71.2(d26170663127852ceeb7e57d8a80d229998b07d4e78ef4086646243c9445b98f)"
         },
         "@typescript-eslint/typescript-estree": {
           "specifier": "8.71.2",
@@ -8562,7 +8560,7 @@
         },
         "@typescript-eslint/utils": {
           "specifier": "8.71.2",
-          "resolution": "@typescript-eslint/utils@8.71.2(acc06c0750b2121eee4e7a907122693d18035bee3611a4362efe643bead264b8)"
+          "resolution": "@typescript-eslint/utils@8.71.2(d26170663127852ceeb7e57d8a80d229998b07d4e78ef4086646243c9445b98f)"
         }
       },
       "peerDependencies": {
@@ -8570,11 +8568,11 @@
         "typescript": ">=4.8.4 <6.1.0"
       },
       "peerContext": {
-        "eslint": "10.12.0",
+        "eslint": "10.14.0",
         "typescript": "6.0.3"
       },
       "resolutionContext": {
-        "eslint": "eslint@10.12.0",
+        "eslint": "eslint@10.14.0",
         "typescript": "typescript@6.0.3"
       }
     },
