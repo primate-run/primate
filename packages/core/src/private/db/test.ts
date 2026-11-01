@@ -207,212 +207,217 @@ function setup<D extends DB>(db: D) {
       assert<typeof Sequence.infer.number>().type<number>();
     });
 
-  $store("sequence: starts at one and increases", Sequence, async assert => {
-    const first = await Sequence.insert({ id: "first" });
-    const second = await Sequence.insert({ id: "second" });
-    assert([first.number, second.number]).equals([1, 2]);
-  });
-
-  $store("sequence: deletion never reuses values", Sequence, async assert => {
-    await Sequence.insert({ id: "first" });
-    const second = await Sequence.insert({ id: "second" });
-    await Sequence.delete("second");
-    const third = await Sequence.insert({ id: "third" });
-    assert([second.number, third.number]).equals([2, 3]);
-  });
-
-  $store("sequence: batches allocate in input order", Sequence,
-    async assert => {
-      const rows = await Sequence.insert([
-        { id: "first" }, { id: "second" }, { id: "third" },
-      ]);
-      assert(rows.map(row => row.number)).equals([1, 2, 3]);
+  if (is.defined(db.sequence)) {
+    $store("sequence: starts at one and increases", Sequence, async assert => {
+      const first = await Sequence.insert({ id: "first" });
+      const second = await Sequence.insert({ id: "second" });
+      assert([first.number, second.number]).equals([1, 2]);
     });
 
-  $store("sequence: concurrent inserts are distinct", Sequence,
-    async assert => {
-      const rows = await Promise.all(Array.from({ length: 12 }, (_, index) =>
-        Sequence.insert({ id: `row-${index}` })));
-      assert(new Set(rows.map(row => row.number)).size).equals(rows.length);
+    $store("sequence: deletion never reuses values", Sequence, async assert => {
+      await Sequence.insert({ id: "first" });
+      const second = await Sequence.insert({ id: "second" });
+      await Sequence.delete("second");
+      const third = await Sequence.insert({ id: "third" });
+      assert([second.number, third.number]).equals([2, 3]);
     });
 
-  $store("sequence: concurrent batches reserve disjoint ranges", Sequence,
-    async assert => {
-      const [first, second] = await Promise.all([
-        Sequence.insert([{ id: "a" }, { id: "b" }, { id: "c" }]),
-        Sequence.insert([{ id: "d" }, { id: "e" }, { id: "f" }]),
-      ]);
-      const values = [...first, ...second].map(row => row.number);
-      assert(new Set(values).size).equals(6);
-      assert(first[2].number - first[0].number).equals(2);
-      assert(second[2].number - second[0].number).equals(2);
-    });
-
-  $store("sequence: explicit values advance but never rewind", Sequence,
-    async assert => {
-      await Sequence.insert({ id: "high", number: 100 });
-      const after_high = await Sequence.insert({ id: "generated" });
-      await Sequence.insert({ id: "low", number: 3 });
-      const after_low = await Sequence.insert({ id: "next" });
-      assert([after_high.number, after_low.number]).equals([101, 102]);
-    });
-
-  $store("sequence: concurrent advancement cannot race backwards", Sequence,
-    async assert => {
-      const [explicit, generated] = await Promise.all([
-        Sequence.insert({ id: "explicit", number: 100 }),
-        Sequence.insert({ id: "generated" }),
-      ]);
-      const next = await Sequence.insert({ id: "next" });
-      assert(explicit.number).equals(100);
-      assert(generated.number === 1 || generated.number === 101).true();
-      assert(next.number > 100).true();
-    });
-
-  $store("sequence: failed inserts leave gaps without reuse", Sequence,
-    async assert => {
-      await Sequence.insert({ id: "duplicate" });
-      await throws(assert, Code.pk_duplicate,
-        () => Sequence.insert({ id: "duplicate" }));
-      const next = await Sequence.insert({ id: "next" });
-      assert(next.number).equals(3);
-    });
-
-  test.case("sequence: existing rows initialize the high-water mark",
-    async assert => {
-      const Legacy = store({
-        table: "sequence_existing",
-        db,
-        schema: {
-          id: key.primary(p.string, { generate: false }),
-          number: p.u32,
-        },
+    $store("sequence: batches allocate in input order", Sequence,
+      async assert => {
+        const rows = await Sequence.insert([
+          { id: "first" }, { id: "second" }, { id: "third" },
+        ]);
+        assert(rows.map(row => row.number)).equals([1, 2, 3]);
       });
-      const Current = store({
-        table: "sequence_existing",
+
+    $store("sequence: concurrent inserts are distinct", Sequence,
+      async assert => {
+        const rows = await Promise.all(Array.from({ length: 12 }, (_, index) =>
+          Sequence.insert({ id: `row-${index}` })));
+        assert(new Set(rows.map(row => row.number)).size).equals(rows.length);
+      });
+
+    $store("sequence: concurrent batches reserve disjoint ranges", Sequence,
+      async assert => {
+        const [first, second] = await Promise.all([
+          Sequence.insert([{ id: "a" }, { id: "b" }, { id: "c" }]),
+          Sequence.insert([{ id: "d" }, { id: "e" }, { id: "f" }]),
+        ]);
+        const values = [...first, ...second].map(row => row.number);
+        assert(new Set(values).size).equals(6);
+        assert(first[2].number - first[0].number).equals(2);
+        assert(second[2].number - second[0].number).equals(2);
+      });
+
+    $store("sequence: explicit values advance but never rewind", Sequence,
+      async assert => {
+        await Sequence.insert({ id: "high", number: 100 });
+        const after_high = await Sequence.insert({ id: "generated" });
+        await Sequence.insert({ id: "low", number: 3 });
+        const after_low = await Sequence.insert({ id: "next" });
+        assert([after_high.number, after_low.number]).equals([101, 102]);
+      });
+
+    $store("sequence: concurrent advancement cannot race backwards", Sequence,
+      async assert => {
+        const [explicit, generated] = await Promise.all([
+          Sequence.insert({ id: "explicit", number: 100 }),
+          Sequence.insert({ id: "generated" }),
+        ]);
+        const next = await Sequence.insert({ id: "next" });
+        assert(explicit.number).equals(100);
+        assert(generated.number === 1 || generated.number === 101).true();
+        assert(next.number > 100).true();
+      });
+
+    $store("sequence: failed inserts leave gaps without reuse", Sequence,
+      async assert => {
+        await Sequence.insert({ id: "duplicate" });
+        await throws(assert, Code.pk_duplicate,
+          () => Sequence.insert({ id: "duplicate" }));
+        const next = await Sequence.insert({ id: "next" });
+        assert(next.number).equals(3);
+      });
+
+    test.case("sequence: existing rows initialize the high-water mark",
+      async assert => {
+        const Legacy = store({
+          table: "sequence_existing",
+          db,
+          schema: {
+            id: key.primary(p.string, { generate: false }),
+            number: p.u32,
+          },
+        });
+        const Current = store({
+          table: "sequence_existing",
+          db,
+          schema: {
+            id: key.primary(p.string, { generate: false }),
+            number: p.u32.sequence(),
+          },
+        });
+        await Legacy.create();
+        try {
+          await Legacy.insert({ id: "legacy", number: 40 });
+          const generated = await Current.insert({ id: "current" });
+          assert(generated.number).equals(41);
+        } finally {
+          await Legacy.drop();
+        }
+      });
+
+    test.case("sequence: field rename preserves the counter", async assert => {
+      const Before = store({
+        table: "sequence_rename",
         db,
         schema: {
           id: key.primary(p.string, { generate: false }),
           number: p.u32.sequence(),
         },
       });
-      await Legacy.create();
+      const After = store({
+        table: "sequence_rename",
+        db,
+        schema: {
+          id: key.primary(p.string, { generate: false }),
+          position: p.u32.sequence(),
+        },
+      });
+      await Before.create();
       try {
-        await Legacy.insert({ id: "legacy", number: 40 });
-        const generated = await Current.insert({ id: "current" });
-        assert(generated.number).equals(41);
+        await Before.insert({ id: "before" });
+        await db.schema.alter("sequence_rename", {
+          add: {}, drop: [], rename: [["number", "position"]],
+        });
+        const generated = await After.insert({ id: "after" });
+        assert(generated.position).equals(2);
       } finally {
-        await Legacy.drop();
+        await After.drop();
       }
     });
 
-  test.case("sequence: field rename preserves the counter", async assert => {
-    const Before = store({
-      table: "sequence_rename",
-      db,
-      schema: {
-        id: key.primary(p.string, { generate: false }),
-        number: p.u32.sequence(),
-      },
-    });
-    const After = store({
-      table: "sequence_rename",
-      db,
-      schema: {
-        id: key.primary(p.string, { generate: false }),
-        position: p.u32.sequence(),
-      },
-    });
-    await Before.create();
-    try {
-      await Before.insert({ id: "before" });
-      await db.schema.alter("sequence_rename", {
-        add: {}, drop: [], rename: [["number", "position"]],
-      });
-      const generated = await After.insert({ id: "after" });
-      assert(generated.position).equals(2);
-    } finally {
-      await After.drop();
-    }
-  });
-
-  test.case("sequence: table deletion clears its counter", async assert => {
-    await Sequence.create();
-    await Sequence.insert({ id: "before" });
-    await Sequence.drop();
-    await Sequence.create();
-    try {
-      const generated = await Sequence.insert({ id: "after" });
-      assert(generated.number).equals(1);
-    } finally {
+    test.case("sequence: table deletion clears its counter", async assert => {
+      await Sequence.create();
+      await Sequence.insert({ id: "before" });
       await Sequence.drop();
-    }
-  });
-
-  test.case("sequence: table deletion only clears its own counter",
-    async assert => {
-      const Keeper = store({
-        table: "sequenceza",
-        db,
-        schema: {
-          id: key.primary(p.string, { generate: false }),
-          number: p.u32.sequence(),
-        },
-      });
-      const Unrelated = store({
-        table: "sequence_a",
-        db,
-        schema: {
-          id: key.primary(p.string, { generate: false }),
-          number: p.u32.sequence(),
-        },
-      });
-      await Keeper.create();
-      await Unrelated.create();
+      await Sequence.create();
       try {
-        await Keeper.insert({ id: "first" });
-        await Keeper.insert({ id: "second" });
-        await Keeper.delete("second");
-        await Unrelated.drop();
-        const third = await Keeper.insert({ id: "third" });
-        assert(third.number).equals(3);
+        const generated = await Sequence.insert({ id: "after" });
+        assert(generated.number).equals(1);
       } finally {
-        await Keeper.drop();
-        await Unrelated.drop();
+        await Sequence.drop();
       }
     });
 
-  test.case("sequence: every unsigned width rejects overflow", async assert => {
-    const cases = [
-      ["u8", p.u8.sequence(), 255],
-      ["u16", p.u16.sequence(), 65_535],
-      ["u32", p.u32.sequence(), 4_294_967_295],
-      ["u64", p.u64.sequence(), (1n << 64n) - 1n],
-      ["u128", p.u128.sequence(), (1n << 128n) - 1n],
-    ] as const;
-    for (const [name, sequence, maximum] of cases) {
-      const Width = store({
-        table: `sequence_${name}`,
-        db,
-        schema: {
-          id: key.primary(p.string, { generate: false }),
-          number: sequence,
-        },
+    test.case("sequence: table deletion only clears its own counter",
+      async assert => {
+        const Keeper = store({
+          table: "sequenceza",
+          db,
+          schema: {
+            id: key.primary(p.string, { generate: false }),
+            number: p.u32.sequence(),
+          },
+        });
+        const Unrelated = store({
+          table: "sequence_a",
+          db,
+          schema: {
+            id: key.primary(p.string, { generate: false }),
+            number: p.u32.sequence(),
+          },
+        });
+        await Keeper.create();
+        await Unrelated.create();
+        try {
+          await Keeper.insert({ id: "first" });
+          await Keeper.insert({ id: "second" });
+          await Keeper.delete("second");
+          await Unrelated.drop();
+          const third = await Keeper.insert({ id: "third" });
+          assert(third.number).equals(3);
+        } finally {
+          await Keeper.drop();
+          await Unrelated.drop();
+        }
       });
-      await Width.create();
-      try {
-        const predecessor = is.bigint(maximum) ? maximum - 1n : maximum - 1;
-        await Width.insert({ id: "predecessor", number: predecessor } as any);
-        const generated = await Width.insert({ id: "maximum" });
-        assert(generated.number).equals(maximum);
-        assert((await Width.get("maximum")).number).equals(maximum);
-        await throws(assert, Code.sequence_exhausted,
-          () => Width.insert({ id: "overflow" }));
-      } finally {
-        await Width.drop();
-      }
-    }
-  });
+
+    test.case("sequence: every unsigned width rejects overflow",
+      async assert => {
+        const cases = [
+          ["u8", p.u8.sequence(), 255],
+          ["u16", p.u16.sequence(), 65_535],
+          ["u32", p.u32.sequence(), 4_294_967_295],
+          ["u64", p.u64.sequence(), (1n << 64n) - 1n],
+          ["u128", p.u128.sequence(), (1n << 128n) - 1n],
+        ] as const;
+        for (const [name, sequence, maximum] of cases) {
+          const Width = store({
+            table: `sequence_${name}`,
+            db,
+            schema: {
+              id: key.primary(p.string, { generate: false }),
+              number: sequence,
+            },
+          });
+          await Width.create();
+          try {
+            const predecessor = is.bigint(maximum) ? maximum - 1n : maximum - 1;
+            await Width.insert({
+              id: "predecessor", number: predecessor,
+            } as any);
+            const generated = await Width.insert({ id: "maximum" });
+            assert(generated.number).equals(maximum);
+            assert((await Width.get("maximum")).number).equals(maximum);
+            await throws(assert, Code.sequence_exhausted,
+              () => Width.insert({ id: "overflow" }));
+          } finally {
+            await Width.drop();
+          }
+        }
+      });
+  }
 
   test.case("insert type accepts explicit undefined for write-optional fields",
             assert => {
