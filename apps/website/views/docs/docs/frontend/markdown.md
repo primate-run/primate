@@ -187,8 +187,7 @@ Create an HTML view that uses the table of contents and metadata:
 ```
 
 !!!
-You must have `@primate/html` installed and configured in your `config/app.ts`,
-or alternatively any other frontend for this.
+You must have a frontend installed and configured in your `config/app.ts`.
 !!!
 
 ## Configuration

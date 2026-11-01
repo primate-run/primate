@@ -1,8 +1,8 @@
-import html from "@primate/html";
+import marko from "@primate/marko";
 import config from "primate/config";
 
 export default config({
   modules: [
-    html(),
+    marko(),
   ],
 });

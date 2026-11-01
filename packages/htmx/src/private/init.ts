@@ -1,6 +1,6 @@
 import E from "#errors";
+import transform_html from "#transform";
 import type { Init } from "@primate/core/frontend";
-import transform_html from "@primate/html/transform";
 import p from "pema";
 import is from "@rcompat/is";
 

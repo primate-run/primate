@@ -1,1 +1,1 @@
-export { default } from "@primate/html/render";
+export { default } from "#render";

@@ -9,27 +9,27 @@ Frontend view components are placed in `views`. To use views, add a
 
 ## Serving views
 
-To serve views, install a frontend module, for example `@primate/html`.
+To serve views, install a frontend module, for example `@primate/marko`.
 
 ```sh
-npm install @primate/html
+npm install @primate/marko marko
 ```
 
 Activate the module in your configuration.
 
 ```js
-import html from "@primate/html";
+import marko from "@primate/marko";
 import config from "primate/config";
 
 export default config({
-  modules: [html()],
+  modules: [marko()],
 });
 ```
 
-Create an HTML view in `views`.
+Create a Marko view in `views`.
 
 ```html
-<!-- views/hello.html -->
+<!-- views/hello.marko -->
 <p>Hello, world!</p>
 ```
 
@@ -43,7 +43,7 @@ import route from "primate/route";
 
 export default route({
   get() {
-    return response.view("hello.html");
+    return response.view("hello.marko");
   },
 });
 ```
@@ -95,7 +95,7 @@ import route from "primate/route";
 
 export default route({
   get() {
-    return response.view("hello.html", {}, { partial: true });
+    return response.view("hello.marko", {}, { partial: true });
   },
 });
 ```

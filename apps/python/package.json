@@ -15,7 +15,6 @@
     "test:bun": "bunx --bun proby"
   },
   "dependencies": {
-    "@primate/html": "workspace:^",
     "@primate/native": "workspace:^",
     "@primate/python": "workspace:^",
     "@primate/svelte": "workspace:^",

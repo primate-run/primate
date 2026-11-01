@@ -10,7 +10,8 @@
     "test": "proby"
   },
   "dependencies": {
-    "@primate/html": "workspace:^",
+    "@primate/marko": "workspace:^",
+    "marko": "^6.4.0",
     "pema": "workspace:^",
     "primate": "workspace:^"
   },

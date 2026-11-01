@@ -20,14 +20,15 @@
     "build": "flog run clean && tsc",
     "clean": "rm -rf ./lib",
     "lint": "eslint .",
+    "test": "proby",
     "prepublishOnly": "flog run build"
   },
   "dependencies": {
     "@primate/core": "workspace:^",
-    "@primate/html": "workspace:^",
     "@rcompat/assert": "^0.16.0",
     "@rcompat/error": "^0.11.0",
     "@rcompat/fs": "^0.39.0",
+    "@rcompat/html": "^0.18.0",
     "@rcompat/is": "^0.14.0",
     "@rcompat/runtime": "^0.23.0",
     "@rcompat/string": "^0.24.0",

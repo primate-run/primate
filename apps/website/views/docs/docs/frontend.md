@@ -19,7 +19,6 @@ mix them in the same app.
 | [Vue]                       | ✓   | ✓         | ✓   | ✓       |      | ✓     | ✓    |
 | [Marko]                     | ✓   | ✓         | ✓   | ✓       |      | ✓     | ✓    |
 | *Component-based frontends* |     |           |     |         |      |       |      |
-| [HTML]                      | ✓   |           |     |         |      |       |      |
 | [HTMX]                      | ✓   |           |     |         |      |       |      |
 | [Voby]                      | ✓   |           |     |         |      |       |      |
 | [Web Components]            |     | ✓         |     |         |      |       |      |
@@ -33,7 +32,6 @@ mix them in the same app.
 [Solid]: /docs/frontend/solid
 [Svelte]: /docs/frontend/svelte
 [Vue]: /docs/frontend/vue
-[HTML]: /docs/frontend/html
 [HTMX]: /docs/frontend/htmx
 [Marko]: /docs/frontend/marko
 [Voby]: /docs/frontend/voby
@@ -82,7 +80,7 @@ one model. Suited for complex state and frequent interactions.
 
 ## Component-based frontends
 
-*HTML*, *HTMX*, *Marko*, *Voby*, *Web Components*
+*HTMX*, *Marko*, *Voby*, *Web Components*
 
 Components without CSR. Works well for server-driven pages and simple
 dashboards with minimal client JS.

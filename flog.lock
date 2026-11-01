@@ -16,7 +16,6 @@
         "apps/frontend": "apps/frontend",
         "apps/go": "apps/go",
         "apps/handlebars": "apps/handlebars",
-        "apps/html": "apps/html",
         "apps/htmx": "apps/htmx",
         "apps/js": "apps/js",
         "apps/markdown": "apps/markdown",
@@ -40,7 +39,6 @@
         "packages/eta": "packages/eta",
         "packages/go": "packages/go",
         "packages/handlebars": "packages/handlebars",
-        "packages/html": "packages/html",
         "packages/htmx": "packages/htmx",
         "packages/jsondb": "packages/jsondb",
         "packages/markdown": "packages/markdown",
@@ -81,7 +79,6 @@
         "apps/frontend": "apps/frontend",
         "apps/go": "apps/go",
         "apps/handlebars": "apps/handlebars",
-        "apps/html": "apps/html",
         "apps/htmx": "apps/htmx",
         "apps/js": "apps/js",
         "apps/markdown": "apps/markdown",
@@ -105,7 +102,6 @@
         "packages/eta": "packages/eta",
         "packages/go": "packages/go",
         "packages/handlebars": "packages/handlebars",
-        "packages/html": "packages/html",
         "packages/htmx": "packages/htmx",
         "packages/jsondb": "packages/jsondb",
         "packages/markdown": "packages/markdown",
@@ -227,9 +223,13 @@
     },
     "apps/chat": {
       "dependencies": {
-        "@primate/html": {
+        "@primate/marko": {
           "specifier": "workspace:^",
-          "resolution": "workspace:packages/html"
+          "resolution": "workspace:packages/marko"
+        },
+        "marko": {
+          "specifier": "^6.4.0",
+          "resolution": "marko@6.4.5"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -252,10 +252,6 @@
         "@primate/core": {
           "specifier": "workspace:^",
           "resolution": "workspace:packages/core"
-        },
-        "@primate/html": {
-          "specifier": "workspace:^",
-          "resolution": "workspace:packages/html"
         },
         "@primate/sqlite": {
           "specifier": "workspace:^",
@@ -465,28 +461,6 @@
         }
       }
     },
-    "apps/html": {
-      "dependencies": {
-        "@primate/html": {
-          "specifier": "workspace:^",
-          "resolution": "workspace:packages/html"
-        },
-        "pema": {
-          "specifier": "workspace:^",
-          "resolution": "workspace:packages/pema"
-        },
-        "primate": {
-          "specifier": "workspace:^",
-          "resolution": "workspace:packages/primate"
-        }
-      },
-      "devDependencies": {
-        "@primate/test": {
-          "specifier": "workspace:^",
-          "resolution": "workspace:packages/test"
-        }
-      }
-    },
     "apps/htmx": {
       "dependencies": {
         "@primate/htmx": {
@@ -617,10 +591,6 @@
     },
     "apps/native": {
       "dependencies": {
-        "@primate/html": {
-          "specifier": "workspace:^",
-          "resolution": "workspace:packages/html"
-        },
         "@primate/native": {
           "specifier": "workspace:^",
           "resolution": "workspace:packages/native"
@@ -633,10 +603,6 @@
     },
     "apps/python": {
       "dependencies": {
-        "@primate/html": {
-          "specifier": "workspace:^",
-          "resolution": "workspace:packages/html"
-        },
         "@primate/native": {
           "specifier": "workspace:^",
           "resolution": "workspace:packages/native"
@@ -837,9 +803,13 @@
     },
     "apps/sse": {
       "dependencies": {
-        "@primate/html": {
+        "@primate/marko": {
           "specifier": "workspace:^",
-          "resolution": "workspace:packages/html"
+          "resolution": "workspace:packages/marko"
+        },
+        "marko": {
+          "specifier": "^6.4.0",
+          "resolution": "marko@6.4.5"
         },
         "pema": {
           "specifier": "workspace:^",
@@ -1440,45 +1410,11 @@
         }
       }
     },
-    "packages/html": {
-      "dependencies": {
-        "@primate/core": {
-          "specifier": "workspace:^",
-          "resolution": "workspace:packages/core"
-        },
-        "@rcompat/html": {
-          "specifier": "^0.18.0",
-          "resolution": "@rcompat/html@0.18.0"
-        },
-        "@rcompat/is": {
-          "specifier": "^0.14.0",
-          "resolution": "@rcompat/is@0.14.0"
-        },
-        "@rcompat/string": {
-          "specifier": "^0.24.0",
-          "resolution": "@rcompat/string@0.24.0"
-        },
-        "esbuild": {
-          "specifier": "^0.28.2",
-          "resolution": "esbuild@0.28.2"
-        }
-      },
-      "devDependencies": {
-        "@rcompat/type": {
-          "specifier": "^0.19.0",
-          "resolution": "@rcompat/type@0.19.0"
-        }
-      }
-    },
     "packages/htmx": {
       "dependencies": {
         "@primate/core": {
           "specifier": "workspace:^",
           "resolution": "workspace:packages/core"
-        },
-        "@primate/html": {
-          "specifier": "workspace:^",
-          "resolution": "workspace:packages/html"
         },
         "@rcompat/assert": {
           "specifier": "^0.16.0",
@@ -1491,6 +1427,10 @@
         "@rcompat/fs": {
           "specifier": "^0.39.0",
           "resolution": "@rcompat/fs@0.39.0"
+        },
+        "@rcompat/html": {
+          "specifier": "^0.18.0",
+          "resolution": "@rcompat/html@0.18.0"
         },
         "@rcompat/is": {
           "specifier": "^0.14.0",
@@ -2465,10 +2405,6 @@
       "name": "@app/handlebars",
       "path": "apps/handlebars"
     },
-    "apps/html": {
-      "name": "@app/html",
-      "path": "apps/html"
-    },
     "apps/htmx": {
       "name": "@app/htmx",
       "path": "apps/htmx"
@@ -2565,11 +2501,6 @@
       "name": "@primate/handlebars",
       "version": "0.13.0-pre",
       "path": "packages/handlebars"
-    },
-    "packages/html": {
-      "name": "@primate/html",
-      "version": "0.24.0-pre",
-      "path": "packages/html"
     },
     "packages/htmx": {
       "name": "@primate/htmx",

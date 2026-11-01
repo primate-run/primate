@@ -104,7 +104,6 @@ must be uniquely handled by one frontend.
 | `*.component.ts` | [Angular](/docs/frontend/angular) views         |
 | `*.marko`        | [Marko](/docs/frontend/marko) views             |
 | `*.eta`          | [Eta](/docs/frontend/eta) views                 |
-| `*.html`         | [HTML](/docs/frontend/html) views               |
 | `*.htmx`         | [HTMX](/docs/frontend/htmx) views               |
 | `*.hbs`          | [Handlebars](/docs/frontend/handlebars) views   |
 | `*.webc`         | [Web components](/docs/frontend/web-components) |

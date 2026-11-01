@@ -3,17 +3,16 @@ title: Implement a real-time chat with `WebSocket`
 ---
 
 You can use the `ws` handler to upgrade a `GET` route to `WebSocket`. To use
-this to implement a real-time chat application, first create a HTML client.
+this to implement a real-time chat application, first create a Marko client.
 
 !!!
 This assumes you have [installed and loaded](/guides/load-modules)
-`@primate/html` in your config file.
+`@primate/marko` in your config file.
 !!!
 
 ---
 
-The HTML frontend will automatically extract `<style>` and `<script>` tags and
-bundle them into the rest of your application.
+Marko bundles the component's styles and browser script with the application.
 
 [s=guides/responses/websocket-chat/component]
 

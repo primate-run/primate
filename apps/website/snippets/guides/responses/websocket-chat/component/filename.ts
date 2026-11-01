@@ -1,1 +1,1 @@
-export default () => "views/index.html";
+export default () => "views/index.marko";

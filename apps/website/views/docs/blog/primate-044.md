@@ -11,6 +11,13 @@ If you're new to Primate, we recommend reading the [quickstart] page to get
 started.
 !!!
 
+## Retire the HTML frontend
+
+Primate no longer includes the `@primate/html` frontend. Applications using
+`.html` views should migrate those views to any of the other supported
+frontends, such as Marko, HTMX, Eta or Handlebars. Remove `@primate/html` from
+the application configuration and package manifest after migrating every view.
+
 ## Upgrade one release line at a time
 
 Primate now includes a read-only update guide. Run it from an application to

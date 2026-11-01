@@ -12,7 +12,6 @@
 [![Angular](https://img.shields.io/badge/Angular-DD0031.svg?logo=angular&logoColor=fff&style=for-the-badge)](https://primate.run/docs/frontend/angular)
 [![Eta](https://img.shields.io/badge/Eta-25c2a0.svg?logo=eta&logoColor=fff&style=for-the-badge)](https://primate.run/docs/frontend/eta)
 [![Handlebars](https://img.shields.io/badge/Handlebars-f0772b.svg?logo=handlebars.js&logoColor=fff&textColor=000&style=for-the-badge)](https://primate.run/docs/frontend/handlebars)
-[![HTML](https://img.shields.io/badge/HTML-E34F26.svg?logo=html5&logoColor=fff&style=for-the-badge)](https://primate.run/docs/frontend/html)
 [![HTMX](https://img.shields.io/badge/HTMX-36C?logo=htmx&logoColor=fff&style=for-the-badge)](https://primate.run/docs/frontend/htmx)
 [![Markdown](https://img.shields.io/badge/Markdown-000000.svg?logo=markdown&logoColor=fff&style=for-the-badge)](https://primate.run/docs/frontend/markdown)
 [![Marko](https://img.shields.io/badge/Marko-2596BE.svg?logo=marko&logoColor=fff&style=for-the-badge)](https://primate.run/docs/frontend/marko)

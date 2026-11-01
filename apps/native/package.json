@@ -14,7 +14,6 @@
     "build:windows-x64": "bunx --bun primate build --target windows-x64"
   },
   "dependencies": {
-    "@primate/html": "workspace:^",
     "@primate/native": "workspace:^",
     "primate": "workspace:^"
   }

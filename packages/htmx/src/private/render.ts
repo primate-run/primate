@@ -1,8 +1,8 @@
 import html from "@rcompat/html";
-import type { Dict } from "@rcompat/type";
 import is from "@rcompat/is";
 
 const TAGS = ["script", "style", "template", "textarea"];
+type Dict = Record<string, unknown>;
 
 type Segment = {
   interpolate: boolean;
@@ -48,7 +48,6 @@ function interpolate(template: string, props: Dict) {
     }
     out += template.slice(i, j);
 
-    // brace/quote-aware scan
     let k = j + 2, depth = 1, quote: null | string = null, esc = false;
     while (k < template.length && depth > 0) {
       const ch = template[k++];
@@ -64,8 +63,6 @@ function interpolate(template: string, props: Dict) {
     }
     if (depth > 0) throw new Error("Unbalanced ${...} expression in template");
     const expr = template.slice(j + 2, k - 1);
-
-    // evaluate with props in scope (non-strict by default)
     const value = Function("p", `with (p) { return (${expr}); }`)(props);
     out += html.escape(String(value));
     i = k;
@@ -73,17 +70,7 @@ function interpolate(template: string, props: Dict) {
   return out;
 }
 
-/**
- * Render an HTML template with ${...} interpolation outside shielded tags.
- * - Shield <script>/<style>/<template>/<textarea> so their contents are kept
- * - Escape each interpolated result for HTML text or quoted attributes
- * - Evaluate expressions against the original, unmodified props
- * - Authors can write \${...} (outside shields) to emit a literal ${...}
- *
- * URL protocols and unquoted attributes require separate validation.
- */
 export default function render(template: string, props: Dict): string {
-  // null-prototype view to avoid prototype lookups in `with`
   const p = Object.assign(Object.create(null), props);
 
   return shield(template)

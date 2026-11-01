@@ -1,0 +1,8 @@
+<script>
+  const source = new EventSource("/sse");
+  source.addEventListener("passed", event => {
+    const seconds = Number(event.data);
+    console.log(`${seconds} seconds since connection opened`);
+  });
+  $signal.onabort = () => source.close();
+</script>

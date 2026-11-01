@@ -8,14 +8,14 @@ and the connection lifecycle.
 
 !!!
 This assumes you have [installed and loaded](/guides/load-modules)
-`@primate/html` in your config file.
+`@primate/marko` in your config file.
 !!!
 
 ---
 
 ### 1) Client — subscribe to events
 
-Create an HTML component that subscribes to SSE via `EventSource`.
+Create a Marko component that subscribes to SSE via `EventSource`.
 
 [s=guides/responses/stream-events-with-sse/component]
 
