@@ -4,18 +4,16 @@ epoch: 1793534400000
 author: terrablue
 ---
 
+Today we're announcing Primate 0.44. This release adds one-release-line-at-a-time
+upgrade guidance, catches invalid body route declarations during production
+builds, and introduces JSON dictionary fields and portable Store sequences. It
+also carries private state with browser history entries and resolves application
+aliases in configuration and migration builds.
+
 !!!
 If you're new to Primate, we recommend reading the [quickstart] page to get
 started.
 !!!
-
-## Retire the HTML and Web Components frontends
-
-Primate no longer includes the `@primate/html` and `@primate/webc` frontends.
-Applications using `.html` or `.webc` views should migrate those views to any
-other supported frontend, such as Marko, HTMX, Voby, React or Svelte. Remove the
-retired frontend modules from the application configuration and package
-manifest after migrating every view.
 
 ## Upgrade one release line at a time
 
@@ -234,6 +232,14 @@ This fix is not exclusive to 0.44. It has also shipped as
 guide][go-backend].
 
 ## Upgrade notes
+
+### Migrate from the retired HTML and Web Components frontends
+
+Primate no longer includes the `@primate/html` and `@primate/webc` frontends.
+Applications using `.html` or `.webc` views should migrate those views to any
+other supported frontend, such as Marko, HTMX, Voby, React or Svelte. Remove the
+retired frontend modules from the application configuration and package
+manifest after migrating every view.
 
 ### Add `contentType` beside body schemas
 
