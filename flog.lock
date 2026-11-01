@@ -2426,117 +2426,117 @@
     },
     "packages/angular": {
       "name": "@primate/angular",
-      "version": "0.15.0-pre",
+      "version": "0.15.0",
       "path": "packages/angular"
     },
     "packages/core": {
       "name": "@primate/core",
-      "version": "0.13.0-pre",
+      "version": "0.13.0",
       "path": "packages/core"
     },
     "packages/eta": {
       "name": "@primate/eta",
-      "version": "0.13.0-pre",
+      "version": "0.13.0",
       "path": "packages/eta"
     },
     "packages/go": {
       "name": "@primate/go",
-      "version": "0.13.0-pre",
+      "version": "0.13.0",
       "path": "packages/go"
     },
     "packages/handlebars": {
       "name": "@primate/handlebars",
-      "version": "0.13.0-pre",
+      "version": "0.13.0",
       "path": "packages/handlebars"
     },
     "packages/htmx": {
       "name": "@primate/htmx",
-      "version": "0.31.0-pre",
+      "version": "0.31.0",
       "path": "packages/htmx"
     },
     "packages/jsondb": {
       "name": "@primate/jsondb",
-      "version": "0.7.0-pre",
+      "version": "0.7.0",
       "path": "packages/jsondb"
     },
     "packages/markdown": {
       "name": "@primate/markdown",
-      "version": "0.17.0-pre",
+      "version": "0.17.0",
       "path": "packages/markdown"
     },
     "packages/marko": {
       "name": "@primate/marko",
-      "version": "0.15.0-pre",
+      "version": "0.15.0",
       "path": "packages/marko"
     },
     "packages/mongodb": {
       "name": "@primate/mongodb",
-      "version": "0.13.0-pre",
+      "version": "0.13.0",
       "path": "packages/mongodb"
     },
     "packages/mysql": {
       "name": "@primate/mysql",
-      "version": "0.13.0-pre",
+      "version": "0.13.0",
       "path": "packages/mysql"
     },
     "packages/native": {
       "name": "@primate/native",
-      "version": "0.13.0-pre",
+      "version": "0.13.0",
       "path": "packages/native"
     },
     "packages/oracledb": {
       "name": "@primate/oracledb",
-      "version": "0.7.0-pre",
+      "version": "0.7.0",
       "path": "packages/oracledb"
     },
     "packages/pema": {
       "name": "pema",
-      "version": "0.13.0-pre",
+      "version": "0.13.0",
       "path": "packages/pema"
     },
     "packages/postgresql": {
       "name": "@primate/postgresql",
-      "version": "0.13.0-pre",
+      "version": "0.13.0",
       "path": "packages/postgresql"
     },
     "packages/primate": {
       "name": "primate",
-      "version": "0.44.0-pre",
+      "version": "0.44.0",
       "path": "packages/primate"
     },
     "packages/python": {
       "name": "@primate/python",
-      "version": "0.13.0-pre",
+      "version": "0.13.0",
       "path": "packages/python"
     },
     "packages/react": {
       "name": "@primate/react",
-      "version": "0.24.0-pre",
+      "version": "0.24.0",
       "path": "packages/react"
     },
     "packages/ruby": {
       "name": "@primate/ruby",
-      "version": "0.13.0-pre",
+      "version": "0.13.0",
       "path": "packages/ruby"
     },
     "packages/solid": {
       "name": "@primate/solid",
-      "version": "0.16.0-pre",
+      "version": "0.16.0",
       "path": "packages/solid"
     },
     "packages/sqlite": {
       "name": "@primate/sqlite",
-      "version": "0.15.0-pre",
+      "version": "0.15.0",
       "path": "packages/sqlite"
     },
     "packages/svelte": {
       "name": "@primate/svelte",
-      "version": "0.30.0-pre",
+      "version": "0.30.0",
       "path": "packages/svelte"
     },
     "packages/tailwind": {
       "name": "@primate/tailwind",
-      "version": "0.12.0-pre",
+      "version": "0.12.0",
       "path": "packages/tailwind"
     },
     "packages/test": {
@@ -2546,12 +2546,12 @@
     },
     "packages/voby": {
       "name": "@primate/voby",
-      "version": "0.13.0-pre",
+      "version": "0.13.0",
       "path": "packages/voby"
     },
     "packages/vue": {
       "name": "@primate/vue",
-      "version": "0.23.0-pre",
+      "version": "0.23.0",
       "path": "packages/vue"
     },
     "scripts": {
