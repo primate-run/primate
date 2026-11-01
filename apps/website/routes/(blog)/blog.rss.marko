@@ -1,0 +1,35 @@
+export interface Input {
+  description: string;
+  entries: {
+    description: string;
+    link: string;
+    title: string;
+  }[];
+}
+
+static const xml = {
+  feed_open: `<rss version="2.0">
+  <channel>
+    <title>Primate Blog</title>
+    <link>https://primate.run/blog</link>
+    <description>Primate - `,
+  feed_close: `  </channel>
+</rss>`,
+  description_close: "</description>",
+  item_open: `    <item>
+      <title>`,
+  title_close: `</title>
+      <link>`,
+  link_close: `</link>
+      <guid isPermaLink="true">`,
+  guid_close: `</guid>
+      <description>`,
+  item_close: `</description>
+    </item>`,
+};
+
+-- $!{xml.feed_open}${input.description}$!{xml.description_close}
+<for|entry| of=input.entries>
+  -- $!{xml.item_open}${entry.title}$!{xml.title_close}${entry.link}$!{xml.link_close}${entry.link}$!{xml.guid_close}${entry.description}$!{xml.item_close}
+</for>
+-- $!{xml.feed_close}

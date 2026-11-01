@@ -1079,10 +1079,6 @@
           "specifier": "workspace:^",
           "resolution": "workspace:packages/core"
         },
-        "@primate/html": {
-          "specifier": "workspace:^",
-          "resolution": "workspace:packages/html"
-        },
         "@primate/markdown": {
           "specifier": "workspace:^",
           "resolution": "workspace:packages/markdown"
@@ -1090,10 +1086,6 @@
         "@primate/marko": {
           "specifier": "workspace:^",
           "resolution": "workspace:packages/marko"
-        },
-        "@rcompat/http": {
-          "specifier": "^0.37.0",
-          "resolution": "@rcompat/http@0.37.0"
         },
         "@rcompat/is": {
           "specifier": "^0.14.0",

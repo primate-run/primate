@@ -14,10 +14,8 @@
   },
   "dependencies": {
     "@primate/core": "workspace:^",
-    "@primate/html": "workspace:^",
     "@primate/markdown": "workspace:^",
     "@primate/marko": "workspace:^",
-    "@rcompat/http": "^0.37.0",
     "@rcompat/is": "^0.14.0",
     "@rcompat/runtime": "^0.23.0",
     "@rcompat/string": "^0.24.0",

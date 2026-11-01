@@ -1,4 +1,3 @@
-import html from "@primate/html";
 import markdown from "@primate/markdown";
 import marko from "@primate/marko";
 import config from "primate/config";
@@ -21,7 +20,6 @@ export default config({
     host: "localhost",
   },
   modules: [
-    html(),
     marko(),
     website,
     markdown(markdown_options),

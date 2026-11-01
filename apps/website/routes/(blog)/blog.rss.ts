@@ -1,5 +1,4 @@
 import app from "@/config/app";
-import http from "@rcompat/http";
 import response from "primate/response";
 import route from "primate/route";
 
@@ -19,12 +18,8 @@ export default route({
           description: meta.title,
         };
       });
-    ;
-
-    return response.page({
-      description, entries: blog_posts,
-    }, {
-      headers: { "Content-Type": http.MIME.APPLICATION_XML },
+    return response.page({ description, entries: blog_posts }, {
+      headers: { "Content-Type": "application/rss+xml" },
       partial: true,
     });
   },

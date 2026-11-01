@@ -83,7 +83,16 @@ test.case("grouped website sections preserve public URLs", async assert => {
 
   const feed = await tab.fetch("/blog.rss");
   assert(feed.status).equals(200);
-  assert(await feed.text()).includes("<title>Primate Blog</title>");
+  assert(feed.headers.get("content-type") ?? "")
+    .includes("application/rss+xml");
+  const source = await feed.text();
+  assert(source).includes("<title>Primate Blog</title>");
+  const document = new tab.window.DOMParser().parseFromString(
+    source,
+    "application/xml",
+  );
+  assert(document.querySelector("parsererror")).equals(null);
+  assert(is.null(document.querySelector("rss > channel > item"))).false();
 });
 
 test.case("Pema reference is complete and follows Platforms", async assert => {
