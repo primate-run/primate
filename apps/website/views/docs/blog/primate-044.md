@@ -1,10 +1,8 @@
 ---
 title: Primate 0.44: guided upgrades, earlier route checks and JSON dictionaries
-epoch: 0
+epoch: 1793534400000
 author: terrablue
 ---
-
-This is a living draft for Primate 0.44. The release has not been announced.
 
 !!!
 If you're new to Primate, we recommend reading the [quickstart] page to get
@@ -21,12 +19,13 @@ manifest after migrating every view.
 
 ## Upgrade one release line at a time
 
-Primate now includes a read-only update guide. Run it from an application to
-inspect the installed Primate version and request instructions for the immediate
-next stable release line.
+Primate 0.44 adds a read-only update command. After installing the 0.44 CLI, run
+it from an application to inspect the installed Primate version and request
+instructions for the immediate next stable release line when guide metadata is
+available.
 
 ```bash
-npx primate update
+primate update
 ```
 
 The command resolves the application's installed `primate` package rather than
@@ -34,10 +33,16 @@ reporting the version of a globally installed or otherwise executing CLI. It
 then reads structured, versioned metadata from a Primate-owned endpoint and
 prints required changes, optional recommendations and verification commands.
 
-The guide is deliberately linear. An application on 0.42 receives the 0.42 to
-0.43 transition, not a shortcut to a later release. After completing that
-transition and updating dependencies together, run the command again for the
-next release line.
+The guide is deliberately linear. It returns one release transition at a time
+rather than a shortcut across multiple releases. After completing a transition
+and updating dependencies together, run the command again for the next release
+line.
+
+The command is new in 0.44, so it cannot guide an application from 0.43 to 0.44
+before the 0.44 CLI is installed. Use the upgrade notes in this post for that
+transition. The command also reports unavailable guide metadata as an error; it
+does not treat an unreachable or missing endpoint as proof that an application
+is current.
 
 `primate update` does not install packages, edit application files, run
 migrations or execute downloaded instructions. Metadata is treated only as
@@ -49,14 +54,6 @@ patch suggestion. When metadata has no transition for the installed line, the
 command says that the guide is missing instead of claiming that no migration is
 required. Offline, HTTP, oversized and malformed-response failures are also
 reported explicitly. See [Update guidance][update-guidance].
-
-!!!
-Draft release prerequisite: the checked-in metadata currently describes 0.43
-as current and contains only the 0.42 to 0.43 transition. Before announcing
-0.44, add and verify the 0.43 to 0.44 guide, update the stable release values,
-and separately deploy `/upgrade-guides/v1.json`. The public endpoint still
-returns 404 at the time of this draft.
-!!!
 
 ## Catch invalid body routes during production builds
 
@@ -236,23 +233,6 @@ This fix is not exclusive to 0.44. It has also shipped as
 `@primate/go@0.12.1` for applications on Primate 0.43. See the [Go backend
 guide][go-backend].
 
-## Maintenance and contributor workflow
-
-The 0.44 development line also includes maintenance that is more visible to
-contributors than application users:
-
-- Core's existing lint findings were removed, and task work must not introduce
-  new lint errors or warnings.
-- Runtime, environment and test dependencies were refreshed together so native
-  package resolution follows the supported Node, Bun and Deno behavior.
-- Runtime and platform capabilities in Primate source are expected to use the
-  corresponding `@rcompat/*` packages rather than runtime-specific imports.
-- Website deployment now uses a reviewed stable Flog release instead of a
-  moving development build.
-
-These changes keep the workspace reproducible and portable; they do not add a
-new application API by themselves.
-
 ## Upgrade notes
 
 ### Add `contentType` beside body schemas
@@ -281,14 +261,6 @@ the same non-JSON-field schema.
 Aliases configured in `tsconfig.json` work in the Primate config and migration
 bundle, but not in a module launched directly by Node. Keep direct scripts on
 relative or `#` package imports instead of relying on an application alias.
-
-### Complete the 0.44 update guide before release
-
-The repository's current metadata cannot yet guide a 0.43 application to 0.44.
-Before publication, add the reviewed 0.43 to 0.44 transition, set the current
-stable release only after it exists, deploy the versioned metadata resource and
-verify the public URL. Until then, an HTTP failure from `primate update` is
-expected and must not be described as proof that an application is current.
 
 ## Bug fixes
 

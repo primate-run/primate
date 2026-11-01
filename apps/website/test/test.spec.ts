@@ -267,7 +267,7 @@ test.case("the 0.43 post is listed, routable and syndicated", async assert => {
 });
 
 test.case(
-  "branch-present draft is listed, routable and syndicated",
+  "the 0.44 post is listed, routable and syndicated",
   async assert => {
     await using tab = await browser.open();
     await tab.goto("/blog");
