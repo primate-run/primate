@@ -527,7 +527,8 @@ function setup<D extends DB>(db: D) {
     },
   });
 
-  const USER_STORES = [User, UserN, UserB];
+  const USER_RECORDS = Object.values(USERS);
+  const USER_STORES = [User, UserN, UserB] as const;
 
   for (const S of [UserN, UserB] as const) {
     $store(`insert: batch generates ordered ${S.table} keys`, S,
@@ -653,6 +654,12 @@ function setup<D extends DB>(db: D) {
     },
   });
 
+  /**
+   * Keep schema lifecycle local to each case. Conformance cases alter and drop
+   * schemas, and DDL rollback differs across adapters, so suite-shared tables
+   * would weaken isolation. Reduce remote round trips instead by creating only
+   * the tables a case uses and seeding records with Store batch operations.
+   */
   function $store<S extends Store<any>>(label: string, s: S, body: Body) {
     test.case(label, async assert => {
       await s.create();
@@ -664,17 +671,19 @@ function setup<D extends DB>(db: D) {
     });
   }
 
-  function $user(label: string, body: Body) {
+  function $user(
+    label: string,
+    body: Body,
+    stores: readonly Store<any>[] = [User],
+  ) {
     test.case(label, async assert => {
-      for (const S of USER_STORES) await S.create();
+      for (const S of stores) await S.create();
 
       try {
-        for (const u of Object.values(USERS)) {
-          for (const S of USER_STORES) await (S as Store<any>).insert(u);
-        }
+        for (const S of stores) await S.insert(USER_RECORDS);
         await body(assert);
       } finally {
-        for (const S of USER_STORES) await S.drop();
+        for (const S of stores) await S.drop();
       }
     });
   }
@@ -694,31 +703,32 @@ function setup<D extends DB>(db: D) {
       await Profile.create();
 
       try {
-        const john = await Author.insert({ name: "John" });
-        const bob = await Author.insert({ name: "Bob" });
-        const ned = await Author.insert({ name: "Ned" });
+        const [john, bob, ned] = await Author.insert([
+          { name: "John" },
+          { name: "Bob" },
+          { name: "Ned" },
+        ]);
         const jid = john.id;
         const bid = bob.id;
         const nid = ned.id;
 
-        await Article.insert({ title: "John First Post", author_id: jid });
-        await Article.insert({ title: "John Second Post", author_id: jid });
-        await Article.insert({ title: "Bob Only Post", author_id: bid });
+        const ts = ["foo a", "foo c", "foo d", "foo e", "foo f", "foo g"];
+        await Article.insert([
+          { title: "John First Post", author_id: jid },
+          { title: "John Second Post", author_id: jid },
+          { title: "Bob Only Post", author_id: bid },
+          ...ts.map(title => ({ title, author_id: jid })),
+          { title: "bar x", author_id: jid },
+          { title: "foo b", author_id: bid },
+          { title: "bar y", author_id: bid },
+          { title: "bar z", author_id: nid },
+        ]);
 
         await Profile.insert({
           bio: "John is a writer",
           url: new URL("https://example.com/john"),
           author_id: jid,
         });
-
-        const ts = ["foo a", "foo c", "foo d", "foo e", "foo f", "foo g"];
-        for (const title of ts) await Article.insert({ title, author_id: jid });
-        await Article.insert({ title: "bar x", author_id: jid });
-
-        await Article.insert({ title: "foo b", author_id: bid });
-        await Article.insert({ title: "bar y", author_id: bid });
-
-        await Article.insert({ title: "bar z", author_id: nid });
 
         await body(assert);
       } finally {
@@ -940,7 +950,7 @@ function setup<D extends DB>(db: D) {
       lastname?: string;
       name: string;
     }[]>();
-  });
+  }, USER_STORES);
 
   $user("find: select narrows type", async assert => {
     const select = ["id", "name"] as const;
@@ -953,7 +963,7 @@ function setup<D extends DB>(db: D) {
 
     const users_b = await UserB.find({ select });
     assert(users_b).type<{ id: bigint; name: string }[]>();
-  });
+  }, USER_STORES);
 
   $user("find: basic query", async assert => {
     const result = await User.find({ where: { name: "Ryan" } });
