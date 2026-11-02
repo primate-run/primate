@@ -540,11 +540,16 @@ export default class ServeApp extends App {
     if (!pathname.startsWith(static_root)) return undefined;
 
     if (this.mode === "development") {
-      const client_asset = this.root.join(location.client, pathname);
+      const relative_pathname = pathname.replace(/^\/+/u, "");
+      const client_asset = this.root.join(location.client, relative_pathname);
       const client_response = await this.#try_serve(client_asset);
       if (is.defined(client_response)) return client_response;
 
-      const static_asset = this.root.join("..", location.static, pathname);
+      const static_asset = this.root.join(
+        "..",
+        location.static,
+        relative_pathname,
+      );
       const static_response = await this.#try_serve(static_asset);
       if (is.defined(static_response)) return static_response;
 
