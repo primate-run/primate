@@ -73,6 +73,10 @@ export default {
           href: "/modules",
           title: "Modules",
         },
+        {
+          href: "/testing",
+          title: "Testing",
+        },
       ],
       title: "Framework",
     },
