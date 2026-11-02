@@ -11,6 +11,10 @@ The most common store is the **`DatabaseStore`**, a collection of records with
 a schema and a common interface, backed by a relational or document database.
 This page focuses on database stores, the most widely used.
 
+For method signatures and argument shapes, see the [Store API reference].
+
+[Store API reference]: /api/store
+
 ## Mapping
 
 | Driver         | Maps to    | Examples                          |

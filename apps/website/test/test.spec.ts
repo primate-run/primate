@@ -79,6 +79,7 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/guides/requests/read-body", "h1.guide-title"],
     ["/docs", "main article"],
     ["/docs/routing", "main article"],
+    ["/api/store", "main article"],
     ["/blog", "main.blog"],
     ["/blog/primate-042", "article.blog"],
   ] as const;
@@ -101,6 +102,129 @@ test.case("grouped website sections preserve public URLs", async assert => {
   );
   assert(document.querySelector("parsererror")).equals(null);
   assert(is.null(document.querySelector("rss > channel > item"))).false();
+});
+
+test.case("Store API matches the public application surface", async assert => {
+  await using tab = await browser.open();
+  await tab.goto("/api");
+  await tab.waitfor(() => tab.pathname() === "/api/store");
+  const { document } = tab.window;
+
+  assert(document.title).equals("Primate — Store API");
+  assert(document.querySelector('.navbar a[href="/api"]')
+    ?.getAttribute("aria-current"))
+    .equals("page");
+  assert(is.null(document.querySelector('.sidebar a[href="/api/store"]')))
+    .false();
+  assert([...document.querySelectorAll(".sidebar li.heading")]
+    .map(heading => heading.textContent.trim()))
+    .equals(["Databases"]);
+  assert(document.querySelector('.sidebar a[href="/api/store"]')
+    ?.getAttribute("aria-current"))
+    .equals("page");
+  const article = document.querySelector("main article")?.textContent ?? "";
+  for (const expected of [
+    "primate/store",
+    "function store<",
+    "declare class Store<",
+    "find<",
+    "insert(record",
+    "update(pkv",
+    "delete(pkv",
+  ]) assert(article).includes(expected);
+
+  const members = [
+    ["store()", "store"],
+    ["store.key.primary()", "store-key-primary"],
+    ["store.key.foreign()", "store-key-foreign"],
+    ["store.relation.one()", "store-relation-one"],
+    ["store.relation.many()", "store-relation-many"],
+    ["store.relation.is()", "store-relation-is"],
+    ["Store type", "store-type"],
+    ["Store.Insert type property", "store-insert-type-property"],
+    ["Store.Schema type property", "store-schema-type-property"],
+    ["Store.infer", "store-infer"],
+    ["Store.schema", "store-schema"],
+    ["Store.table", "store-table"],
+    ["Store.db", "store-db"],
+    ["Store.pk", "store-pk"],
+    ["Store.types", "store-types"],
+    ["Store.migrate", "store-migrate"],
+    ["Store.id", "store-id"],
+    ["Store.create()", "store-create"],
+    ["Store.drop()", "store-drop"],
+    ["Store.count()", "store-count"],
+    ["Store.has()", "store-has"],
+    ["Store.get()", "store-get"],
+    ["Store.try()", "store-try"],
+    ["Store.find()", "store-find"],
+    ["Store.first()", "store-first"],
+    ["Store.insert()", "store-insert"],
+    ["Store.update()", "store-update"],
+    ["Store.delete()", "store-delete"],
+    ["Store.extend()", "store-extend"],
+    ["Store.toJSON()", "store-tojson"],
+  ] as const;
+  const headings = [...document.querySelectorAll("main article h2")]
+    .map(heading => heading.textContent.trim());
+  for (const [member, slug] of members) {
+    assert(headings.includes(member)).true();
+    const href = `/api/store#${slug}`;
+    assert(is.null(document.querySelector(`.sidebar a[href="${href}"]`)))
+      .false();
+  }
+
+  const blocks = [...document.querySelectorAll("main article pre")];
+  const has_signature = blocks.find(block =>
+    block.textContent.includes("has(pkv: PKV<T>)"))!;
+  assert(has_signature.querySelector<HTMLAnchorElement>(
+    'a.api-type[href="#pkv-t"]',
+  )?.textContent).equals("PKV");
+  assert(has_signature.textContent).includes(
+    "has(pkv: PKV<T>): Promise<boolean>;",
+  );
+
+  const get_signature = blocks.find(block =>
+    block.textContent.includes("get(pkv: PKV<T>)"))!;
+  for (const href of ["#pkv-t", "#schema-t", "#select-t", "#withinput-r"]) {
+    assert(is.null(get_signature.querySelector(`a.api-type[href="${href}"]`)))
+      .false();
+  }
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    "main article pre a.api-type",
+  )) {
+    assert(link.getAttribute("href")?.startsWith("#")).true();
+    assert(is.null(document.querySelector(link.getAttribute("href")!))).false();
+  }
+
+  const example = blocks.find(block =>
+    block.textContent.includes("const posts = await Post.find"))!;
+  assert(is.null(example.querySelector("a.api-type"))).true();
+  assert(is.null(document.querySelector(
+    'main article a[href="/docs/stores"]',
+  ))).false();
+
+  const markdown = await tab.fetch("/api/store.md");
+  assert(markdown.status).equals(200);
+  assert(await markdown.text()).includes("## `Store.find()`");
+  const removed = await tab.fetch("/api/sqlite");
+  assert(removed.status).equals(404);
+  const guide = await tab.fetch("/docs/stores");
+  assert(guide.status).equals(200);
+  assert(await guide.text()).includes('href="/api/store"');
+
+  for (const width of [1200, 428, 390]) {
+    tab.resize(width);
+    await tab.goto("/api/store");
+    const current_document = tab.window.document;
+    const menu = current_document.querySelector<HTMLButtonElement>(
+      "#docs-menu-button",
+    )!;
+    assert(tab.window.getComputedStyle(menu).display).equals("flex");
+    assert(menu.getAttribute("aria-label"))
+      .equals("Open API reference navigation");
+    assert(current_document.documentElement.scrollWidth <= width).true();
+  }
 });
 
 test.case("update endpoint identifies release lines", async assert => {

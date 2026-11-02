@@ -29,6 +29,13 @@ including WebSockets, TLS, timeouts, connection handling and backpressure. See
 
 [Testing]: /docs/testing
 
+## Store API reference
+
+The website now has a dedicated [Store API reference] with signatures, query
+options, CRUD behavior, and examples for the public `primate/store` API.
+
+[Store API reference]: /api/store
+
 ## A clearer place to learn Primate
 
 The website now has a refreshed design across the homepage, documentation,

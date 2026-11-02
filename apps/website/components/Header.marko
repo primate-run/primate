@@ -7,6 +7,7 @@ import navigate from "primate/navigate";
 
 export interface Input {
   hasSidebar?: boolean;
+  navigationLabel?: string;
   title: string;
 }
 
@@ -127,7 +128,7 @@ static function part(link: string) {
       id="docs-menu-button"
       class="docs-menu-button"
       type="button"
-      aria-label="Open documentation navigation"
+      aria-label=`Open ${input.navigationLabel ?? "Documentation"} navigation`
       aria-controls="docs-navigation"
       aria-expanded="false"
       onClick() { docs_navigation.toggle(); }

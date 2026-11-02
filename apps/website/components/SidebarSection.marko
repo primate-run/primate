@@ -1,4 +1,5 @@
 export interface Input {
+  base: string;
   section: {
     title: string;
     items: Array<{
@@ -16,19 +17,20 @@ export interface Input {
 
 <const/section=input.section>
 <const/path=input.path>
+<const/base=input.base>
 <const/tocItems=(input.toc ?? []).filter((item) => item.depth > 1)>
 
 <li class="heading">${section.title}</li>
 
 <for|item| of=section.items>
   <li class=(item.href === path ? "current" : "")>
-    <a href=`/docs${item.href}` aria-current=(item.href === path ? "page" : undefined)>${item.title}</a>
+    <a href=`${base}${item.href === "/" ? "" : item.href}` aria-current=(item.href === path ? "page" : undefined)>${item.title}</a>
   </li>
 
   <if=item.href === path>
     <for|tocitem| of=tocItems>
       <li class=`depth-${tocitem.depth}`>
-        <a href=`/docs${path === "/" ? "" : path}#${tocitem.slug}`>
+        <a href=`${base}${path === "/" ? "" : path}#${tocitem.slug}`>
           <for|part, i| of=tocitem.text.split(/`([^`]+)`/)>
             <if=i % 2>
               <code>${part}</code>

@@ -6,8 +6,20 @@ export default {
   ],
   navbar: [
     { label: "Docs", link: "/docs" },
+    { label: "API", link: "/api" },
     { label: "Guides", link: "/guides" },
     { label: "Blog", link: "/blog" },
+  ],
+  apiSidebar: [
+    {
+      items: [
+        {
+          href: "/store",
+          title: "Store",
+        },
+      ],
+      title: "Databases",
+    },
   ],
   sidebar: [
     {

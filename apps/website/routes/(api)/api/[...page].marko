@@ -1,0 +1,19 @@
+import Static from "@/components/Static";
+import theme from "@/config/theme";
+
+export interface Input {
+  content: string;
+  toc: Array<{
+    depth: number;
+    slug: string;
+    text: string;
+  }>;
+  path: string;
+}
+
+<Static
+  ...input
+  base="/api"
+  navigationLabel="API reference"
+  sidebar=theme.apiSidebar
+/>

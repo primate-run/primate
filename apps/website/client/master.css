@@ -555,6 +555,12 @@ pre.shiki {
   background: var(--code-bg) !important;
 }
 
+pre.shiki .api-type {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
 table {
   border-collapse: collapse;
   width: 100%;

@@ -4,7 +4,16 @@ import Sidebar from "@/components/Sidebar";
 import theme from "@/config/theme";
 
 export interface Input {
+  base?: string;
   content: string;
+  navigationLabel?: string;
+  sidebar?: Array<{
+    title: string;
+    items: Array<{
+      title: string;
+      href: string;
+    }>;
+  }>;
   toc: Array<{
     depth: number;
     slug: string;
@@ -13,19 +22,26 @@ export interface Input {
   path: string;
 }
 
-<const/sidebar=theme.sidebar>
+<const/base=input.base ?? "/docs">
+<const/sidebar=input.sidebar ?? theme.sidebar>
 <const/flattened=(sidebar ?? []).flatMap((item) => item.items)>
 <const/index=flattened.findIndex((item) => item.href === input.path)>
 <const/previous=flattened[index - 1]>
 <const/next=flattened[index + 1]>
 <const/pageTitle=input.toc[0]?.text ?? "Docs">
 
-<Header title=pageTitle hasSidebar=(sidebar !== undefined)/>
+<Header
+  title=pageTitle
+  hasSidebar=(sidebar !== undefined)
+  navigationLabel=input.navigationLabel
+/>
 
 <main>
   <if=sidebar !== undefined>
     <Sidebar
       sidebar=sidebar
+      base=base
+      label=(input.navigationLabel ?? "Documentation")
       toc=input.toc
       path=input.path
     />
@@ -38,14 +54,14 @@ export interface Input {
       <span class="prev">
         <if=previous !== undefined>
           <div class="heading">Previous</div>
-          <a href=("/docs" + previous.href)>${previous.title}</a>
+          <a href=(base + (previous.href === "/" ? "" : previous.href))>${previous.title}</a>
         </if>
       </span>
 
       <span class="next">
         <if=next !== undefined>
           <div class="heading">Next</div>
-          <a href=("/docs" + next.href)>${next.title}</a>
+          <a href=(base + (next.href === "/" ? "" : next.href))>${next.title}</a>
         </if>
       </span>
     </div>

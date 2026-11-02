@@ -57,6 +57,93 @@ function make_captions(captionline: string) {
 const toIcon = (id: string) =>
   `<svg class="icon" width="16" height="16"><use href="#${id}"></use></svg>`;
 
+const api_types: Record<string, { href: string; title: string }> = {
+  $Set: { href: "#set-t", title: "Fields accepted by Store.update()" },
+  AllowedFKType: {
+    href: "#allowedpktype",
+    title: "Pema types allowed for foreign keys",
+  },
+  AllowedPKType: {
+    href: "#allowedpktype",
+    title: "Pema types allowed for primary keys",
+  },
+  BigIntOperators: {
+    href: "#where-t",
+    title: "Query operators for bigint fields",
+  },
+  DateOperators: {
+    href: "#where-t",
+    title: "Query operators for datetime fields",
+  },
+  ForeignKey: {
+    href: "#store-key-foreign",
+    title: "Foreign-key schema descriptor",
+  },
+  InferRecord: { href: "#schema-t", title: "Inferred base record" },
+  Init: { href: "#storeinput", title: "Store factory input" },
+  Insertable: { href: "#insertable-t", title: "Store insertion input" },
+  ManyRelation: { href: "#relation", title: "To-many relation descriptor" },
+  NumberOperators: {
+    href: "#where-t",
+    title: "Query operators for number fields",
+  },
+  OneRelation: { href: "#relation", title: "To-one relation descriptor" },
+  PKV: { href: "#pkv-t", title: "Store primary-key value" },
+  PrimaryKey: {
+    href: "#store-key-primary",
+    title: "Primary-key schema descriptor",
+  },
+  Projected: { href: "#select-t", title: "Projected record result" },
+  QueryOperators: { href: "#where-t", title: "Field query operators" },
+  Relation: { href: "#relation", title: "Store relation descriptor" },
+  Schema: { href: "#schema-t", title: "Complete parsed store record" },
+  Select: { href: "#select-t", title: "Selected record fields" },
+  SelectKey: { href: "#select-t", title: "Selectable record field" },
+  Sort: { href: "#select-t", title: "Record sort order" },
+  Store: { href: "#store-type", title: "Database-backed Store type" },
+  StoreField: { href: "#storeinput", title: "Store schema field" },
+  StoreInput: { href: "#storeinput", title: "Store schema input" },
+  StringOperators: {
+    href: "#where-t",
+    title: "Query operators for string fields",
+  },
+  Where: { href: "#where-t", title: "Store query conditions" },
+  WithInput: { href: "#withinput-r", title: "Relation loading input" },
+  WithQuery: { href: "#withquery", title: "Related-record query" },
+};
+
+function escape_html(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function escape_regexp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function link_api_types(highlighted: string) {
+  const names = Object.keys(api_types).toSorted((a, b) => b.length - a.length);
+  const pattern = new RegExp(
+    `(^|[^\\w$])(${names.map(escape_regexp).join("|")})(?![\\w$])`,
+    "g",
+  );
+
+  return highlighted.replace(/>([^<]+)</g, (_match, text: string) => {
+    const linked = text.replace(pattern, (_token, prefix, name: string) => {
+      const reference = api_types[name];
+      const href = escape_html(reference.href);
+      const title = escape_html(reference.title);
+      return `${prefix}<a class="api-type" href="${href}" title="${title}">`
+        + `${escape_html(name)}</a>`;
+    });
+    return `>${linked}<`;
+  });
+}
+
 export default {
   marked: {
     hooks: {
@@ -88,14 +175,16 @@ export default {
     },
     renderer: {
       code(token: { lang?: string; text: string }) {
-        const [lang] = token.lang!.split(" ");
-        const value = highlighter.codeToHtml(token.text, {
+        const options = token.lang?.split(/\s+/) ?? [];
+        const lang = options[0] ?? "text";
+        let value = highlighter.codeToHtml(token.text, {
           lang,
           themes: {
             dark: "nord",
             light: "nord",
           },
         });
+        if (options.includes("api-types")) value = link_api_types(value);
         const clipboard = `
           <div class="to-clipboard">
             <svg class="copy" width="16" height="16">
