@@ -238,7 +238,9 @@ main {
 .sidebar {
   padding: 1.4rem 1.6rem 3rem var(--prs-page-padding-side);
   width: var(--sidebar-width);
-  position: fixed;
+  position: sticky;
+  top: var(--height);
+  align-self: start;
   overflow-y: auto;
   border-right: 1px solid var(--border);
   height: calc(100vh - var(--height));
@@ -877,6 +879,7 @@ pre.shiki .line {
     max-width: calc(100vw - 4rem);
     padding: 0 2.4rem;
     pointer-events: none;
+    position: fixed;
     top: var(--height);
     transform: translateX(-100%);
     transition:
