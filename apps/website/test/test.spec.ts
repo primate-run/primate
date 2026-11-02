@@ -7,6 +7,14 @@ import ParseError from "pema/ParseError";
 const browser = test.setup(import.meta.dirname);
 const csr = env.try("CSR") !== "0";
 
+type TestWindow = Awaited<ReturnType<typeof browser.open>>["window"];
+type Document = TestWindow["document"];
+type Element = InstanceType<TestWindow["Element"]>;
+type HTMLButtonElement = InstanceType<TestWindow["HTMLButtonElement"]>;
+type HTMLElement = InstanceType<TestWindow["HTMLElement"]>;
+type HTMLLinkElement = InstanceType<TestWindow["HTMLLinkElement"]>;
+type HTMLScriptElement = InstanceType<TestWindow["HTMLScriptElement"]>;
+
 test.ended(() => browser.close());
 
 const description = (document: Document) => document.head
@@ -196,7 +204,8 @@ test.case("docs navigation adapts across responsive widths", async assert => {
     "#docs-menu-backdrop",
   )!;
 
-  assert(menu().nextElementSibling?.classList.contains("home")).true();
+  const home = menu().nextElementSibling as Element | null;
+  assert(home?.classList.contains("home")).true();
   assert(menu().getAttribute("aria-controls")).equals("docs-navigation");
   assert(menu().getAttribute("aria-expanded")).equals("false");
 
