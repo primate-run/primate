@@ -127,13 +127,35 @@
 
 ## Release branches and versions
 
+- Use [`RELEASE.md`](RELEASE.md) when planning or creating release and
+  next-development-cycle tasks. A release and its next cycle are separate
+  reviewed Repopack tasks.
 - `master` may track prerelease work for the next Primate line.
 - Patch releases may need to target maintenance branches such as `0.40`; do not assume version bumps belong on `master`.
 - For npm patch work, confirm the target branch and currently published version before changing package versions.
+- For every user-facing feature or bug fix, update the current draft release
+  blog post in the same task, along with the relevant documentation. Do not
+  present internal-only maintenance as a user-facing change. On a maintenance
+  branch, update that line's release draft rather than an unrelated draft on
+  `master`. The release task must still audit the complete merged diff for
+  omissions.
+- When a change may require user action during upgrade, review
+  `apps/website/config/updates.ts` and record the proposed actionable step in
+  the task and draft release guidance while developing the change. Do not expose
+  a speculative transition. Keep the live `current` value on the latest shipped
+  release until the actual release task; that task finalizes transitions against
+  the release blog and merged code.
 
 ## Website deployment
 
-- The Repopack website app is `web`.
+- The stable Repopack website app is `web`, sourced from the stable release
+  branch. Discover its configured address with `rp --json app info web`; its
+  current Repopack address is `https://primate.repopack.app`, and its public URL
+  is `https://primate.run`.
+- The separate development app is `web-master` at
+  `https://primate-master.repopack.app`; it tracks `master` and is not the
+  stable release deployment target.
 - Its Containerfile is `apps/website/Containerfile`.
-- The public app URL is `https://primate-web.repopack.app`.
-- If deploying, ensure the app source branch contains the Containerfile, run `rp app deploy web`, and verify the public URL returns HTTP 200.
+- If deploying a stable release, ensure the `web` source branch contains the
+  Containerfile, run `rp app deploy web`, verify its configured Repopack address,
+  and verify the public `https://primate.run` release paths return HTTP 200.
