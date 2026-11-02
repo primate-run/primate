@@ -88,6 +88,15 @@ operator must authorize publication and deployment.
 - [ ] Build the production website and at least one representative production
       application. Inspect publish/build artifacts for expected files, versions,
       source maps/externals and absence of private or source-only files.
+- [ ] Run `flog run smoke:development`. This packs the candidate `primate`,
+      `@primate/core`, and `pema`, then creates separate lockfile-free consumers
+      under Node and Bun. Each fresh install resolves the declared external
+      dependency ranges, records the runtime and resolved `@rcompat/fs` version,
+      starts `primate dev`, and requests the server-rendered route, emitted CSS
+      and JavaScript, and a static asset. This is the release gate for both
+      maintenance and main-line candidates, including the 0.44 no-lockfile
+      regression and future runtime/dependency updates. Keep the focused Core
+      development-mode test as the faster package-test signal.
 - [ ] Run a clean publish preflight, normally:
 
       ```bash
