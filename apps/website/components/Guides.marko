@@ -41,36 +41,19 @@ export interface Input {
 
   .examples {
     position: relative;
-    padding: 72px 0;
+    padding: clamp(6rem, 8vw, 10rem) 0;
     overflow: hidden;
     isolation: isolate;
   }
 
   .examples__bg {
     position: absolute;
-    inset: -10% -10%;
+    inset: 0;
     background: radial-gradient(
-        60rem 30rem at 12% -8%,
-        color-mix(in srgb, var(--primary) 26%, transparent),
-        transparent 60%
-      ),
-      radial-gradient(
-        44rem 22rem at 98% 18%,
-        color-mix(in srgb, var(--primary) 18%, transparent),
-        transparent 60%
-      ),
-      repeating-linear-gradient(
-        to right,
-        color-mix(in srgb, var(--fg) 5%, transparent) 0 1px,
-        transparent 1px 28px
-      ),
-      repeating-linear-gradient(
-        to bottom,
-        color-mix(in srgb, var(--fg) 5%, transparent) 0 1px,
-        transparent 1px 28px
+        55rem 35rem at 100% 0,
+        color-mix(in srgb, var(--primary) 10%, transparent),
+        transparent 75%
       );
-    filter: blur(48px);
-    opacity: 0.1;
     pointer-events: none;
     z-index: 0;
   }
@@ -78,7 +61,7 @@ export interface Input {
   .examples__inner {
     position: relative;
     z-index: 1;
-    max-width: 1100px;
+    max-width: 132rem;
     margin: 0 auto;
     padding: 0 var(--prs-page-padding-side);
   }
@@ -87,29 +70,28 @@ export interface Input {
     position: static;
     display: grid;
     gap: 0.6rem;
-    margin-bottom: 1.6rem;
+    margin-bottom: 4rem;
   }
 
   .examples__title {
-    font-size: clamp(2.8rem, 3.2vw + 1rem, 4.2rem);
-    line-height: 1.1;
+    font-size: clamp(3.4rem, 4.2vw, 5.8rem);
+    line-height: 1.05;
     margin: 0;
-    text-align: center;
-    margin-bottom: 10px;
+    text-align: left;
+    margin-bottom: 1rem;
   }
 
   .examples__lead {
     margin: 0;
     color: var(--fg2);
     font-size: 1.7rem;
-    text-align: center;
-    margin-bottom: 20px;
+    text-align: left;
   }
 
   .example-groups {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2rem 3rem;
+    gap: 1.6rem;
   }
 
   @media (max-width: 1100px) {
@@ -126,17 +108,21 @@ export interface Input {
 
   .example-group {
     min-width: 0;
+    padding: 2.2rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 12px;
   }
 
   .example-group__title {
-    margin: 0 0 0.8rem;
-    padding: 6px 10px;
-    font-size: 14px;
+    margin: 0 0 1.4rem;
+    padding: 0 0 1rem;
+    font-size: 1.2rem;
     text-transform: uppercase;
-    color: var(--fg);
-    background: color-mix(in srgb, var(--fg) 7%, transparent);
-    border-radius: 4px;
-    font-weight: normal;
+    letter-spacing: 0.1em;
+    color: var(--heading);
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
   }
 
   .example-list {
@@ -144,7 +130,7 @@ export interface Input {
     padding: 0;
     margin: 0;
     display: grid;
-    gap: 6px;
+    gap: 0.2rem;
   }
 
   .example-list li {

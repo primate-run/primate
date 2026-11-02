@@ -81,7 +81,12 @@ static function parseSection(html: string) {
 
 <style>
   .breadcrumbs {
-    font-size: 14px;
+    display: inline-flex;
+    gap: 0.6rem;
+    align-items: center;
+    font-size: 1.3rem;
+    color: var(--heading);
+    margin-bottom: 2.4rem;
   }
 
   .guide .breadcrumbs a {
@@ -93,20 +98,30 @@ static function parseSection(html: string) {
   }
 
   .guide h1 {
-    margin-bottom: 10px;
-    font-size: 30px;
+    margin-bottom: 4rem;
+    font-size: clamp(3.4rem, 4vw, 5rem);
   }
 
   .guide-grid {
     display: grid;
-    gap: 35px;
+    gap: 2.4rem;
   }
 
   .guide-row {
     display: grid;
-    gap: 35px;
+    gap: clamp(2.4rem, 5vw, 6rem);
     grid-template-columns: 2fr 3fr;
     align-items: start;
+    padding: 2.4rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .guide-row .col {
+    min-width: 0;
+  }
+
+  .guide-row pre {
+    margin-top: 0;
   }
 
   .guide-row > :only-child {

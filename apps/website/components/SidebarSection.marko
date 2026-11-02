@@ -22,7 +22,7 @@ export interface Input {
 
 <for|item| of=section.items>
   <li class=(item.href === path ? "current" : "")>
-    <a href=`/docs${item.href}`>${item.title}</a>
+    <a href=`/docs${item.href}` aria-current=(item.href === path ? "page" : undefined)>${item.title}</a>
   </li>
 
   <if=item.href === path>

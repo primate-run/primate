@@ -1,4 +1,11 @@
 <footer>
+  <div class="footer-brand">
+    <a href="/" aria-label="Primate home">
+      <img src="/logo.svg" alt="" aria-hidden="true">
+      <strong>Primate</strong>
+    </a>
+    <p>Build the web your way.</p>
+  </div>
   <nav>
     <a href="/docs">Docs</a>
     <a href="/guides">Guides</a>
@@ -18,27 +25,55 @@
 <style>
   footer {
     border-top: 1px solid var(--border);
-    padding: 25px 0;
+    background: var(--surface);
+    padding: 5rem var(--prs-page-padding-side) 3rem;
+  }
+
+  .footer-brand,
+  footer nav {
+    max-width: 120rem;
+    margin-inline: auto;
+  }
+
+  .footer-brand a {
+    display: inline-flex;
+    gap: 1rem;
+    align-items: center;
+    color: var(--fg);
+    font-size: 1.8rem;
+    letter-spacing: -0.03em;
+  }
+
+  .footer-brand img {
+    width: 2rem;
+    height: 2.8rem;
+  }
+
+  .footer-brand p {
+    margin: 0.6rem 0 3rem;
+    color: var(--fg2);
+    font-size: 1.4rem;
   }
 
   footer nav {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 0 var(--prs-page-padding-side);
     display: flex;
-    gap: 1.4rem;
+    gap: 1rem 2rem;
     flex-wrap: wrap;
-    color: var(--heading);
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    color: var(--fg2);
+    font-size: 1.3rem;
   }
 
   footer nav a {
-    color: var(--heading);
+    color: var(--fg2);
     text-decoration: none;
     border-bottom: 1px dashed transparent;
   }
 
   footer nav a:hover {
     border-bottom-color: var(--primary);
+    color: var(--primary-strong);
   }
 
   footer .license {
@@ -47,6 +82,13 @@
   }
 
   footer .license a {
-    color: var(--fg);
+    color: var(--primary-strong);
+  }
+
+  @media (max-width: 680px) {
+    footer .license {
+      flex-basis: 100%;
+      text-align: left;
+    }
   }
 </style>

@@ -284,6 +284,29 @@ test.case("docs navigation adapts across responsive widths", async assert => {
   assert(document().querySelector("#docs-menu-button")).equals(null);
 });
 
+test.case("code example tabs expose and update their selected state",
+  async assert => {
+    await using tab = await browser.open();
+    await tab.goto("/docs/quickstart");
+    const example = tab.window.document.querySelector(".tabbed")!;
+    const buttons = example.querySelectorAll<HTMLButtonElement>(
+      ".captions button",
+    );
+    const panels = example.querySelectorAll(".tabs > div");
+
+    assert(buttons.length).equals(3);
+    assert(buttons[0].getAttribute("aria-pressed")).equals("true");
+    assert(buttons[1].getAttribute("aria-pressed")).equals("false");
+
+    if (!csr) return;
+
+    buttons[1].click();
+    assert(buttons[0].getAttribute("aria-pressed")).equals("false");
+    assert(buttons[1].getAttribute("aria-pressed")).equals("true");
+    assert(panels[0].classList.contains("hidden")).true();
+    assert(panels[1].classList.contains("hidden")).false();
+  });
+
 test.case("the 0.43 post is listed, routable and syndicated", async assert => {
   await using tab = await browser.open();
   await tab.goto("/blog");

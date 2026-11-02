@@ -44,12 +44,14 @@ function make_captions(captionline: string) {
       `<span${i === 0 ? " class='active'" : ""}>${filename}</span>`)
       .join("")}</span>`
     : "";
+  const buttons = captions.map((caption, i) => {
+    const active = i === 0;
+    return `<button type="button" aria-pressed="${active}"
+      ${active ? "class='active'" : ""}>${caption}</button>`;
+  }).join("");
 
   return `<span class="captionline">
-    <span class="captions">${captions.map((caption, i) =>
-    `<span${i === 0 ? " class='active'" : ""}>${caption}</span>`)
-      .join("")
-    }</span>${filename_block}</span>`;
+    <span class="captions">${buttons}</span>${filename_block}</span>`;
 }
 
 const toIcon = (id: string) =>

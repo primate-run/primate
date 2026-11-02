@@ -1,4 +1,5 @@
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import { date } from "@/components/dateTime";
 
 export interface Input {
@@ -44,29 +45,37 @@ static function iso(epoch: number) {
   </article>
 </main>
 
+<Footer/>
+
 <style>
   .blog {
     padding-top: var(--height);
   }
 
   .blog .title {
-    padding: 0 18px;
+    margin-bottom: 3rem;
   }
 
   .blog .entries {
     list-style: none;
     padding: 0;
     margin: 0;
+    display: grid;
+    gap: 1.4rem;
   }
 
   .blog .entry {
-    padding: 18px;
-    border-radius: 5px;
+    padding: 2.4rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 12px;
     list-style-type: none;
+    transition: border-color 160ms ease, transform 160ms ease;
   }
 
   .blog .entry:hover {
-    background: var(--caption-bg);
+    border-color: var(--primary);
+    transform: translateY(-2px);
   }
 
   .blog .entry > a {
@@ -76,9 +85,9 @@ static function iso(epoch: number) {
   }
 
   .blog .entry__title {
-    margin: 0 0 0.45rem;
+    margin: 0 0 1rem;
     line-height: 1.25;
-    letter-spacing: -0.01em;
+    font-size: clamp(2rem, 2.5vw, 2.8rem);
   }
 
   .blog .entry__excerpt {
@@ -88,18 +97,19 @@ static function iso(epoch: number) {
   }
 
   .blog .entry__meta {
-    margin-top: 5px;
-    font-size: 14px;
-    color: var(--fg1);
+    margin-top: 1.8rem;
+    font-size: 1.2rem;
+    color: var(--heading);
+    font-family: droid-sans-mono, ui-monospace, monospace;
   }
 
   @media (max-width: 700px) {
     .blog .entry {
-      padding: 1.3rem 0 1.5rem;
+      padding: 1.8rem;
     }
 
     .blog .entry__excerpt {
-      font-size: 1rem;
+      font-size: 1.4rem;
     }
   }
 </style>

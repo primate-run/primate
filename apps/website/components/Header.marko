@@ -31,10 +31,11 @@ static function part(link: string) {
 
       document.querySelectorAll<HTMLAnchorElement>(".navbar > li > a")
         .forEach(link => {
-          link.classList.toggle(
-            "active",
-            part(new URL(link.href).pathname) === part(window.location.pathname),
-          );
+          const active = part(new URL(link.href).pathname)
+            === part(window.location.pathname);
+          link.classList.toggle("active", active);
+          if (active) link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
         });
 
       document.querySelectorAll(".copy").forEach((snippet) => {
@@ -82,6 +83,7 @@ static function part(link: string) {
             () => {
               captions.forEach((_caption, j) => {
                 _caption.classList.toggle("active", i === j);
+                _caption.setAttribute("aria-pressed", String(i === j));
               });
 
               filenames.forEach((item, j) => {
@@ -134,9 +136,8 @@ static function part(link: string) {
     </button>
   </if>
 
-  <a class="home" href="/">
-    <img src="/logo.svg" alt="Primate Logo">
-    <span>Primate</span>
+  <a class="home" href="/" aria-label="Primate home">
+    <img src="/logo.svg" alt="">
   </a>
 
   <div class="search"></div>
@@ -147,6 +148,7 @@ static function part(link: string) {
         <a
           href=link
           class=(part(link) === currentPart ? "active" : "")
+          aria-current=(part(link) === currentPart ? "page" : undefined)
         >
           ${label}
         </a>
@@ -170,7 +172,7 @@ static function part(link: string) {
     </button>
 
     <for|link| of=theme.links>
-      <a class="ic external-link" href=link.href>
+      <a class="ic external-link" href=link.href aria-label=link.icon>
         <Icon name=link.icon/>
       </a>
     </for>

@@ -28,3 +28,9 @@ including WebSockets, TLS, timeouts, connection handling and backpressure. See
 [Testing] for the complete lifecycle and isolation contract.
 
 [Testing]: /docs/testing
+
+## A clearer place to learn Primate
+
+The website now has a refreshed design across the homepage, documentation,
+guides and blog. More readable code examples, clearer navigation and a more
+consistent light and dark appearance make it easier to find your way around.
