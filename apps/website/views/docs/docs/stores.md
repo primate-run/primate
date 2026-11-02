@@ -512,8 +512,19 @@ ledger IDs, and an applied child whose parent is absent.
 
 `migration status` shows applied heads and pending revisions. `migration apply`
 runs each pending declaration once and records its revision ID in the ledger.
-Before reading or replacing the ledger, `status`, `apply`, and the confirmed
-0.42 upgrade claim an `apply` row in a companion
+The built `build/migrate.js status` command only reads existing ledger and lock
+tables; when the ledger is absent, it treats every bundled revision as
+unapplied without creating either table. It does not execute migration bodies,
+so it can use database credentials limited to schema inspection and reads. The
+built status command still rejects an unfinished 0.42 upgrade recovery recorded
+in an existing lock table.
+
+Built status does not acquire a write lock, so its result is not necessarily an
+atomic snapshot if an apply or upgrade is running concurrently. Run it when
+migration activity is quiescent when a stable deployment gate is required.
+
+Before reading or replacing the ledger, `apply`, development `migration status`,
+and the confirmed 0.42 upgrade claim an `apply` row in a companion
 `<table>__primate_lock` table in the configured migration database. An
 overlapping apply or upgrade fails before running a migration body, snapshotting
 or replacing the ledger. Ordinary success and errors release the claim, so a

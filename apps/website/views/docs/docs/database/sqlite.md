@@ -24,13 +24,20 @@ import sqlite from "@primate/sqlite";
 export default sqlite({
   // database: ":memory:",        // in-memory (default)
   // database: "/var/data.db",     // file path (persists)
+  // readonly: true,                // reject database writes
 });
 ```
 
 ## Options
 
-| option   | type     | default      | description                              |
-| -------- | -------- | ------------ | ---------------------------------------- |
-| database | `string` | `":memory:"` | Path to a database file, or `":memory:"` |
+| option   | type      | default      | description                              |
+| -------- | --------- | ------------ | ---------------------------------------- |
+| database | `string`  | `":memory:"` | Path to a database file, or `":memory:"` |
+| readonly | `boolean` | `false`      | Open the database without write access   |
 
 `":memory:"` uses an in-memory database. It does **not** persist across runs.
+
+Set `readonly: true` when a process must only inspect an existing database, such
+as a status-only deployment check. Migration apply requires a writable SQLite
+configuration. Inspecting migrations against a missing file reports an empty,
+uninitialized database without creating the file.

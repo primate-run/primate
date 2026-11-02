@@ -66,7 +66,9 @@ const migrations = (applied: string[] = []): MigrationEntry[] => [{
 test.case("production migration status reports pending and clean", async (
   assert,
 ) => {
-  const pending = fixture(migrations());
+  const db = new MemoryDB();
+  const runs: string[] = [];
+  const pending = fixture(migrations(runs), db);
   assert(await migration_status(pending.facade, pending.migrations)).equals({
     applied: [],
     applied_heads: [],
@@ -76,10 +78,15 @@ test.case("production migration status reports pending and clean", async (
     })),
     status: "pending",
   });
+  assert(Object.keys(db.client)).equals([]);
+  assert(runs).equals([]);
 
   await apply_migrations(pending.facade, pending.migrations);
+  const before = structuredClone(db.client);
   assert((await migration_status(pending.facade, pending.migrations)).status)
     .equals("clean");
+  assert(db.client).equals(before);
+  assert(runs).equals(["first", "second"]);
 });
 
 test.case("production migrations apply in topological order", async assert => {
@@ -106,17 +113,26 @@ test.case("status and apply reject unresolved upgrade recovery", async (
   const config = { db, table: "migration" };
   const token = crypto.randomUUID();
   await migration_store.begin_upgrade_recovery(config, token);
+  const before_status = structuredClone(db.client);
 
-  for (const operation of [migration_status, apply_migrations]) {
-    let message = "";
-    try {
-      await operation(fixture_.facade, entries);
-    } catch (error) {
-      message = (error as Error).message;
-    }
-    assert(message).includes("upgrade recovery");
-    assert(message).includes("Retry the matching migration upgrade");
+  let status_message = "";
+  try {
+    await migration_status(fixture_.facade, entries);
+  } catch (error) {
+    status_message = (error as Error).message;
   }
+  assert(status_message).includes("upgrade recovery");
+  assert(status_message).includes("Retry the matching migration upgrade");
+  assert(db.client).equals(before_status);
+
+  let apply_message = "";
+  try {
+    await apply_migrations(fixture_.facade, entries);
+  } catch (error) {
+    apply_message = (error as Error).message;
+  }
+  assert(apply_message).includes("upgrade recovery");
+  assert(apply_message).includes("Retry the matching migration upgrade");
   assert(applied).equals([]);
 
   await migration_store.finish_upgrade_recovery(config, token);
@@ -209,6 +225,7 @@ test.case("production applies merge-only migrations", async assert => {
 
 test.case("duplicate migration IDs fail before applying", async assert => {
   const applied: string[] = [];
+  const db = new MemoryDB();
   const fixture_ = fixture([{
     id: "00000001",
     name: "first.ts",
@@ -219,7 +236,15 @@ test.case("duplicate migration IDs fail before applying", async assert => {
     name: "second.ts",
     parents: [],
     run: () => applied.push("second"),
-  }]);
+  }], db);
+  const status = await migration_entrypoint(
+    fixture_.facade,
+    fixture_.migrations,
+    ["status", "--json"],
+  );
+  assert(status.code).equals(1);
+  assert(Object.keys(db.client)).equals([]);
+
   const result = await migration_entrypoint(
     fixture_.facade,
     fixture_.migrations,
@@ -236,6 +261,8 @@ test.case("duplicate migration IDs fail before applying", async assert => {
 test.case("unknown applied IDs fail status", async assert => {
   const fixture_ = fixture(migrations());
   await apply_migrations(fixture_.facade, fixture_.migrations);
+  const db = fixture_.facade.config("migrations")!.db as MemoryDB;
+  const before = structuredClone(db.client);
   const result = await migration_entrypoint(
     fixture_.facade,
     [],
@@ -243,6 +270,7 @@ test.case("unknown applied IDs fail status", async assert => {
   );
   assert(result.code).equals(1);
   assert(JSON.parse(result.output).error).includes("unknown applied ID");
+  assert(db.client).equals(before);
 });
 
 test.case("migration entrypoint has stable status exit codes", async assert => {

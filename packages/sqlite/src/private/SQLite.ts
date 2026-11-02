@@ -13,6 +13,7 @@ import base, { replace_sql_parameters } from "@primate/core/db";
 import E from "@primate/core/db/errors";
 import sql from "@primate/core/db/sql";
 import assert from "@rcompat/assert";
+import fs from "@rcompat/fs";
 import is from "@rcompat/is";
 import type { PrimitiveParam } from "@rcompat/sqlite";
 import Client from "@rcompat/sqlite";
@@ -26,7 +27,10 @@ type CMP_OPERATOR = ">" | ">=" | "<" | "<=";
 const BIND_BY = "$";
 const Q = sql.Q;
 
-const schema = p({ database: p.string.default(":memory:") });
+const schema = p({
+  database: p.string.default(":memory:"),
+  readonly: p.boolean.default(false),
+});
 
 function like_to_glob(pattern: string) {
   return pattern
@@ -159,6 +163,7 @@ function columns_to_types(type: string): DataKey[] {
 }
 
 export default class SQLite implements SQLDB<Client> {
+  #database: string;
   #factory: () => Client;
   #client?: Client;
   #debug = false;
@@ -169,7 +174,11 @@ export default class SQLite implements SQLDB<Client> {
 
   constructor(config?: typeof schema.input, options?: { debug?: boolean }) {
     const parsed = schema.parse(config);
-    this.#factory = () => new Client(parsed.database, { safeIntegers: true });
+    this.#database = parsed.database;
+    this.#factory = () => new Client(parsed.database, {
+      readonly: parsed.readonly,
+      safeIntegers: true,
+    });
     this.#debug = options?.debug ?? false;
   }
 
@@ -225,6 +234,42 @@ export default class SQLite implements SQLDB<Client> {
     return Number(this.#run(query, binds).changes);
   }
 
+  #introspect(db: Client, table: string): Dict<DataKey[]> | null {
+    type PragmaRow = { name: string; type: string };
+    const statement = db.prepare(`PRAGMA table_info(${sql.quote(table)})`);
+    let rows: PragmaRow[];
+    try {
+      rows = statement.all() as PragmaRow[];
+    } finally {
+      statement.close();
+    }
+    if (rows.length === 0) return null;
+
+    const result: Dict<DataKey[]> = {};
+    for (const row of rows) {
+      const candidates = columns_to_types(row.type);
+      if (candidates.length > 0) result[row.name] = candidates;
+    }
+    return result;
+  }
+
+  async #introspect_readonly(table: string) {
+    if (is.defined(this.#client) || this.#database === ":memory:") {
+      return this.#introspect(this.#db, table);
+    }
+    if (!await fs.ref(this.#database).exists()) return null;
+
+    const db = new Client(this.#database, {
+      readonly: true,
+      safeIntegers: true,
+    });
+    try {
+      return this.#introspect(db, table);
+    } finally {
+      db.close();
+    }
+  }
+
   #capture(table: string, query: string, binds: Binds) {
     if (!this.#debug) return;
 
@@ -271,22 +316,9 @@ export default class SQLite implements SQLDB<Client> {
         this.#db.exec(`DELETE FROM "__primate_sequences"
           WHERE SUBSTR("id", 1, LENGTH(?)) = ?`, `${table}.`, `${table}.`);
       },
-      introspect: (table): Dict<DataKey[]> | null => {
-        type PragmaRow = { name: string; type: string };
-        const rows = this.#all<PragmaRow>(
-          `PRAGMA table_info(${sql.quote(table)})`,
-        );
-        if (rows.length === 0) return null;
-
-        const result: Dict<DataKey[]> = {};
-        for (const row of rows) {
-          const candidates = columns_to_types(row.type);
-          if (candidates.length > 0) result[row.name] = candidates;
-        }
-        return result;
-      },
-      alter: (table, diff) => {
-        const existing = this.schema.introspect(table);
+      introspect: table => this.#introspect_readonly(table),
+      alter: async (table, diff) => {
+        const existing = await this.schema.introspect(table);
         if (is.null(existing)) throw E.table_not_found(table);
 
         for (const [from, to] of diff.rename) {
@@ -960,7 +992,7 @@ export default class SQLite implements SQLDB<Client> {
   }
 
   close() {
-    this.#db.close();
+    this.#client?.close();
   }
 
   sql(query: string): Promise<void>;

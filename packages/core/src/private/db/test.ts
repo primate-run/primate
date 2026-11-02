@@ -4,6 +4,7 @@ import { Code } from "#db/errors";
 import {
   apply_migrations,
   type MigrationEntry,
+  migration_status,
 } from "#db/migration/production";
 import migration_store from "#db/migration/store";
 import {
@@ -2970,6 +2971,15 @@ function apply(db: DB, table: string, migrations: MigrationEntry[]) {
   return apply_migrations(facade, migrations);
 }
 
+function status(db: DB, table: string, migrations: MigrationEntry[]) {
+  const facade = {
+    config(path: string) {
+      if (path === "migrations") return { db, table };
+    },
+  } as AppFacade;
+  return migration_status(facade, migrations);
+}
+
 async function upgrade(db: DB, table: string, plan: UpgradePlan) {
   const root = await runtime.projectRoot();
   const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
@@ -2985,6 +2995,7 @@ const migration = {
   apply,
   beginUpgradeRecovery: migration_store.begin_upgrade_recovery,
   exclusive: migration_store.exclusive,
+  status,
   upgrade,
 };
 const db_test = Object.assign(setup, { migration });

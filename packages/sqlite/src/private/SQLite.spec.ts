@@ -13,6 +13,44 @@ async function remove_file(path: string) {
   if (await file.exists()) await file.remove();
 }
 
+test.case("migration status does not create or change its database", async (
+  assert,
+) => {
+  const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+  const file = fs.ref(database);
+  const table = "migration";
+  const migrations = [{
+    id: "00000001",
+    name: "first.ts",
+    parents: [],
+  }];
+  const empty = new SQLite({ database });
+  let applying: SQLite | undefined;
+  let readonly: SQLite | undefined;
+  try {
+    const pending = await baseTest.migration.status(empty, table, migrations);
+    assert(pending.status).equals("pending");
+    empty.close();
+    assert(await file.exists()).false();
+
+    applying = new SQLite({ database });
+    await baseTest.migration.apply(applying, table, migrations);
+    applying.close();
+    const before = await file.bytes();
+
+    readonly = new SQLite({ database, readonly: true });
+    const clean = await baseTest.migration.status(readonly, table, migrations);
+    assert(clean.status).equals("clean");
+    readonly.close();
+    assert(Array.from(await file.bytes())).equals(Array.from(before));
+  } finally {
+    empty.close();
+    applying?.close();
+    readonly?.close();
+    await remove_file(database);
+  }
+});
+
 test.case("migration claims are exclusive across database instances",
   async assert => {
     const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;

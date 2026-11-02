@@ -69,6 +69,7 @@ test.ended(async () => {
     "development-failure.db",
     "development-success.db",
     "failure.db",
+    "recovery.db",
     "unsupported-development.db",
     "unsupported-production.db",
   ]) {
@@ -595,9 +596,19 @@ test.case("production requires migration before serve", async assert => {
     PRIMATE_MIGRATION_TEST_DB: "./artifact.db",
     PRIMATE_MIGRATION_TEST_KEEPALIVE: "1",
   };
-  const pending = await run("migrate.js", ["status", "--json"], env);
+  const readonly_env = {
+    ...env,
+    PRIMATE_MIGRATION_TEST_FAIL: "1",
+    PRIMATE_MIGRATION_TEST_READ_ONLY: "1",
+  };
+  const pending = await run(
+    "migrate.js",
+    ["status", "--json"],
+    readonly_env,
+  );
   assert(pending.code).equals(2);
   assert(JSON.parse(pending.stdout).status).equals("pending");
+  assert(await fixture.join("artifact.db").exists()).false();
 
   const blocked = await run("server.js", [], env);
   assert(blocked.code).equals(1);
@@ -608,10 +619,12 @@ test.case("production requires migration before serve", async assert => {
   assert(applied.code).equals(0);
   assert(JSON.parse(applied.stdout).status).equals("clean");
 
-  const clean = await run("migrate.js", ["status", "--json"], env);
+  const before_status = await fixture.join("artifact.db").text();
+  const clean = await run("migrate.js", ["status", "--json"], readonly_env);
   assert(clean.timed_out).false();
   assert(clean.code).equals(0);
   assert(JSON.parse(clean.stdout).status).equals("clean");
+  assert(await fixture.join("artifact.db").text()).equals(before_status);
 
   const reapplied = await run("migrate.js", ["apply", "--json"], env);
   assert(reapplied.code).equals(0);
@@ -647,6 +660,32 @@ test.case("production artifact rejects an unknown applied revision", async (
   assert(server.stderr.includes("unknown applied ID")).true();
 
   await remove("ahead.db");
+});
+
+test.case("production status detects recovery without changing it", async (
+  assert,
+) => {
+  await prepare();
+  const database = fixture.join("recovery.db");
+  const contents = JSON.stringify({
+    migration__primate_lock: [{
+      id: "upgrade",
+      owner: crypto.randomUUID(),
+      acquired: new Date().toISOString(),
+    }],
+  });
+  await database.write(contents);
+  const before_status = await database.text();
+
+  const status = await run("migrate.js", ["status", "--json"], {
+    PRIMATE_MIGRATION_TEST_DB: database.path,
+    PRIMATE_MIGRATION_TEST_READ_ONLY: "1",
+  });
+  assert(status.code).equals(1);
+  assert(JSON.parse(status.stderr).error).includes("upgrade recovery");
+  assert(await database.text()).equals(before_status);
+
+  await remove("recovery.db");
 });
 
 test.case("production artifact exits 1 for command failures", async assert => {

@@ -46,8 +46,14 @@ export async function migration_status(
   migrations: MigrationEntry[],
 ): Promise<MigrationStatus> {
   const config = migration_config(facade);
-  return await migration_store_module.exclusive(config,
-    () => migration_status_unlocked(config, migrations));
+  const applied = await migration_store_module.read(config);
+  const plan = migration_plan(migrations, applied.map(({ id }) => id));
+  return {
+    ...plan,
+    pending: plan.pending.map(({ id, name, parents }) => ({
+      id, name, parents,
+    })),
+  };
 }
 
 export async function apply_migrations(

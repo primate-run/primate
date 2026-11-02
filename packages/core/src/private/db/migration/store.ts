@@ -81,6 +81,19 @@ async function upgrade_recovery(store_config: MigrationStoreConfig) {
   return await Lock.try(UPGRADE);
 }
 
+async function assert_recovered_readonly(store_config: MigrationStoreConfig) {
+  const { db, table } = store_config;
+  const lock_table = `${table}__primate_lock`;
+  if (is.null(await db.schema.introspect(lock_table, "id"))) return;
+  const recovery = await create_lock(store_config).try(UPGRADE);
+  if (is.defined(recovery)) {
+    throw db_errors.migration_upgrade_recovery_pending(
+      lock_table,
+      recovery.acquired,
+    );
+  }
+}
+
 async function assert_recovered(store_config: MigrationStoreConfig) {
   const recovery = await upgrade_recovery(store_config);
   if (is.defined(recovery)) {
@@ -146,6 +159,14 @@ async function exclusive<O>(
   }
 }
 
+async function read(store_config: MigrationStoreConfig) {
+  assert_supported(store_config);
+  await assert_recovered_readonly(store_config);
+  const { db, table } = store_config;
+  if (is.null(await db.schema.introspect(table, "id"))) return [];
+  return create(store_config).find({ sort: { id: "desc" } });
+}
+
 async function load() {
   return create(await config());
 }
@@ -158,6 +179,7 @@ const migration_store = {
   exclusive,
   finish_upgrade_recovery,
   load,
+  read,
   upgrade_recovery,
 };
 
