@@ -34,6 +34,48 @@ test.case("static", async assert => {
   assert(response.status).equals(http.Status.NOT_FOUND);
 });
 
+test.case(
+  "redirect cookies reach the target and later requests",
+  async assert => {
+    await using tab = await browser.open();
+    await tab.goto("/redirect-cookie");
+    assert(tab.window.location.pathname).equals("/redirect-cookie-target");
+    assert(tab.get("body").text()).equals("accepted");
+    assert(await (await tab.window.fetch("/redirect-cookie-target")).text())
+      .equals("accepted");
+  },
+);
+
+test.case(
+  "external redirects are not dispatched to local routes",
+  async assert => {
+    await using tab = await browser.open();
+    await tab.goto("/");
+
+    const manual = await tab.window.fetch("/redirect-external", {
+      redirect: "manual",
+    });
+    assert(manual.status).equals(http.Status.FOUND);
+    assert(manual.headers.get("location"))
+      .equals("http://127.0.0.1:1/static");
+
+    let error = "";
+    try {
+      await tab.window.fetch("/redirect-external", { redirect: "error" });
+    } catch (cause) {
+      error = (cause as Error).message;
+    }
+    assert(error).equals("Redirect not allowed");
+
+    try {
+      await tab.window.fetch("/redirect-external");
+    } catch {
+      return;
+    }
+    throw new Error("external redirect unexpectedly used local application");
+  },
+);
+
 test.case("dynamic", async assert => {
   await using tab = await browser.open();
   const valid = {

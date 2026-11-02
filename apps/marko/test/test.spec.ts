@@ -74,7 +74,7 @@ test.case("Head renders metadata outside the body", async assert => {
   assert(document.body.querySelector("#head-template-text")).equals(null);
 
   if (ssr) {
-    const html = await (await fetch(tab.window.location.href)).text();
+    const html = await (await tab.fetch(tab.window.location.pathname)).text();
     assert([...html.matchAll(/<title(?=[\s>])/gu)].length).equals(1);
     assert([
       ...html.matchAll(

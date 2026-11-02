@@ -98,7 +98,7 @@ export default async function build_server(app: BuildApp) {
       ? { outfile: app.path.build.join("server.js").path }
       : { outdir: app.path.build.path },
     bundle: true,
-    minify: app.mode === "production",
+    minify: app.mode !== "development",
     sourcemap: app.mode === "production" ? "linked" : false,
     sourcesContent: false,
     platform: "node",

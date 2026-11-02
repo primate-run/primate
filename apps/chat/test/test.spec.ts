@@ -1,6 +1,6 @@
 import test from "@primate/test";
 
-const browser = test.setup(import.meta.dirname);
+const browser = test.setup(import.meta.dirname, { transport: true });
 
 test.ended(async () => await browser.close());
 

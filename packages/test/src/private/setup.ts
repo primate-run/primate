@@ -5,6 +5,17 @@ import type { Element } from "happy-dom";
 import { Browser } from "happy-dom";
 import is from "@rcompat/is";
 
+const test_origin = "https://primate.test";
+
+type Options = {
+  transport?: boolean;
+};
+
+type RequestHooks = {
+  prepare?(url: string, init: RequestInit): RequestInit;
+  response?(response: Response, url: string): void;
+};
+
 function Selector(element: Element | null) {
   return {
     get() {
@@ -39,24 +50,164 @@ function Selector(element: Element | null) {
   };
 }
 
-export default function setup(dirname: string) {
+export default function setup(dirname: string, setup_options: Options = {}) {
   const ready = (async () => {
     const root = await runtime.projectRoot(dirname);
-    const build_app = await build(root, { mode: "production" });
-    const app = await build_app.serve();
+    const build_app = await build(root, {
+      mode: setup_options.transport === true ? "production" : "testing",
+    });
+    if (setup_options.transport === true) {
+      const server = await build_app.serve();
+      const browser = new Browser({
+        settings: {
+          enableJavaScriptEvaluation: true,
+          suppressInsecureJavaScriptEnvironmentWarning: true,
+        },
+      });
+      return {
+        browser,
+        origin: server.url,
+        request: async (url: string, init: RequestInit = {}) => {
+          const response = await globalThis.fetch(url, init);
+          return {
+            redirected: response.redirected,
+            response,
+            url: response.url,
+          };
+        },
+        root,
+        stop: () => server.stop(),
+      };
+    }
+
+    const app = await build_app.test();
+
+    async function request(
+      url: string,
+      init: RequestInit = {},
+      redirects = 0,
+      hooks: RequestHooks = {},
+    ): Promise<{ redirected: boolean; response: Response; url: string }> {
+      const prepared = hooks.prepare?.(url, init) ?? init;
+      const response = await app.request(new Request(url, prepared));
+      hooks.response?.(response, url);
+      const location = response.headers.get("location");
+      if (is.null(location) || ![301, 302, 303, 307, 308].includes(
+        response.status,
+      )) {
+        return { redirected: redirects > 0, response, url };
+      }
+      if (prepared.redirect === "manual") {
+        return { redirected: redirects > 0, response, url };
+      }
+      if (prepared.redirect === "error") {
+        throw new TypeError("Redirect not allowed");
+      }
+      if (redirects === 20) throw new TypeError("Too many redirects");
+
+      const method = prepared.method?.toUpperCase() ?? "GET";
+      const rewrite = response.status === 303
+        || ((response.status === 301 || response.status === 302)
+          && method === "POST");
+      const next_init = rewrite
+        ? { ...prepared, body: undefined, method: "GET" }
+        : prepared;
+      const next_url = new URL(location, url);
+      if (next_url.origin !== new URL(url).origin) {
+        const headers = new Headers(next_init.headers);
+        for (const name of ["authorization", "cookie", "proxy-authorization"]) {
+          headers.delete(name);
+        }
+        const external_init = hooks.prepare?.(next_url.href, {
+          ...next_init,
+          headers,
+        }) ?? { ...next_init, headers };
+        const external = await globalThis.fetch(next_url, external_init);
+        return {
+          redirected: true,
+          response: external,
+          url: external.url,
+        };
+      }
+      return request(next_url.href, next_init, redirects + 1, hooks);
+    }
+
     const browser = new Browser({
       settings: {
         enableJavaScriptEvaluation: true,
+        fetch: {
+          interceptor: {
+            async beforeAsyncRequest({ request: intercepted, window }) {
+              if (new URL(intercepted.url).origin !== test_origin) return;
+              const headers = new Headers();
+              intercepted.headers.forEach((value, name) => {
+                headers.append(name, value);
+              });
+              const method = intercepted.method.toUpperCase();
+              const body = method === "GET" || method === "HEAD"
+                ? undefined
+                : await intercepted.arrayBuffer();
+              const { redirected, response, url } = await request(
+                intercepted.url,
+                {
+                  body,
+                  headers,
+                  method,
+                  redirect: intercepted.redirect,
+                },
+                0,
+                {
+                  prepare(target_url, init) {
+                    const next_headers = new Headers(init.headers);
+                    next_headers.delete("cookie");
+                    const cookies = browser.defaultContext.cookieContainer
+                      .getCookies(new window.URL(target_url), false)
+                      .map(cookie => `${cookie.key}=${cookie.value ?? ""}`)
+                      .join("; ");
+                    if (intercepted.credentials !== "omit"
+                      && cookies.length > 0) {
+                      next_headers.set("cookie", cookies);
+                    }
+                    return { ...init, headers: next_headers };
+                  },
+                  response(received) {
+                    for (const cookie of received.headers.getSetCookie()) {
+                      window.document.cookie = cookie;
+                    }
+                  },
+                },
+              );
+              const result = new window.Response(
+                response.body as ConstructorParameters<
+                  typeof window.Response
+                >[0],
+                {
+                  headers: Object.fromEntries(response.headers),
+                  status: response.status,
+                  statusText: response.statusText,
+                },
+              );
+              Object.assign(result, { redirected, url });
+              return result;
+            },
+          },
+        },
         suppressInsecureJavaScriptEnvironmentWarning: true,
       },
     });
 
-    return { server: app, browser, root };
+    return {
+      browser,
+      origin: test_origin,
+      request,
+      root,
+      stop: () => app.stop(),
+    };
   })();
   async function close() {
-    const { server, browser } = await ready;
+    const { browser, stop } = await ready;
     await browser.close();
-    server.stop();
+    stop();
   }
 
   return {
@@ -70,7 +221,7 @@ export default function setup(dirname: string) {
       })));
     },
     async open() {
-      const { server, browser } = await ready;
+      const { browser, origin, request } = await ready;
       const page = browser.newPage();
 
       async function polyfill() {
@@ -98,13 +249,18 @@ export default function setup(dirname: string) {
         `);
       }
 
+      const resolve_url = (url: string) => url.startsWith("/")
+        ? origin + url
+        : new URL(url, origin).href;
+
       function basefetch(url: string, options?: RequestInit) {
-        return globalThis.fetch(`${server.url}${url}`, options ?? {});
+        return request(resolve_url(url), options)
+          .then(({ response }) => response);
       }
 
       return {
         async goto(url: string) {
-          await page.goto(`${server.url}${url}`);
+          await page.goto(resolve_url(url));
           await page.waitUntilComplete();
           await polyfill();
         },
