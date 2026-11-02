@@ -7,16 +7,15 @@ author: terrablue
 ## Test requests without a network server
 
 Primate now provides an in-process request harness for application tests. It
-builds and initializes the real application, then sends standard `Request`
-objects through the same request-to-response pipeline used by the HTTP server:
+builds and initializes the real application, then constructs requests from a
+URL and optional `RequestInit` before using the same request-to-response
+pipeline as the HTTP server:
 
 ```ts
 import test from "primate/test";
 
 await using app = await test(import.meta.dirname);
-const response = await app.request(
-  new Request("https://example.test/api/items"),
-);
+const response = await app.request("https://example.test/api/items");
 ```
 
 The harness covers routing, hooks, request data and schemas, static assets,

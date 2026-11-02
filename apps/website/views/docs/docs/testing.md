@@ -7,25 +7,28 @@ title: Testing
 ## In-process requests
 
 Use `primate/test` to exercise an application's request pipeline without
-binding a network port. Pass a path inside the application, then send standard
-WHATWG `Request` objects:
+binding a network port. Pass a URL and the same optional initialization used by
+the standard WHATWG `Request` constructor:
 
 ```ts
 import test from "primate/test";
 
 await using app = await test(import.meta.dirname);
 
-const response = await app.request(new Request(
+const response = await app.request(
   "https://example.test/api/items",
   {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ name: "example" }),
   },
-));
+);
 
 if (response.status !== 200) throw new Error(await response.text());
 ```
+
+`request()` accepts a URL string or `URL` and the standard optional
+`RequestInit` object.
 
 The harness builds an isolated testing application and uses the same
 `Request`-to-`Response` boundary as the served HTTP callback. It runs normal

@@ -10,8 +10,8 @@ function api_request(
   id: string,
   name = "Ada",
   origin = "https://example.test",
-) {
-  return new Request(`${origin}/api/${id}?tag=code`, {
+): [string, RequestInit] {
+  return [`${origin}/api/${id}?tag=code`, {
     body: JSON.stringify({ name }),
     headers: {
       "content-type": "application/json",
@@ -19,14 +19,14 @@ function api_request(
       "x-request-id": id,
     },
     method: "POST",
-  });
+  }];
 }
 
 test.case("public test app runs the request pipeline without a listener",
   async assert => {
     await using app = await test_app(fixture.path);
 
-    const success = await app.request(api_request("42"));
+    const success = await app.request(...api_request("42"));
     assert(success.status).equals(200);
     assert(success.headers.get("x-handle-hook")).equals("yes");
     assert(await success.json()).equals({
@@ -39,7 +39,7 @@ test.case("public test app runs the request pipeline without a listener",
       starts: 1,
     });
 
-    const invalid = await app.request(new Request(
+    const invalid = await app.request(
       "https://example.test/api/42?tag=code",
       {
         body: JSON.stringify({ name: 1 }),
@@ -49,10 +49,10 @@ test.case("public test app runs the request pipeline without a listener",
         },
         method: "POST",
       },
-    ));
+    );
     assert(invalid.status).equals(400);
 
-    const malformed = await app.request(new Request(
+    const malformed = await app.request(
       "https://example.test/api/42?tag=code",
       {
         body: "{",
@@ -62,25 +62,23 @@ test.case("public test app runs the request pipeline without a listener",
         },
         method: "POST",
       },
-    ));
+    );
     assert(malformed.status).equals(500);
 
-    const direct = await app.request(
-      new Request("https://example.test/response"),
-    );
+    const direct = await app.request(new URL("https://example.test/response"));
     assert(direct.status).equals(201);
     assert(direct.headers.get("x-direct")).equals("yes");
     assert(await direct.text()).equals("direct");
 
     const aborted = await app.request(
-      new Request("https://example.test/abort"),
+      "https://example.test/abort",
     );
     assert(aborted.status).equals(409);
     assert(await aborted.text()).equals("expected");
 
     for (const path of ["throw", "handle-error"]) {
       const failed = await app.request(
-        new Request(`https://example.test/${path}`),
+        `https://example.test/${path}`,
       );
       assert(failed.status).equals(500);
     }
@@ -93,9 +91,9 @@ test.case("test apps isolate concurrent requests and lifecycle", async (
   const second = await test_app(fixture.path);
   try {
     const responses = await Promise.all([
-      first.request(api_request("first")),
-      first.request(api_request("second")),
-      second.request(api_request("third")),
+      first.request(...api_request("first")),
+      first.request(...api_request("second")),
+      second.request(...api_request("third")),
     ]);
     type Value = { path: string; route_hook: string; starts: number };
     const values = (await Promise.all(
@@ -112,7 +110,7 @@ test.case("test apps isolate concurrent requests and lifecycle", async (
     await first.close();
     let message = "";
     try {
-      await first.request(api_request("closed"));
+      await first.request(...api_request("closed"));
     } catch (error) {
       message = (error as Error).message;
     }
@@ -133,8 +131,8 @@ test.case("in-process responses match representative served requests",
     const built = await build(fixture, { mode: "production" });
     const served = await built.serve();
     try {
-      const local_api = await app.request(api_request("parity"));
-      const network_api = await fetch(api_request(
+      const local_api = await app.request(...api_request("parity"));
+      const network_api = await fetch(...api_request(
         "parity",
         "Ada",
         served.url,
@@ -143,7 +141,7 @@ test.case("in-process responses match representative served requests",
       assert(await network_api.text()).equals(await local_api.text());
 
       const local_static = await app.request(
-        new Request("https://example.test/review-proof.txt"),
+        "https://example.test/review-proof.txt",
       );
       const network_static = await fetch(`${served.url}/review-proof.txt`);
       assert(network_static.status).equals(local_static.status);
@@ -162,10 +160,10 @@ test.case("in-process responses match representative served requests",
         },
         method: "POST",
       };
-      const local_malformed = await app.request(new Request(
+      const local_malformed = await app.request(
         "https://example.test/api/42?tag=code",
         malformed_init,
-      ));
+      );
       const network_malformed = await fetch(new Request(
         `${served.url}/api/42?tag=code`,
         malformed_init,
@@ -176,7 +174,7 @@ test.case("in-process responses match representative served requests",
 
       for (const path of ["response", "abort", "throw", "handle-error"]) {
         const local = await app.request(
-          new Request(`https://example.test/${path}`),
+          `https://example.test/${path}`,
         );
         const network = await fetch(`${served.url}/${path}`);
         assert(network.status).equals(local.status);

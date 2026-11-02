@@ -3,7 +3,7 @@ import type ServeApp from "#serve/App";
 import runtime from "@rcompat/runtime";
 
 export type TestApp = {
-  request(request: Request): Promise<Response>;
+  request(url: string | URL, init?: RequestInit): Promise<Response>;
   close(): Promise<void>;
   [Symbol.asyncDispose](): Promise<void>;
 };
@@ -30,9 +30,9 @@ export default async function test_app(dirname: string): Promise<TestApp> {
   }
 
   return {
-    request(request) {
+    request(url, init) {
       if (closed) throw new Error("Test application is closed");
-      return app.request(request);
+      return app.request(new Request(url, init));
     },
     close,
     [Symbol.asyncDispose]: close,
