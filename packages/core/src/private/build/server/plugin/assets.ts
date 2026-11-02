@@ -23,7 +23,7 @@ export default function plugin_server_assets(app: BuildApp): Plugin {
       });
 
       build.onLoad({ filter: /.*/, namespace: "primate-assets" }, async () => {
-        if (app.mode === "production") {
+        if (app.mode !== "development") {
           const client_files = await app.runpath(location.client).files({
             recursive: true,
           });

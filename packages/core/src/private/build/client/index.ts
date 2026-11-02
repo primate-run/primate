@@ -31,7 +31,7 @@ export function client_conditions(app: BuildApp) {
 }
 
 const write_bootstrap = async (app: BuildApp) => {
-  const build_start_script = `
+  const script = (listen: boolean) => `
     import serve from "primate/serve";
     import views from "app:views";
     import pages from "app:pages";
@@ -60,11 +60,14 @@ const write_bootstrap = async (app: BuildApp) => {
       target: "${app.target.name}",
       log: "${app.log.level}",
       migrations,
-    });
+    }${listen ? "" : ", { listen: false }"});
 
     export default app;
   `;
-  await app.path.build.join("serve.js").write(build_start_script);
+  await app.path.build.join("serve.js").write(script(true));
+  if (app.mode === "testing") {
+    await app.path.build.join("test-entry.js").write(script(false));
+  }
 
   const migrate_script = `
     import facade from "$:app";

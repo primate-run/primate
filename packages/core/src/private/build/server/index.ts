@@ -88,6 +88,8 @@ export default async function build_server(app: BuildApp) {
   const options: esbuild.BuildOptions = {
     entryPoints: app.mode === "development"
       ? [app.path.build.join("serve.js").path]
+      : app.mode === "testing"
+      ? { test: app.path.build.join("test-entry.js").path }
       : {
         server: app.path.build.join("serve.js").path,
         migrate: app.path.build.join("migrate-entry.js").path,

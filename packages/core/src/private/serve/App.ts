@@ -234,6 +234,7 @@ export function server_timeout(
 export default class ServeApp extends App {
   #init: ServeInit;
   #server?: Server;
+  #prepared = false;
   #views: Bag;
   #pages: Dict<string> = {};
   #csp: CSP = {};
@@ -569,7 +570,8 @@ export default class ServeApp extends App {
     });
   }
 
-  async start() {
+  async prepare() {
+    if (this.#prepared) return;
     if (this.mode === "production") {
       this.#assets = await Promise.all(
         Object.entries(this.#serve_assets.client)
@@ -628,24 +630,34 @@ export default class ServeApp extends App {
     );
 
     this.create_csp();
+    this.#prepared = true;
+  }
 
-    this.#server = await http.serve(async request => {
-      try {
-        return await handle(this, parse(request as Request));
-      } catch (error) {
-        this.log.error(error);
-        return new Response(null, {
-          headers: {
-            "Content-Length": String(0),
-            "Cache-Control": "no-cache",
-          },
-          status: http.Status.INTERNAL_SERVER_ERROR,
-        });
-      }
-    }, {
-      ...this.get<Conf>(s_http),
-      timeout: server_timeout(this.mode, this.config("http.timeout")),
-    });
+  async request(request: Request) {
+    try {
+      return await handle(this, parse(request));
+    } catch (error) {
+      this.log.error(error);
+      return new Response(null, {
+        headers: {
+          "Content-Length": String(0),
+          "Cache-Control": "no-cache",
+        },
+        status: http.Status.INTERNAL_SERVER_ERROR,
+      });
+    }
+  }
+
+  async start() {
+    await this.prepare();
+
+    this.#server = await http.serve(
+      request => this.request(request as Request),
+      {
+        ...this.get<Conf>(s_http),
+        timeout: server_timeout(this.mode, this.config("http.timeout")),
+      },
+    );
 
     function bright(x: unknown) {
       return `\x1b[38;2;0;200;255m${x}\x1b[0m`;
@@ -654,12 +666,17 @@ export default class ServeApp extends App {
   };
 
   stop() {
-    this.#server!.stop();
+    if (is.undefined(this.#server)) return;
+    this.#server.stop();
+    this.#server = undefined;
     this.log.system`stopped ${this.url}`;
   };
 
   upgrade(request: Request, actions: Actions) {
-    return this.#server!.upgrade(request, actions);
+    if (is.undefined(this.#server)) {
+      throw new Error("WebSocket upgrades require a served application");
+    }
+    return this.#server.upgrade(request, actions);
   }
 
   async route(request: RequestFacade) {

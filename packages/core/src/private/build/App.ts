@@ -223,4 +223,8 @@ export default class BuildApp extends App {
   async serve(): Promise<ServeApp> {
     return this.root.join("build/server.js").import("default");
   }
+
+  async test(): Promise<ServeApp> {
+    return this.path.build.join("test.js").import("default");
+  }
 }
