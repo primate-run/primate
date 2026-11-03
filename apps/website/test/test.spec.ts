@@ -81,6 +81,9 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/docs/routing", "main article"],
     ["/api/route", "main article"],
     ["/api/request", "main article"],
+    ["/api/config", "main article"],
+    ["/api/module", "main article"],
+    ["/api/app-facade", "main article"],
     ["/api/store", "main article"],
     ["/blog", "main.blog"],
     ["/blog/primate-042", "article.blog"],
@@ -415,6 +418,132 @@ test.case("Request API exposes the application request contract",
     assert(guide.status).equals(200);
     assert(guide_html).includes('href="/api/request"');
     assert(guide_html.includes("RequestBody reference")).false();
+  });
+
+test.case("Configuration, Module, and App Facade APIs are navigable",
+  async assert => {
+    await using tab = await browser.open();
+    const pages = [
+      ["/api/config", "Primate — Configuration API", [
+        ["config()", "config"],
+        ["ConfigInput", "configinput"],
+        ["input.build.external", "input-build-external"],
+        ["input.conditions", "input-conditions"],
+        ["input.client", "input-client"],
+        ["input.http.csp", "input-http-csp"],
+        ["input.http.headers", "input-http-headers"],
+        ["input.http.host", "input-http-host"],
+        ["input.http.port", "input-http-port"],
+        ["input.http.timeout", "input-http-timeout"],
+        ["input.http.ssl", "input-http-ssl"],
+        ["input.http.static.root", "input-http-static-root"],
+        ["input.livereload", "input-livereload"],
+        ["input.migrations", "input-migrations"],
+        ["input.env.schema", "input-env-schema"],
+        ["input.i18n", "input-i18n"],
+        ["input.loaders", "input-loaders"],
+        ["input.entrypoints", "input-entrypoints"],
+        ["input.modules", "input-modules"],
+      ]],
+      ["/api/module", "Primate — Module API", [
+        ["Module", "module"],
+        ["Module.name", "module-name"],
+        ["Module.setup()", "module-setup"],
+        ["Setup", "setup"],
+        ["setup.onInit()", "setup-oninit"],
+        ["setup.onBuild()", "setup-onbuild"],
+        ["setup.onServe()", "setup-onserve"],
+        ["setup.onHandle()", "setup-onhandle"],
+        ["setup.onRoute()", "setup-onroute"],
+        ["setup.onLog()", "setup-onlog"],
+        ["setup.onError()", "setup-onerror"],
+        ["RequestError", "requesterror"],
+        ["RequestErrorPhase", "requesterrorphase"],
+        ["RequestErrorFrame", "requesterrorframe"],
+      ]],
+      ["/api/app-facade", "Primate — App Facade API", [
+        ["AppFacade", "appfacade"],
+        ["app.i18n", "app-i18n"],
+        ["app.config()", "app-config"],
+        ["app.migrate()", "app-migrate"],
+        ["MigrationDeclaration", "migrationdeclaration"],
+        ["app.env()", "app-env"],
+        ["app.views", "app-views"],
+        ["ViewBag", "viewbag"],
+        ["app.root", "app-root"],
+        ["app.log", "app-log"],
+        ["AppLogger", "applogger"],
+        ["Browser availability", "browser-availability"],
+      ]],
+    ] as const;
+
+    for (const [pathname, title, members] of pages) {
+      await tab.goto(pathname);
+      const { document } = tab.window;
+      assert(document.title).equals(title);
+      assert(document.querySelector(`.sidebar a[href="${pathname}"]`)
+        ?.getAttribute("aria-current"))
+        .equals("page");
+      const ids = new Set(
+        [...document.querySelectorAll<HTMLElement>("main article h2")]
+          .map(heading => heading.id),
+      );
+      for (const [member, slug] of members) {
+        const heading = document.querySelector<HTMLElement>(`#${slug}`);
+        assert(heading?.textContent.trim()).equals(member);
+        assert(is.null(document.querySelector(
+          `.sidebar a[href="${pathname}#${slug}"]`,
+        ))).false();
+      }
+      for (const link of document.querySelectorAll<HTMLAnchorElement>(
+        'main article pre a.api-type[href^="/api/"]',
+      )) {
+        const url = new URL(link.href);
+        if (url.pathname === pathname) {
+          assert(ids.has(url.hash.slice(1))).true();
+        }
+      }
+    }
+
+    await tab.goto("/api/config");
+    let document = tab.window.document;
+    const config_signature = [...document.querySelectorAll("main article pre")]
+      .find(block => block.textContent.includes("function config<"))!;
+    for (const href of [
+      "/api/config#configinput",
+      "/api/app-facade#appfacade",
+    ]) {
+      assert(is.null(config_signature.querySelector(
+        `a.api-type[href="${href}"]`,
+      ))).false();
+    }
+
+    await tab.goto("/api/module");
+    document = tab.window.document;
+    const handle_signature = [...document.querySelectorAll("main article pre")]
+      .find(block => block.textContent.includes("type HandleHook ="))!;
+    assert(is.null(handle_signature.querySelector(
+      'a.api-type[href="/api/request#requestfacade"]',
+    ))).false();
+
+    for (const path of [
+      "/api/config.md",
+      "/api/module.md",
+      "/api/app-facade.md",
+    ]) {
+      const markdown = await tab.fetch(path);
+      assert(markdown.status).equals(200);
+      assert(await markdown.text()).includes("```ts api-types");
+    }
+    for (const [guide, href] of [
+      ["/docs/configuration", "/api/config"],
+      ["/docs/modules", "/api/module"],
+      ["/docs/application", "/api/app-facade"],
+    ]) {
+      const response = await tab.fetch(guide);
+      assert(response.status).equals(200);
+      assert(await response.text()).includes(`href="${href}"`);
+    }
   });
 
 test.case("update endpoint identifies release lines", async assert => {

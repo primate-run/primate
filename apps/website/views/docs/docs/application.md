@@ -8,6 +8,9 @@ Primate exposes an **application facade** through `config/app.ts`. It provides
 app-level utilities that are useful from server code, especially in route
 handlers.
 
+For exact server/browser signatures and errors, see the
+[`AppFacade` API reference](/api/app-facade).
+
 Use it when you need access to:
 * configuration values
 * environment variables
@@ -39,7 +42,7 @@ import route from "primate/route";
 
 export default route({
   get() {
-    const title = app.config("name");
+    const title = `Server on ${app.config("http.host")}`;
 
     return response.page({ title });
   },
@@ -57,8 +60,8 @@ if you configure it in `tsconfig.json`, for example by mapping `@/config/app` to
 Read values from your app configuration using a dot-separated path:
 
 ```ts
-const name = app.config("name");
-const secure = app.config("server.secure");
+const host = app.config("http.host");
+const staticRoot = app.config("http.static.root");
 ```
 
 This is useful when route handlers or other server-side code need to react to
@@ -116,30 +119,39 @@ input types and defaults.
 `app.env()` is server-only. Do not use it in frontend code.
 !!!
 
-## `app.view(name)`
+## `app.views`
 
-Load a server-side view by name:
+Access the loaded server-side view registry and retrieve a view by name:
 
 ```ts
-const page = app.view("docs/home/index.md");
+const page = app.views.get<
+  (props: { title: string }) => string | Promise<string>
+>(
+  "docs/home/index.md",
+);
 ```
 
 This is mainly useful in advanced cases where you need the rendered or parsed
 view result before passing it somewhere else.
 
 For ordinary page rendering, prefer returning `response.page(...)` directly.
-Use `app.view(...)` only when you need to load a view manually and work with
+Use `app.views.get(...)` only when you need to load a view manually and work with
 its result before returning a response.
 
 ```ts
 import app from "@/config/app";
-import response from "primate/response";
 import route from "primate/route";
 
 export default route({
-  get() {
-      const { html } = app.view("docs/home/index.md");
-      return response.page({ content: html });
+  async get() {
+    const page = app.views.get<
+      (props: { title: string }) => string | Promise<string>
+    >(
+      "docs/home/index.md",
+    );
+    return new Response(await page({ title: "Docs" }), {
+      headers: { "Content-Type": "text/html" },
+    });
   },
 });
 ```
@@ -170,7 +182,7 @@ authoring, branch merges, application, and upgrade guidance.
 | ------------------ | -------------------------------------- |
 | `app.config(path)` | Read app configuration values          |
 | `app.env(key)`     | Read environment variables             |
-| `app.view(name)`   | Load a server-side view                |
+| `app.views`        | Access loaded server-side views        |
 | `app.root`         | Access the project root as a `FileRef` |
 | `app.migrate(...)` | Declare a typed application migration  |
 

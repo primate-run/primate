@@ -71,6 +71,14 @@ const api_types: Record<string, { href: string; title: string }> = {
     href: "#where-t",
     title: "Query operators for bigint fields",
   },
+  AppFacade: {
+    href: "/api/app-facade#appfacade",
+    title: "Application configuration and runtime facade",
+  },
+  AppLogger: {
+    href: "/api/app-facade#applogger",
+    title: "Application logger",
+  },
   ClientMethod: {
     href: "/api/route#clientmethod",
     title: "Browser route method",
@@ -78,6 +86,14 @@ const api_types: Record<string, { href: string; title: string }> = {
   ClientRoute: {
     href: "/api/route#clientroute",
     title: "Browser route interface",
+  },
+  ConfigInput: {
+    href: "/api/config#configinput",
+    title: "Application configuration input",
+  },
+  ConfigValue: {
+    href: "/api/app-facade#app-config",
+    title: "Value inferred from a configuration path",
   },
   DateOperators: {
     href: "#where-t",
@@ -91,6 +107,11 @@ const api_types: Record<string, { href: string; title: string }> = {
   Init: { href: "#storeinput", title: "Store factory input" },
   Insertable: { href: "#insertable-t", title: "Store insertion input" },
   HookFn: { href: "/api/route#hookfn", title: "Route hook function" },
+  Module: { href: "/api/module#module", title: "Primate extension module" },
+  MigrationDeclaration: {
+    href: "/api/app-facade#migrationdeclaration",
+    title: "Application migration declaration",
+  },
   Method: { href: "/api/route#method", title: "Supported HTTP method" },
   ManyRelation: { href: "#relation", title: "To-many relation descriptor" },
   NumberOperators: {
@@ -113,6 +134,10 @@ const api_types: Record<string, { href: string; title: string }> = {
     href: "/api/route#requestmeta",
     title: "Browser route request options",
   },
+  RequestError: {
+    href: "/api/module#requesterror",
+    title: "Observed request failure",
+  },
   RequestBag: {
     href: "/api/request#requestbag",
     title: "Normalized request value bag",
@@ -128,6 +153,10 @@ const api_types: Record<string, { href: string; title: string }> = {
   RequestView: {
     href: "/api/request#requestview",
     title: "Serializable request view",
+  },
+  Setup: {
+    href: "/api/module#setup",
+    title: "Module lifecycle hook registrar",
   },
   Relation: { href: "#relation", title: "Store relation descriptor" },
   ResponseLike: {
@@ -172,6 +201,10 @@ const api_types: Record<string, { href: string; title: string }> = {
   WithResult: {
     href: "/api/route#withresult",
     title: "Handler with route options",
+  },
+  ViewBag: {
+    href: "/api/app-facade#viewbag",
+    title: "Loaded server view registry",
   },
 };
 

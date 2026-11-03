@@ -11,6 +11,9 @@ add capabilities that are not part of the core framework.
 All official `@primate/*` packages (frontends, databases, backends) are
 themselves modules, and you can write your own using exactly the same API.
 
+For exact hook signatures and callback contracts, see the
+[`Module` API reference](/api/module).
+
 ## The `Module` interface
 
 A module is a plain object with two properties.

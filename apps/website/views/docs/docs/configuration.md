@@ -15,8 +15,11 @@ into the defaults.
 [s=configuration/app-ts]
 
 `config/app.ts` exports the application facade for your app. For using that
-value at runtime — including `app.config()`, `app.env()`, `app.view()`, and
+value at runtime — including `app.config()`, `app.env()`, `app.views`, and
 `app.root` — see the [Application] page.
+
+For the exact factory signature, accepted input shape, defaults, and validation
+rules, see the [`primate/config` API reference](/api/config).
 
 ### App options
 

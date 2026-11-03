@@ -36,11 +36,17 @@ reference with signatures, query options, CRUD behavior, route handlers,
 validation options, browser endpoint clients, hooks, and examples for these
 public APIs. The [`primate/request` reference] inventories the route request
 facade, body readers, normalized value bags, forwarding, and request-scoped
-context.
+request-scoped context. [Configuration], [module lifecycle], and
+[application facade] references cover the remaining framework setup contracts
+and correct the application guide's obsolete `app.view()` examples to use
+`app.views.get()`.
 
 [Store API reference]: /api/store
 [`primate/route`]: /api/route
 [`primate/request` reference]: /api/request
+[Configuration]: /api/config
+[module lifecycle]: /api/module
+[application facade]: /api/app-facade
 
 ## A clearer place to learn Primate
 

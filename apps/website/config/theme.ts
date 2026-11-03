@@ -22,6 +22,18 @@ export default {
           title: "Request",
         },
         {
+          href: "/config",
+          title: "Configuration",
+        },
+        {
+          href: "/module",
+          title: "Module",
+        },
+        {
+          href: "/app-facade",
+          title: "App Facade",
+        },
+        {
           href: "/store",
           title: "Store",
         },
