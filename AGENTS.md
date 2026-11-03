@@ -17,6 +17,17 @@
 - Do not run destructive commands such as `git reset --hard`, broad `git checkout -- ...`, or recursive deletes unless explicitly requested.
 - If local changes block a checkout, ask or stash them with a clear message before continuing.
 
+## Scope discipline
+
+- Before materially expanding the agreed task with review blockers,
+  compatibility work, documentation, migration guidance, policy changes, or
+  follow-up requirements, ask the user or maintainer for authorization. In
+  reviews, distinguish in-scope defects from optional adjacent work and do not
+  block approval on adjacent work without asking.
+- If scope is narrowed, promptly correct prior direction and do not reintroduce
+  the expansion. Existing mandatory policies still apply; ask before applying
+  them in a way that would materially expand the agreed task.
+
 ## Package manager and commands
 
 - This is a Flog workspace. Use a reviewed Flog 0.1.x release compatible with
