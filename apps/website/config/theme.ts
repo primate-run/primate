@@ -18,6 +18,10 @@ export default {
           title: "Route",
         },
         {
+          href: "/request",
+          title: "Request",
+        },
+        {
           href: "/store",
           title: "Store",
         },

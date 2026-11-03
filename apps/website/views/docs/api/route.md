@@ -248,8 +248,8 @@ type NarrowedRequest<O extends RouteOptions> =
 - A `body` schema changes the matching body reader (`json`, `text`, `form`,
   `multipart`, or `blob`) to return the awaited inferred schema type.
 
-The complete request member API is documented separately under Request; see
-the [Requests guide](/docs/requests) in the meantime.
+See the [`RequestFacade` API](/api/request#requestfacade) for the complete
+request member contract and the [Requests guide](/docs/requests) for examples.
 
 ## `WithResult`
 

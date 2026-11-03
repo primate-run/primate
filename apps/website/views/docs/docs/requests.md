@@ -10,13 +10,16 @@ parameters, `query` parameters, `cookies`, `headers`, the original WHATWG
 `Request`, and a `URL` helper. This page walks through each part and shows how
 to access and validate it.
 
+For exact member signatures, return types, and errors, see the
+[`primate/request` API reference](/api/request).
+
 |Property|Type|Description|
 |-|-|-|
-|[body](#body)|[RequestBody](#requestbody-reference)|parsed request body|
-|[path](#path)|[RequestBag](#requestbag-reference)|path parameters|
-|[query](#query)|[RequestBag](#requestbag-reference)|query parameters|
-|[headers](#headers)|[RequestBag](#requestbag-reference)|request headers|
-|[cookies](#cookies)|[RequestBag](#requestbag-reference)|request cookies (case-sensitive)|
+|[body](#body)|[`RequestBody`](/api/request#requestbody)|parsed request body|
+|[path](#path)|[`RequestBag`](/api/request#requestbag)|path parameters|
+|[query](#query)|[`RequestBag`](/api/request#requestbag)|query parameters|
+|[headers](#headers)|[`RequestBag`](/api/request#requestbag)|request headers|
+|[cookies](#cookies)|[`RequestBag`](/api/request#requestbag)|request cookies (case-sensitive)|
 |[original](#original)|`Request`|original WHATWG `Request` object|
 |[url](#url)|`URL`|original request URL|
 |[forward](#forward)|`(to: string) => Promise<Response>`|forward the request|
@@ -62,15 +65,11 @@ const categoryIds = entries
 For direct access to the platform's WHATWG `FormData`, use
 `request.original.formData()` instead.
 
-## `RequestBody` reference
-[s=request/reference/RequestBody]
-
 ## Path
 Path parameters extracted from bracketed segments in your route path (e.g.
 `routes/users/[id]`, `routes/blog/[year]/[slug]`).
-Path parameters are exposed
-as a [RequestBag](#requestbag-reference), with `get()`, `try()`, `has()`, and
-schema-validated `as()`.
+Path parameters are exposed as a [`RequestBag`](/api/request#requestbag), with
+`get()`, `try()`, and `has()`. Pema schemas can parse the whole bag directly.
 
 
 [s=request/path/get]
@@ -106,7 +105,7 @@ Schema-validate the entire query string:
 
 ## Headers
 Request headers as a `RequestBag`. Header keys are matched case-insensitively.
-If a header appears multiple times, the last value is kept.
+Values use the runtime's WHATWG `Headers` normalization.
 
 [s=request/headers/get]
 
@@ -123,9 +122,6 @@ other request bags). If a cookie repeats, Primate keeps the last value.
 As with other bags, you can parse/validate the whole set.
 
 [s=request/cookies/schema]
-
-## `RequestBag` reference
-[s=request/reference/RequestBag]
 
 ## Original
 The original WHATWG `Request` object as received from the runtime. Use this for
@@ -202,6 +198,3 @@ export default route.hook(async (request, next) => {
   return next(request.set("auth.user", user));
 });
 ```
-
-## `RequestFacade` reference
-[s=request/reference/RequestFacade]

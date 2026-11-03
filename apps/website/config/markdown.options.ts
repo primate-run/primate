@@ -113,6 +113,22 @@ const api_types: Record<string, { href: string; title: string }> = {
     href: "/api/route#requestmeta",
     title: "Browser route request options",
   },
+  RequestBag: {
+    href: "/api/request#requestbag",
+    title: "Normalized request value bag",
+  },
+  RequestBody: {
+    href: "/api/request#requestbody",
+    title: "Content-type-aware request body",
+  },
+  RequestFacade: {
+    href: "/api/request#requestfacade",
+    title: "Application route request",
+  },
+  RequestView: {
+    href: "/api/request#requestview",
+    title: "Serializable request view",
+  },
   Relation: { href: "#relation", title: "Store relation descriptor" },
   ResponseLike: {
     href: "/api/route#responselike",

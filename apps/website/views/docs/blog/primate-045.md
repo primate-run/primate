@@ -34,10 +34,13 @@ including WebSockets, TLS, timeouts, connection handling and backpressure. See
 The website now has a dedicated [Store API reference] and a [`primate/route`]
 reference with signatures, query options, CRUD behavior, route handlers,
 validation options, browser endpoint clients, hooks, and examples for these
-public APIs.
+public APIs. The [`primate/request` reference] inventories the route request
+facade, body readers, normalized value bags, forwarding, and request-scoped
+context.
 
 [Store API reference]: /api/store
 [`primate/route`]: /api/route
+[`primate/request` reference]: /api/request
 
 ## A clearer place to learn Primate
 

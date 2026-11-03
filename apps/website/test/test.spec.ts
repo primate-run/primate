@@ -80,6 +80,7 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/docs", "main article"],
     ["/docs/routing", "main article"],
     ["/api/route", "main article"],
+    ["/api/request", "main article"],
     ["/api/store", "main article"],
     ["/blog", "main.blog"],
     ["/blog/primate-042", "article.blog"],
@@ -312,6 +313,109 @@ test.case("Route API exposes its linked public contract", async assert => {
   assert(guide_html).includes('href="/api/route"');
   assert(guide_html).not.includes('href="/api/router"');
 });
+
+test.case("Request API exposes the application request contract",
+  async assert => {
+    await using tab = await browser.open();
+    await tab.goto("/api/request");
+    const { document } = tab.window;
+
+    assert(document.title).equals("Primate — Request API");
+    assert(document.querySelector('.sidebar a[href="/api/request"]')
+      ?.getAttribute("aria-current"))
+      .equals("page");
+    for (const href of [
+      "/api/route",
+      "/api/request",
+      "/api/store",
+    ]) {
+      assert(is.null(document.querySelector(`.sidebar a[href="${href}"]`)))
+        .false();
+    }
+    assert(is.null(document.querySelector('.sidebar a[href="/api/router"]')))
+      .true();
+
+    const members = [
+      ["RequestFacade", "requestfacade"],
+      ["request.method", "request-method"],
+      ["request.body", "request-body"],
+      ["request.path", "request-path"],
+      ["request.query", "request-query"],
+      ["request.headers", "request-headers"],
+      ["request.cookies", "request-cookies"],
+      ["request.original", "request-original"],
+      ["request.target", "request-target"],
+      ["request.url", "request-url"],
+      ["request.forward()", "request-forward"],
+      ["request.has()", "request-has"],
+      ["request.try()", "request-try"],
+      ["request.get()", "request-get"],
+      ["request.set()", "request-set"],
+      ["request.delete()", "request-delete"],
+      ["request.toJSON()", "request-tojson"],
+      ["RequestBody", "requestbody"],
+      ["RequestBody.json()", "requestbody-json"],
+      ["RequestBody.form()", "requestbody-form"],
+      ["RequestBody.formEntries()", "requestbody-formentries"],
+      ["RequestBody.multipart()", "requestbody-multipart"],
+      ["RequestBody.text()", "requestbody-text"],
+      ["RequestBody.blob()", "requestbody-blob"],
+      ["RequestBag", "requestbag"],
+      ["RequestBag.raw", "requestbag-raw"],
+      ["RequestBag.size", "requestbag-size"],
+      [
+        "RequestBag[Symbol.iterator]()",
+        "requestbag-symbol-iterator",
+      ],
+      ["RequestBag.get()", "requestbag-get"],
+      ["RequestBag.try()", "requestbag-try"],
+      ["RequestBag.has()", "requestbag-has"],
+      ["RequestBag.toString()", "requestbag-tostring"],
+      ["RequestBag.toJSON()", "requestbag-tojson"],
+      ["RequestView", "requestview"],
+    ] as const;
+    const headings = [...document.querySelectorAll<HTMLElement>(
+      "main article h2",
+    )];
+    for (const [member, slug] of members) {
+      assert(headings.some(heading =>
+        heading.textContent.trim() === member && heading.id === slug,
+      )).true();
+      assert(is.null(document.querySelector(
+        `.sidebar a[href="/api/request#${slug}"]`,
+      ))).false();
+    }
+
+    const facade = [...document.querySelectorAll("main article pre")]
+      .find(block => block.textContent.includes("type RequestFacade ="))!;
+    for (const href of [
+      "/api/route#method",
+      "/api/request#requestbody",
+      "/api/request#requestbag",
+      "/api/request#requestfacade",
+      "/api/request#requestview",
+    ]) {
+      assert(is.null(facade.querySelector(`a.api-type[href="${href}"]`)))
+        .false();
+    }
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(
+      'main article pre a.api-type[href^="/api/request#"]',
+    )) {
+      assert(is.null(document.querySelector(new URL(link.href).hash))).false();
+    }
+    assert(is.null(document.querySelector(
+      'main article a[href="/docs/requests"]',
+    ))).false();
+
+    const markdown = await tab.fetch("/api/request.md");
+    assert(markdown.status).equals(200);
+    assert(await markdown.text()).includes("## `request.forward()`");
+    const guide = await tab.fetch("/docs/requests");
+    const guide_html = await guide.text();
+    assert(guide.status).equals(200);
+    assert(guide_html).includes('href="/api/request"');
+    assert(guide_html.includes("RequestBody reference")).false();
+  });
 
 test.case("update endpoint identifies release lines", async assert => {
   await using tab = await browser.open();
