@@ -50,10 +50,13 @@ function plugin_server_virtual_routes(app: BuildApp): Plugin {
             ? `router.setHook("${path}", route${i});
                 routes.push(["${path}", route${i}]);
             `
-            : `for (const [method, { handler, options }]
-                  of Object.entries(route${i})) {
-                   router.add("${path}", method, handler, options);
+            : `if (typeof route${i} === "function") {
+                   router.setHook("${path}", route${i});
                  }
+                 for (const [method, { handler, options }]
+                   of Object.entries(route${i})) {
+                    router.add("${path}", method, handler, options);
+                  }
                  routes.push(["${path}", route${i}]);`;
         }).join("\n")}
           export default routes;

@@ -14,6 +14,10 @@ export default {
     {
       items: [
         {
+          href: "/",
+          title: "Overview",
+        },
+        {
           href: "/route",
           title: "Route",
         },
@@ -40,6 +44,10 @@ export default {
         {
           href: "/events",
           title: "Events",
+        },
+        {
+          href: "/test",
+          title: "Test Application",
         },
         {
           href: "/config",

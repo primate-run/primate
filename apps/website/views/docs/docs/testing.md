@@ -4,6 +4,9 @@ title: Testing
 
 # Testing
 
+For exact factory, request, result, and disposal signatures, see the
+[`primate/test` API reference](/api/test).
+
 ## In-process requests
 
 Use `primate/test` to exercise an application's request pipeline without

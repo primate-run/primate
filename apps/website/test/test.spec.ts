@@ -67,6 +67,11 @@ test.case("website metadata renders and follows navigation", async assert => {
   assert(tab.pathname()).equals("/docs");
   assert(tab.get("main article").exists()).true();
 
+  await tab.click('a[href="/api"]');
+  await tab.waitfor(() => document.title === "Primate — API Reference");
+  assert(tab.pathname()).equals("/api");
+  assert(tab.get("main article").exists()).true();
+
   await tab.click('a[href="/guides"]');
   await tab.waitfor(() => tab.pathname() === "/guides");
   assert(tab.get("main.guides").exists()).true();
@@ -79,6 +84,7 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/guides/requests/read-body", "h1.guide-title"],
     ["/docs", "main article"],
     ["/docs/routing", "main article"],
+    ["/api", "main article"],
     ["/api/route", "main article"],
     ["/api/request", "main article"],
     ["/api/response", "main article"],
@@ -86,6 +92,7 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/api/i18n", "main article"],
     ["/api/navigate", "main article"],
     ["/api/events", "main article"],
+    ["/api/test", "main article"],
     ["/api/config", "main article"],
     ["/api/module", "main article"],
     ["/api/app-facade", "main article"],
@@ -114,10 +121,46 @@ test.case("grouped website sections preserve public URLs", async assert => {
   assert(is.null(document.querySelector("rss > channel > item"))).false();
 });
 
-test.case("Store API matches the public application surface", async assert => {
+test.case("API overview links every public reference", async assert => {
   await using tab = await browser.open();
   await tab.goto("/api");
-  await tab.waitfor(() => tab.pathname() === "/api/store");
+  const { document } = tab.window;
+
+  assert(tab.pathname()).equals("/api");
+  assert(document.title).equals("Primate — API Reference");
+  assert(document.querySelector('.navbar a[href="/api"]')
+    ?.getAttribute("aria-current"))
+    .equals("page");
+  assert(document.querySelector('.sidebar a[href="/api"]')
+    ?.getAttribute("aria-current"))
+    .equals("page");
+  assert([...document.querySelectorAll(".sidebar li.heading")]
+    .map(heading => heading.textContent.trim()))
+    .equals(["API"]);
+  for (const href of [
+    "/api/route",
+    "/api/request",
+    "/api/response",
+    "/api/session",
+    "/api/i18n",
+    "/api/navigate",
+    "/api/events",
+    "/api/test",
+    "/api/config",
+    "/api/module",
+    "/api/app-facade",
+    "/api/store",
+  ]) {
+    assert(is.null(document.querySelector(`main article a[href="${href}"]`)))
+      .false();
+    assert(is.null(document.querySelector(`.sidebar a[href="${href}"]`)))
+      .false();
+  }
+});
+
+test.case("Store API matches the public application surface", async assert => {
+  await using tab = await browser.open();
+  await tab.goto("/api/store");
   const { document } = tab.window;
 
   assert(document.title).equals("Primate — Store API");
@@ -303,6 +346,10 @@ test.case("Route API exposes its linked public contract", async assert => {
   const route_example = route_blocks.find(block =>
     block.textContent.includes('import route from "primate/route"'))!;
   assert(is.null(route_example.querySelector("a.api-type"))).true();
+  const hook_info = document.querySelector("main article .info")?.textContent
+    ?? "";
+  assert(hook_info).includes("Hook files only.");
+  assert(hook_info).includes("A build fails");
   assert(is.null(document.querySelector(
     'main article a[href="/docs/routing"]',
   ))).false();
@@ -870,6 +917,63 @@ test.case("Navigate and Events APIs expose browser and channel contracts",
       assert(response.status).equals(200);
       assert(await response.text()).includes(`href="${href}"`);
     }
+  });
+
+test.case("Test Application API exposes the public in-process harness",
+  async assert => {
+    await using tab = await browser.open();
+    await tab.goto("/api/test");
+    const { document } = tab.window;
+
+    assert(document.title).equals("Primate — Test Application API");
+    assert(document.querySelector('.sidebar a[href="/api/test"]')
+      ?.getAttribute("aria-current"))
+      .equals("page");
+    const members = [
+      ["test()", "test"],
+      ["TestApp", "testapp"],
+      ["app.request()", "app-request"],
+      ["app.close()", "app-close"],
+      ["app[Symbol.asyncDispose]()", "app-symbol-asyncdispose"],
+      ["Lifecycle and isolation", "lifecycle-and-isolation"],
+    ] as const;
+    const ids = new Set(
+      [...document.querySelectorAll<HTMLElement>("main article h2")]
+        .map(heading => heading.id),
+    );
+    for (const [member, slug] of members) {
+      assert(document.querySelector<HTMLElement>(`#${slug}`)
+        ?.textContent.trim()).equals(member);
+      assert(is.null(document.querySelector(
+        `.sidebar a[href="/api/test#${slug}"]`,
+      ))).false();
+    }
+    const factory = [...document.querySelectorAll("main article pre")]
+      .find(block => block.textContent.includes(
+        "function test(dirname: string)",
+      ))!;
+    assert(is.null(factory.querySelector(
+      'a.api-type[href="/api/test#testapp"]',
+    ))).false();
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(
+      'main article pre a.api-type[href^="/api/test#"]',
+    )) {
+      assert(ids.has(new URL(link.href).hash.slice(1))).true();
+    }
+    const article = document.querySelector("main article")!.textContent;
+    assert(article).includes("It is distinct from the");
+    assert(article).includes("@primate/test package");
+    assert(is.null(document.querySelector(
+      'main article a[href="/docs/testing"]',
+    ))).false();
+
+    const markdown = await tab.fetch("/api/test.md");
+    assert(markdown.status).equals(200);
+    assert(await markdown.text()).includes("## `app.request()`");
+    const guide = await tab.fetch("/docs/testing");
+    const guide_html = await guide.text();
+    assert(guide.status).equals(200);
+    assert(guide_html).includes('href="/api/test"');
   });
 
 test.case("update endpoint identifies release lines", async assert => {

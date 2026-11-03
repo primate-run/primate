@@ -258,6 +258,10 @@ const api_types: Record<string, { href: string; title: string }> = {
   },
   StoreField: { href: "#storeinput", title: "Store schema field" },
   StoreInput: { href: "#storeinput", title: "Store schema input" },
+  TestApp: {
+    href: "/api/test#testapp",
+    title: "In-process test application",
+  },
   StringOperators: {
     href: "#where-t",
     title: "Query operators for string fields",

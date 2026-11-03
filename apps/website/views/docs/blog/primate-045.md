@@ -25,17 +25,19 @@ application configuration for test dependencies and dispose each harness.
 
 Use a served application or browser fixture when testing transport behavior,
 including WebSockets, TLS, timeouts, connection handling and backpressure. See
-[Testing] for the complete lifecycle and isolation contract.
+[Testing] for the complete lifecycle and isolation contract, or use the
+[`primate/test` API reference] for exact factory and `TestApp` signatures.
 
 [Testing]: /docs/testing
+[`primate/test` API reference]: /api/test
 
-## Store API reference
+## API reference
 
-The website now has a dedicated [Store API reference] and a [`primate/route`]
-reference with signatures, query options, CRUD behavior, route handlers,
-validation options, browser endpoint clients, hooks, and examples for these
-public APIs. The [`primate/request` reference] inventories the route request
-facade, body readers, normalized value bags, forwarding, and request-scoped
+The new [API overview] links the public references in one place. A dedicated
+[Store API reference] and [`primate/route`] reference cover signatures, query
+options, CRUD behavior, route handlers, validation options, browser endpoint
+clients, hooks, and examples. The [`primate/request` reference] inventories the
+route request facade, body readers, normalized value bags, forwarding, and
 request-scoped context. [Configuration], [module lifecycle], and
 [application facade] references cover the remaining framework setup contracts
 and correct the application guide's obsolete `app.view()` examples to use
@@ -49,7 +51,10 @@ The [`primate/navigate` reference] documents programmatic navigation, refresh,
 entry state, completion events, and browser-only behavior. The
 [`primate/events` reference] covers typed keyed channels and their in-memory
 runtime scope.
+Builds now reject `route.hook()` exports outside `+hook` files instead of
+silently omitting them from the route registry.
 
+[API overview]: /api
 [Store API reference]: /api/store
 [`primate/route`]: /api/route
 [`primate/request` reference]: /api/request

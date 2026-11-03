@@ -134,6 +134,28 @@ test.case("production validates declarations but never starts the server",
     }
   });
 
+test.case("production rejects hooks exported from ordinary route files",
+  async assert => {
+    await link_packages();
+    await clean();
+    await typescript_route.directory.createDirectory();
+    await typescript_route.write(`import route from "primate/route";
+      export default route.hook((request, next) => next(request));`);
+    try {
+      let failed = false;
+      try {
+        await build(fixture, { mode: "production" });
+      } catch (error) {
+        failed = true;
+        assert(String(error).includes(
+          "hook functions may only be used inside +hook files")).true();
+      }
+      assert(failed).true();
+    } finally {
+      await clean();
+    }
+  });
+
 test.case("development reports the same invalid route declaration",
   async assert => {
     if (runtime.name !== "node") return;

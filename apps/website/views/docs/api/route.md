@@ -116,6 +116,11 @@ export default route.hook(async (request, next) => {
 });
 ```
 
+<p class="info"><strong>Hook files only.</strong> Export
+<code>route.hook()</code> from a <code>+hook.js</code> or <code>+hook.ts</code>
+file. A build fails if a hook function is exported from an ordinary route
+file.</p>
+
 ## Browser route methods
 
 In a browser build, calling `route(handlers)` produces a
