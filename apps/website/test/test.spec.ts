@@ -81,6 +81,7 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/docs/routing", "main article"],
     ["/api/route", "main article"],
     ["/api/request", "main article"],
+    ["/api/response", "main article"],
     ["/api/config", "main article"],
     ["/api/module", "main article"],
     ["/api/app-facade", "main article"],
@@ -545,6 +546,84 @@ test.case("Configuration, Module, and App Facade APIs are navigable",
       assert(await response.text()).includes(`href="${href}"`);
     }
   });
+
+test.case("Response API documents helpers and exported types", async assert => {
+  await using tab = await browser.open();
+  await tab.goto("/api/response");
+  const { document } = tab.window;
+
+  assert(document.title).equals("Primate — Response API");
+  assert(document.querySelector('.sidebar a[href="/api/response"]')
+    ?.getAttribute("aria-current"))
+    .equals("page");
+  const members = [
+    ["response.text()", "response-text"],
+    ["response.json()", "response-json"],
+    ["response.binary()", "response-binary"],
+    ["response.redirect()", "response-redirect"],
+    ["RedirectTarget", "redirecttarget"],
+    ["RedirectInit", "redirectinit"],
+    ["response.view()", "response-view"],
+    ["response.page()", "response-page"],
+    ["ViewOptions", "viewoptions"],
+    ["response.error()", "response-error"],
+    ["response.abort()", "response-abort"],
+    ["response.null()", "response-null"],
+    ["response.defer()", "response-defer"],
+    ["Deferred", "deferred"],
+    ["response.sse()", "response-sse"],
+    ["SSESource", "ssesource"],
+    ["response.ws()", "response-ws"],
+    ["ResponseFunction", "responsefunction"],
+    ["ServeApp", "serveapp"],
+    ["ViewResponse", "viewresponse"],
+    ["Browser availability", "browser-availability"],
+  ] as const;
+  const ids = new Set(
+    [...document.querySelectorAll<HTMLElement>("main article h2")]
+      .map(heading => heading.id),
+  );
+  for (const [member, slug] of members) {
+    assert(document.querySelector<HTMLElement>(`#${slug}`)
+      ?.textContent.trim()).equals(member);
+    assert(is.null(document.querySelector(
+      `.sidebar a[href="/api/response#${slug}"]`,
+    ))).false();
+  }
+
+  const response_function = [...document.querySelectorAll("main article pre")]
+    .find(block => block.textContent.includes("type ResponseFunction<"))!;
+  for (const href of [
+    "/api/response#serveapp",
+    "/api/request#requestfacade",
+  ]) {
+    assert(is.null(response_function.querySelector(
+      `a.api-type[href="${href}"]`,
+    ))).false();
+  }
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    'main article pre a.api-type[href^="/api/response#"]',
+  )) {
+    assert(ids.has(new URL(link.href).hash.slice(1))).true();
+  }
+  const import_example = [...document.querySelectorAll("main article pre")]
+    .find(block => block.textContent.includes(
+      'import response from "primate/response"',
+    ))!;
+  assert(is.null(import_example.querySelector("a.api-type"))).true();
+  assert(is.null(document.querySelector(
+    'main article a[href="/docs/responses"]',
+  ))).false();
+
+  const markdown = await tab.fetch("/api/response.md");
+  assert(markdown.status).equals(200);
+  assert(await markdown.text()).includes("## `response.redirect()`");
+  const guide = await tab.fetch("/docs/responses");
+  const guide_html = await guide.text();
+  assert(guide.status).equals(200);
+  assert(guide_html).includes('href="/api/response"');
+  assert(guide_html.includes("ResponseLike reference")).false();
+});
 
 test.case("update endpoint identifies release lines", async assert => {
   await using tab = await browser.open();

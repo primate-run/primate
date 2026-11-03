@@ -8,6 +8,9 @@ WHATWG `Response`. You can return simple values ("implicit" responses) or use
 explicit handlers from `primate/response` when you need to control all
 aspects of the response.
 
+For exact helper overloads, options, defaults, and exported types, see the
+[`primate/response` API reference](/api/response).
+
 |Return value|Handler|Response|Notes|
 |-|-|-|-|
 |`string`|[text](#text)|`200 text/plain`|Serve plain text|
@@ -284,7 +287,3 @@ unsubscribe function from the SSE setup.
 Return a custom `Response`.
 
 [s=responses/Response]
-
-## `ResponseLike` reference
-
-[s=responses/reference/ResponseLike]

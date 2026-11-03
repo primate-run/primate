@@ -95,6 +95,10 @@ const api_types: Record<string, { href: string; title: string }> = {
     href: "/api/app-facade#app-config",
     title: "Value inferred from a configuration path",
   },
+  Deferred: {
+    href: "/api/response#deferred",
+    title: "Immediate or deferred prop value",
+  },
   DateOperators: {
     href: "#where-t",
     title: "Query operators for datetime fields",
@@ -154,14 +158,34 @@ const api_types: Record<string, { href: string; title: string }> = {
     href: "/api/request#requestview",
     title: "Serializable request view",
   },
+  RedirectInit: {
+    href: "/api/response#redirectinit",
+    title: "Redirect response options",
+  },
+  RedirectTarget: {
+    href: "/api/response#redirecttarget",
+    title: "Redirect destination",
+  },
   Setup: {
     href: "/api/module#setup",
     title: "Module lifecycle hook registrar",
+  },
+  ServeApp: {
+    href: "/api/response#serveapp",
+    title: "Serving application context",
+  },
+  SSESource: {
+    href: "/api/response#ssesource",
+    title: "Server-sent event stream controller",
   },
   Relation: { href: "#relation", title: "Store relation descriptor" },
   ResponseLike: {
     href: "/api/route#responselike",
     title: "Value accepted from a route handler",
+  },
+  ResponseFunction: {
+    href: "/api/response#responsefunction",
+    title: "Deferred server response builder",
   },
   RouteHandler: {
     href: "/api/route#routehandler",
@@ -205,6 +229,14 @@ const api_types: Record<string, { href: string; title: string }> = {
   ViewBag: {
     href: "/api/app-facade#viewbag",
     title: "Loaded server view registry",
+  },
+  ViewOptions: {
+    href: "/api/response#viewoptions",
+    title: "View rendering and response options",
+  },
+  ViewResponse: {
+    href: "/api/response#viewresponse",
+    title: "Frontend view response factory",
   },
 };
 

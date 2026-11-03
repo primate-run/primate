@@ -22,6 +22,10 @@ export default {
           title: "Request",
         },
         {
+          href: "/response",
+          title: "Response",
+        },
+        {
           href: "/config",
           title: "Configuration",
         },

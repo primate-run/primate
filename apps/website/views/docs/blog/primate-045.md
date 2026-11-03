@@ -39,7 +39,8 @@ facade, body readers, normalized value bags, forwarding, and request-scoped
 request-scoped context. [Configuration], [module lifecycle], and
 [application facade] references cover the remaining framework setup contracts
 and correct the application guide's obsolete `app.view()` examples to use
-`app.views.get()`.
+`app.views.get()`. The [`primate/response` reference] documents every shipped
+response helper, overload, option, exported type, and server/browser boundary.
 
 [Store API reference]: /api/store
 [`primate/route`]: /api/route
@@ -47,6 +48,7 @@ and correct the application guide's obsolete `app.view()` examples to use
 [Configuration]: /api/config
 [module lifecycle]: /api/module
 [application facade]: /api/app-facade
+[`primate/response` reference]: /api/response
 
 ## A clearer place to learn Primate
 
