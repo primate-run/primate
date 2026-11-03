@@ -27,7 +27,9 @@ export default class AngularApp {
 
     if (!interactive) return;
 
-    if (data.mode === "production") enableProdMode();
+    if (data.mode === "production" || data.mode === "testing") {
+      enableProdMode();
+    }
 
     const providers = [];
     if (data.ssr) providers.push(provideClientHydration());

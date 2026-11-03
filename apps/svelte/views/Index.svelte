@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Edit, View } from "@lucide/svelte";
+  import Edit from "@lucide/svelte/icons/edit";
+  import View from "@lucide/svelte/icons/view";
 </script>
 
 <Edit />

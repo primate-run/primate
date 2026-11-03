@@ -3,6 +3,12 @@ import env from "@rcompat/env";
 
 const browser = test.frontend(import.meta.dirname);
 
+test.case("Lucide icons render from targeted imports", async assert => {
+  await using tab = await browser.open();
+  await tab.goto("/");
+  assert(tab.window.document.querySelectorAll("svg").length).equals(2);
+});
+
 test.frontend.style(browser);
 test.frontend.imports(browser);
 test.frontend.head(browser);
