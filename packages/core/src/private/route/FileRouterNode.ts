@@ -1,5 +1,5 @@
 import E from "#route/file-router-errors";
-import { is_route_group } from "#route/group";
+import group from "#route/group";
 import type MatchedRoute from "#route/MatchedRoute";
 import type { Dict } from "@rcompat/type";
 import is from "@rcompat/is";
@@ -23,7 +23,7 @@ const GROUP = Symbol("group");
 
 const to_type = (segment: string) => {
   if (segment.startsWith("+")) return SPECIAL;
-  if (is_route_group(segment)) return GROUP;
+  if (group.is_route_group(segment)) return GROUP;
   if (segment.startsWith("[[...")) return OPTIONAL_REST;
   if (segment.startsWith("[...")) return REST;
   if (segment.startsWith("[[")) return OPTIONAL_CATCH;
@@ -243,8 +243,8 @@ export default class FileRouterNode {
 
   #match_anchor(parts: string[], params: Params) {
     if (is.defined(this.#path)) return this.return(parts, params);
-    for (const group of this.#groups) {
-      const matched = group.#match_empty(params);
+    for (const route_group_node of this.#groups) {
+      const matched = route_group_node.#match_empty(params);
       if (is.defined(matched)) return matched;
     }
     const optional = this.#ranked_dynamics().find(child => child.optional);
@@ -252,8 +252,8 @@ export default class FileRouterNode {
   }
 
   #match_empty(params: Params): Match {
-    for (const group of this.#groups) {
-      const matched = group.#match_empty(params);
+    for (const route_group_node of this.#groups) {
+      const matched = route_group_node.#match_empty(params);
       if (is.defined(matched)) return matched;
     }
     const optional = this.#ranked_dynamics().find(child => child.optional);
@@ -288,8 +288,8 @@ export default class FileRouterNode {
     }
     if (this.#type === ROOT) {
       if (parts.length === 0) {
-        for (const group of this.#groups) {
-          const matched = group.#match_empty(params);
+        for (const route_group_node of this.#groups) {
+          const matched = route_group_node.#match_empty(params);
           if (is.defined(matched)) return matched;
         }
         const optional = this.#ranked_dynamics().find(child => child.optional);

@@ -1,12 +1,6 @@
 import E from "#route/file-router-errors";
 import FileRouterNode from "#route/FileRouterNode";
-import {
-  is_route_group,
-  resembles_route_group,
-  route_group,
-  route_key,
-  route_path,
-} from "#route/group";
+import group from "#route/group";
 import dict from "@rcompat/dict";
 import fs from "@rcompat/fs";
 import is from "@rcompat/is";
@@ -35,7 +29,7 @@ type RouteCandidate = {
 };
 
 function route_pattern(path: string): RoutePattern | undefined {
-  const segments = route_path(path).split("/").filter(Boolean);
+  const segments = group.route_path(path).split("/").filter(Boolean);
   if (segments.at(-1) === "index" && segments.at(-2) !== "index") {
     segments.pop();
   }
@@ -135,7 +129,7 @@ export default class FileRouter {
     for (const path of objects) {
       const parts = fs.webpath(path).split("/");
       for (const part of parts) {
-        if (resembles_route_group(part) && !is_route_group(part)) {
+        if (group.resembles_route_group(part) && !group.is_route_group(part)) {
           throw E.invalid_group(part);
         }
       }
@@ -143,7 +137,7 @@ export default class FileRouter {
       const pattern = route_pattern(path);
       if (is.defined(pattern)) {
         routes.push({
-          grouped: is.defined(route_group(path)),
+          grouped: is.defined(group.route_group(path)),
           path,
           pattern,
         });
@@ -157,7 +151,7 @@ export default class FileRouter {
         && patterns_overlap(route.pattern, candidate.pattern));
       if (conflicts.length > 0) {
         const files = [route.path, ...conflicts.map(({ path }) => path)];
-        throw E.group_collision(route_key(route.path), files);
+        throw E.group_collision(group.route_key(route.path), files);
       }
     }
     for (const path of objects.toSorted((a, b) => a.localeCompare(b))) {

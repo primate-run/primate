@@ -1,6 +1,6 @@
 import route from "#route.client";
+import client from "#route/client";
 import test from "@rcompat/test";
-import p from "pema";
 
 type Arguments = {
   path?: { id: string };
@@ -12,9 +12,12 @@ type Client = {
   get(args?: Arguments): Promise<Response>;
 };
 
-const connect = () => (route({
-  get: route.with({ path: p({ id: p.string }) }, () => null),
-}) as unknown as { connect(path: string): Client }).connect("/items/[id]");
+const connect = () => client.connect<Client>({ get: {} }, "/items/[id]");
+
+test.case("public route exports omit generated integration members", assert => {
+  assert("connect" in route).false();
+  assert("connect" in route({ get: () => null })).false();
+});
 
 test.case("client route sends path, query and signal", async assert => {
   const original = globalThis.fetch;
@@ -71,15 +74,15 @@ test.case("route.with preserves client content type metadata", async assert => {
   };
 
   try {
-    const client = route({
+    const connected = route({
       post: route.with(
         { contentType: "application/json" },
         () => null,
       ),
-    }).connect("/items");
-    await client.post({ body: { name: "Primate" } });
+    });
+    await connected.post({ body: { name: "Primate" } });
 
-    assert(client.post.contentType).equals("application/json");
+    assert(connected.post.contentType).equals("application/json");
     assert(init?.body).equals('{"name":"Primate"}');
     assert(new Headers(init?.headers).get("Content-Type"))
       .equals("application/json");

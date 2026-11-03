@@ -1,6 +1,6 @@
 import E from "#errors";
 import FileRouter from "#route/FileRouter";
-import { is_route_group } from "#route/group";
+import group from "#route/group";
 import type { FileRef } from "@rcompat/fs";
 
 const re = /^[a-zA-Z0-9\-_+[\].]+$/;
@@ -38,7 +38,7 @@ export default async (
   router.all().map(route => {
     const { path, segment } = route;
 
-    if (is_route_group(segment)) return;
+    if (group.is_route_group(segment)) return;
     if (!re.test(segment)) throw E.route_invalid_characters(path!, re);
     const special = segment.slice(1).split(".")[0];
     if (segment.startsWith("+") && !specials.includes(special)) {

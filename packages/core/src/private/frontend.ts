@@ -18,7 +18,7 @@ import type Mode from "#Mode";
 import type Module from "#Module";
 import type RequestFacade from "#request/RequestFacade";
 import { observed } from "#request/observed";
-import { route_group, route_path } from "#route/group";
+import group from "#route/group";
 import {
   DEFERRED_MIME,
   props as view_props,
@@ -211,7 +211,9 @@ export default function frontend_module<
         if (as_layout === true) return load(view, props, app);
         const partition = app.client_partitions
           .resolve(request.url.pathname).name;
-        const group = is.string(route) ? route_group(route) : undefined;
+        const route_group_name = is.string(route)
+          ? group.route_group(route)
+          : undefined;
         const loaded = (await fn.async.map(layouts as Layout[], layout =>
           Promise.resolve(layout(app, { as_layout: true }, request))))
           // set the actual page as the last view
@@ -236,13 +238,15 @@ export default function frontend_module<
         const client: ClientData = {
           assets: app.client_assets(
             partition,
-            group,
+            route_group_name,
             view_options.template,
             Object.keys(view_options.placeholders ?? {}),
           ),
           ...navigation ? {} : { routes: app.route_metadata },
           frontend: init.name,
-          ...is.undefined(group) ? {} : { group },
+          ...is.undefined(route_group_name)
+            ? {}
+            : { group: route_group_name },
           modules: {
             ...is.undefined(i18n) ? {} : {
               i18n: { locale: i18n.locale },
@@ -291,7 +295,7 @@ export default function frontend_module<
             body: "<div id=\"app\"></div>",
             head,
             ...view_options,
-            group,
+            group: route_group_name,
             partition,
           });
         }
@@ -333,7 +337,7 @@ export default function frontend_module<
             headers,
             partial,
             ...view_options,
-            group,
+            group: route_group_name,
             partition,
           });
         } catch (error) {
@@ -455,17 +459,17 @@ export default function frontend_module<
                   path: path.slice(`${module_name}:group:`.length),
                 }));
 
-                async function route_pages(group?: string) {
+                async function route_pages(route_group_name?: string) {
                   const all_pages = await pages_base.files({
                     recursive: true,
                     filter: c => extensions.some(ext => c.path.endsWith(ext)),
                   });
                   const own_pages = all_pages.filter(page => {
                     const relative = app.basename(page, pages_base);
-                    const key = `/${route_path(relative)}`;
+                    const key = `/${group.route_path(relative)}`;
                     return !key.endsWith("/+layout")
                       && key !== "/+layout"
-                      && route_group(relative) === group
+                      && group.route_group(relative) === route_group_name
                       && app.client_partitions.resolve(key).name
                         === partition.name;
                   });

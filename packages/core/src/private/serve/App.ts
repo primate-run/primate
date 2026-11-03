@@ -18,16 +18,14 @@ import i18n_module from "#i18n/module";
 import location from "#location";
 import type Mode from "#Mode";
 import create from "#module/create";
+import type RequestHook from "#module/RequestHook";
 import handle from "#request/handle";
 import parse from "#request/parse";
 import RequestBag from "#request/RequestBag";
 import { BodyPatch } from "#request/RequestBody";
 import type RequestFacade from "#request/RequestFacade";
 import FileRouter from "#route/FileRouter";
-import {
-  group_entrypoint,
-  route_path as public_route_path,
-} from "#route/group";
+import group from "#route/group";
 import RouteFailure from "#request/RouteFailure";
 import route from "#request/route";
 import request_storage from "#request/storage";
@@ -55,6 +53,10 @@ interface FullViewOptions extends ViewOptions {
   body: string;
   group?: string;
   partition?: string;
+}
+
+function is_request_hook(value: unknown): value is RequestHook {
+  return is.function(value);
 }
 
 type Entry<T> = [keyof T, Required<T>[keyof T]];
@@ -280,6 +282,16 @@ export default class ServeApp extends App {
     this.#serve_assets = init.assets;
     this.#templates = init.templates;
 
+    for (const [path, registered] of init.routes) {
+      if (is_request_hook(registered)) {
+        router.setHook(path, registered);
+      } else {
+        for (const [method, value] of Object.entries(registered)) {
+          router.add(path, method as Method, value.handler, value.options);
+        }
+      }
+    }
+
     const http_config = this.#init.facade[s_config].http;
 
     this.set(s_http, {
@@ -301,7 +313,7 @@ export default class ServeApp extends App {
     }, init.routes.map(s => s[0]));
     this.#route_metadata = Object.fromEntries(
       init.routes.map(([path, routes]) => [
-        `/${public_route_path(path)}`,
+        `/${group.route_path(path)}`,
         Object.fromEntries(Object.entries(routes).map(([method, value]) => {
           return [method, { contentType: value.options.contentType }];
         })),
@@ -378,7 +390,7 @@ export default class ServeApp extends App {
   render(content: Omit<FullViewOptions, keyof ResponseInit>) {
     const {
       body,
-      group,
+      group: route_group_name,
       partition = this.client_partitions.resolve("/").name,
       head,
       template,
@@ -389,9 +401,9 @@ export default class ServeApp extends App {
     if (partial === true) return body;
 
     const entrypoint_names = Object.keys(this.config("entrypoints") ?? {});
-    const group_name = is.undefined(group)
+    const group_name = is.undefined(route_group_name)
       ? undefined
-      : group_entrypoint(group);
+      : group.group_entrypoint(route_group_name);
     const partition_assets = this.#assets.filter(asset =>
       asset.partition === partition);
     const preload_roots = partition_assets.flatMap(asset =>
@@ -455,7 +467,7 @@ export default class ServeApp extends App {
 
   client_assets(
     partition: string,
-    group?: string,
+    route_group_name?: string,
     template_name?: string,
     overridden: string[] = [],
   ): ClientAsset[] {
@@ -463,9 +475,9 @@ export default class ServeApp extends App {
     const entrypoints = new Set(Object.keys(this.config("entrypoints") ?? {})
       .filter(name => !overridden.includes(name)
         && template.includes(`%${name}%`)));
-    const group_name = is.undefined(group)
+    const group_name = is.undefined(route_group_name)
       ? undefined
-      : group_entrypoint(group);
+      : group.group_entrypoint(route_group_name);
     return select_client_assets(
       this.#assets,
       partition,

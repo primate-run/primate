@@ -1,13 +1,33 @@
 import type BuildApp from "#build/App";
 import intercept from "#build/shared/intercept";
-import { route_path } from "#route/group";
+import group from "#route/group";
 import fs from "@rcompat/fs";
+import runtime from "@rcompat/runtime";
 import type { Plugin } from "esbuild";
+
+const core = await runtime.projectRoot(import.meta.dirname);
+const internal_client = "primate-internal:route-client";
 
 export default function plugin_client_routes(app: BuildApp): Plugin {
   return {
     name: "primate/client/routes",
     setup(build) {
+      build.onResolve({ filter: /^primate-internal:route-client$/ }, () => ({
+        namespace: "primate-internal-route-client",
+        path: internal_client,
+      }));
+      build.onLoad({
+        filter: /.*/,
+        namespace: "primate-internal-route-client",
+      }, () => ({
+        contents: `
+          import client from "#route/client";
+          export default client;
+        `,
+        loader: "js",
+        resolveDir: core.path,
+      }));
+
       build.onResolve({ filter: /.*/ }, async args => {
         if (args.pluginData === "primate-client-route-inner") return null;
         if (intercept(args, app.root)) return null;
@@ -36,11 +56,11 @@ export default function plugin_client_routes(app: BuildApp): Plugin {
       }, async args => {
         const file = fs.ref(args.path);
         const rel = (args.pluginData as { rel: string }).rel;
-        const pathname = route_path(rel);
+        const pathname = group.route_path(rel);
         return {
           contents: `
-            import route from "primate/route";
-            export default route.connect(${JSON.stringify(`/${pathname}`)});
+            import client from "${internal_client}";
+            export default client.hydrate(${JSON.stringify(`/${pathname}`)});
           `,
           loader: "js",
           resolveDir: app.root.path,

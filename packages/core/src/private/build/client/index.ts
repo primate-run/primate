@@ -13,7 +13,7 @@ import plugin_view from "#build/client/plugin/view";
 import plugin_app_request from "#build/shared/plugin/app-request";
 import E from "#errors";
 import location from "#location";
-import { group_entrypoint, route_group, route_path } from "#route/group";
+import group from "#route/group";
 import errors from "@rcompat/error";
 import fs from "@rcompat/fs";
 import * as esbuild from "esbuild";
@@ -166,11 +166,11 @@ export default async function build_client(app: BuildApp) {
       const files = await app.path.routes.files({ recursive: true });
       const groups = [...new Set(files.flatMap(file => {
         const relative = app.basename(file, app.path.routes);
-        const group = route_group(relative);
-        if (is.undefined(group)) return [];
-        const pathname = `/${route_path(relative)}`;
+        const route_group_name = group.route_group(relative);
+        if (is.undefined(route_group_name)) return [];
+        const pathname = `/${group.route_path(relative)}`;
         return app.client_partitions.resolve(pathname).name === partition.name
-          ? [group]
+          ? [route_group_name]
           : [];
       }))].toSorted();
       const relative = partition.prefix.slice(1, -1);
@@ -185,9 +185,9 @@ export default async function build_client(app: BuildApp) {
         publicPath: partition.prefix,
         entryPoints: {
           app: "app:client",
-          ...Object.fromEntries(groups.map(group => [
-            group_entrypoint(group),
-            `app:route-group/${group}`,
+          ...Object.fromEntries(groups.map(route_group_name => [
+            group.group_entrypoint(route_group_name),
+            `app:route-group/${route_group_name}`,
           ])),
           ...user_entrypoints(app),
         },

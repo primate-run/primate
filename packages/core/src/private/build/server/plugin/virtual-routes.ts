@@ -38,7 +38,6 @@ function plugin_server_virtual_routes(app: BuildApp): Plugin {
         });
 
         const contents = `
-          import router from "primate/router";
           ${route_files.map((file, i) => {
           const path = app.basename(file, app.path.routes);
           return `import route${i} from "app:route/${path}";`;
@@ -46,18 +45,15 @@ function plugin_server_virtual_routes(app: BuildApp): Plugin {
           const routes = [];
           ${route_files.map((file, i) => {
           const path = app.basename(file, app.path.routes);
-          return is_hook_file(path)
-            ? `router.setHook("${path}", route${i});
-                routes.push(["${path}", route${i}]);
-            `
+          const validate = is_hook_file(path)
+            ? ""
             : `if (typeof route${i} === "function") {
-                   router.setHook("${path}", route${i});
-                 }
-                 for (const [method, { handler, options }]
-                   of Object.entries(route${i})) {
-                    router.add("${path}", method, handler, options);
-                  }
-                 routes.push(["${path}", route${i}]);`;
+                 throw new Error(
+                   "${path}: hook functions may only be used inside +hook files"
+                 );
+               }`;
+          return `${validate}
+            routes.push(["${path}", route${i}]);`;
         }).join("\n")}
           export default routes;
         `;

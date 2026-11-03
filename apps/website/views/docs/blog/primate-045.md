@@ -53,6 +53,9 @@ entry state, completion events, and browser-only behavior. The
 runtime scope.
 Builds now reject `route.hook()` exports outside `+hook` files instead of
 silently omitting them from the route registry.
+Application-facing route exports now contain only supported operations;
+generated browser clients and server route registration use private framework
+wiring without changing typed HTTP methods or route behavior.
 The API area also renders the package-owned [`primate` changelog], starting
 with the verified 0.44.0 package release history.
 
