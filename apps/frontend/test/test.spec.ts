@@ -7,7 +7,7 @@ test.ended(async () => {
   await browser.close();
 });
 
-for (const { name } of frontends) {
+for (const { name } of frontends.all) {
   test.case(`${name} renders directly`, async assert => {
     await using tab = await browser.open();
     await tab.goto(`/${name}`);
@@ -15,8 +15,8 @@ for (const { name } of frontends) {
   });
 }
 
-for (const { name: from } of frontends) {
-  for (const { name: to } of frontends) {
+for (const { name: from } of frontends.all) {
+  for (const { name: to } of frontends.all) {
     test.case(`${from} navigates to ${to}`, async assert => {
       await using tab = await browser.open();
       await tab.goto(`/${from}`);

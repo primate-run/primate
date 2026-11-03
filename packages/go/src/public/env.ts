@@ -1,1 +1,3 @@
-export { default } from "#vendored/wasm_exec";
+import env from "#vendored/wasm_exec";
+
+export default env;

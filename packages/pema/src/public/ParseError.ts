@@ -1,1 +1,3 @@
-export { default } from "#ParseError";
+import ParseError from "#ParseError";
+
+export default ParseError;

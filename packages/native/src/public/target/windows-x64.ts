@@ -1,1 +1,3 @@
-export { default } from "@rcompat/webview/windows-x64";
+import target from "@rcompat/webview/windows-x64";
+
+export default target;

@@ -1,5 +1,9 @@
 import store from "#request/store";
 
-export function useRequest() { return store; }
+function useRequest() { return store; }
 
-export const setRequest = (value: any) => { store.value = value; };
+const setRequest = (value: any) => { store.value = value; };
+const app = { setRequest, useRequest };
+
+export { setRequest, useRequest };
+export default app;

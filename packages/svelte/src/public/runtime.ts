@@ -1,3 +1,5 @@
-export { default as client } from "#client/index";
-export { default } from "#runtime";
+import client from "#client/index";
+import runtime from "#runtime";
 
+export { client };
+export default runtime;

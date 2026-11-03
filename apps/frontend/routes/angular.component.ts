@@ -1,5 +1,5 @@
 import { Component, Input } from "@angular/core";
-import frontend_links from "../lib/frontends.ts";
+import frontends from "../lib/frontends.ts";
 import type route from "./angular";
 
 type Props = typeof route.get.Page;
@@ -12,5 +12,5 @@ type Props = typeof route.get.Page;
 })
 export default class AngularPage {
   @Input({ required: true }) current!: Props["current"];
-  frontends = frontend_links;
+  frontends = frontends.all;
 }

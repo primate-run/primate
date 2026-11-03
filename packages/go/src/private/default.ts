@@ -56,8 +56,6 @@ async function compile(wasm: FileRef, go: FileRef) {
   }
 }
 
-export { compile };
-
 function postlude(app: BuildApp, code: string, route_id: string) {
   if (!code.includes(`${REPO}/route`)) {
     app.log.warn`Go file does not import ${REPO}, skipping route registration`;
@@ -109,7 +107,7 @@ function wrap(route_id: string) {
   `;
 }
 
-export default function default_module(input: Input = {}): Module {
+function default_module(input: Input = {}): Module {
   const { extension = module.extension } = module.schema.parse(input);
 
   return {
@@ -133,7 +131,7 @@ export default function default_module(input: Input = {}): Module {
             try {
               const path = route.relativeTo(app.root);
               app.log.info`compiling ${path} to WebAssembly`;
-              await compile(wasm, build_file);
+              await default_module.compile(wasm, build_file);
             } catch (error) {
               throw E.backend_error(route, error as Error);
             }
@@ -147,3 +145,7 @@ export default function default_module(input: Input = {}): Module {
     },
   };
 }
+
+default_module.compile = compile;
+
+export default default_module;

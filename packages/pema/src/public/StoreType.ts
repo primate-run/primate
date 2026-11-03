@@ -1,3 +1,4 @@
 export type { default as Serialized } from "#Serialized";
-export { default } from "#StoreType";
+import StoreType from "#StoreType";
 
+export default StoreType;

@@ -1,7 +1,7 @@
 import type Data from "#client/Data";
 import type Payload from "#client/Payload";
 import root from "#client/root";
-import { setRequest } from "#request/store";
+import request_store from "#request/store";
 import client from "@primate/core/client";
 import SolidHead from "@primate/solid/Head";
 import Root from "solid:root";
@@ -40,7 +40,11 @@ export default class SolidApp {
             dispose = root.csr(() => Root(root.toProps(_data, update)), body);
             update?.();
           },
-          (url, query) => setRequest(value => ({ ...value, query, url })),
+          (url, query) => request_store.setRequest(value => ({
+            ...value,
+            query,
+            url,
+          })),
           () => {
             dispose();
             SolidHead.clear();

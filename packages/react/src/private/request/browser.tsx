@@ -1,10 +1,10 @@
-import { get, set, subscribe } from "#request/store";
+import store from "#request/store";
 import { useSyncExternalStore } from "react";
 
 function useRequest() {
-  return useSyncExternalStore(subscribe, get);
+  return useSyncExternalStore(store.subscribe, store.get);
 }
 
-useRequest.set = set;
+useRequest.set = store.set;
 
 export default useRequest;

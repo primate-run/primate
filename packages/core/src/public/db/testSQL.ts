@@ -1,1 +1,3 @@
-export { default } from "#db/testSQL";
+import test_sql from "#db/testSQL";
+
+export default test_sql;

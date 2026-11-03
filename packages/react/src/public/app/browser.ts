@@ -1,1 +1,4 @@
-export { default as useRequest } from "#request/browser";
+import useRequest from "#request/browser";
+
+export { useRequest };
+export default useRequest;

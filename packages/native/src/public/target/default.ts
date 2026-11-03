@@ -1,1 +1,3 @@
-export { default } from "@rcompat/webview/default";
+import target from "@rcompat/webview/default";
+
+export default target;

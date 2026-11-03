@@ -1,1 +1,3 @@
-export { default } from "#inline";
+import inline from "#inline";
+
+export default inline;

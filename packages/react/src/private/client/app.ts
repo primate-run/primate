@@ -1,7 +1,7 @@
 import type Data from "#client/Data";
 import type Payload from "#client/Payload";
 import root from "#client/root";
-import { get as get_request, set as set_request } from "#request/store";
+import request_store from "#request/store";
 import client from "@primate/core/client";
 import ReactHead from "@primate/react/Head";
 import { createElement } from "react";
@@ -32,7 +32,11 @@ export default class ReactApp {
             });
             update?.();
           },
-          (url, query) => set_request({ ...get_request(), query, url }),
+          (url, query) => request_store.set({
+            ...request_store.get(),
+            query,
+            url,
+          }),
           () => {
             Root.unmount();
             ReactHead.clear();

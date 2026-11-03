@@ -1,1 +1,3 @@
-export { transformSync as default } from "esbuild";
+import { transformSync } from "esbuild";
+
+export default transformSync;

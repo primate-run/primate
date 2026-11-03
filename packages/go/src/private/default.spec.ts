@@ -1,4 +1,4 @@
-import { compile } from "#default";
+import default_module from "#default";
 import fs from "@rcompat/fs";
 import test from "@rcompat/test";
 
@@ -25,7 +25,7 @@ test.case(
 
     await directory.createDirectory();
     await source.write("package main\nfunc main() {}\n");
-    await compile(wasm, source);
+    await default_module.compile(wasm, source);
 
     assert(await marker.exists()).false();
     assert(await source.exists()).true();
@@ -42,7 +42,7 @@ test.case(
     const wasm = directory.join("primate-0.wasm");
     await directory.createDirectory();
     await source.write("package main\nfunc main() {}\n");
-    await compile(wasm, source);
+    await default_module.compile(wasm, source);
 
     assert(await source.text()).equals("package main\nfunc main() {}\n");
     assert(await wasm.exists()).true();
@@ -62,7 +62,7 @@ test.case(
 
     let failed = false;
     try {
-      await compile(wasm, source);
+      await default_module.compile(wasm, source);
     } catch {
       failed = true;
     }

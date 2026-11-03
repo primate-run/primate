@@ -1,1 +1,4 @@
-export { default as request } from "#request/store";
+import request from "#request/store";
+
+export { request };
+export default request;

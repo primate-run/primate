@@ -1,1 +1,3 @@
-export { default } from "#db/migration";
+import migration from "#db/migration";
+
+export default migration;

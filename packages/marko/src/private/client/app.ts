@@ -1,6 +1,6 @@
 import type Data from "#client/Data";
 import type Payload from "#client/Payload";
-import * as head from "#head";
+import head from "#head";
 import root from "#client/root";
 import request from "#request/store";
 import runtime_id from "#runtime-id";

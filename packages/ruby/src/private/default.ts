@@ -45,10 +45,8 @@ async function gem_version(
   }
 }
 
-export { gem_version };
-
 async function check_version(app: BuildApp) {
-  const version = await gem_version(app.root);
+  const version = await default_module.gem_version(app.root);
   // eslint-disable-next-line no-restricted-syntax -- narrow string | void
   if (version === undefined) throw E.pkg_not_found();
   const version_match = version.match(/^(\d+)\.(\d+)\.(\d+)/);
@@ -72,7 +70,7 @@ function wrap(source: string, id: string, root: FileRef) {
   `;
 }
 
-export default function default_module(input: Input = {}): Module {
+function default_module(input: Input = {}): Module {
   const { extension = module.extension } = module.schema.parse(input);
 
   return {
@@ -101,3 +99,7 @@ export default function default_module(input: Input = {}): Module {
     },
   };
 }
+
+default_module.gem_version = gem_version;
+
+export default default_module;

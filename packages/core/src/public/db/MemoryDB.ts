@@ -1,1 +1,3 @@
-export { default } from "#db/MemoryDB";
+import MemoryDB from "#db/MemoryDB";
+
+export default MemoryDB;

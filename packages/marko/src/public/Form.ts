@@ -1,1 +1,3 @@
-export { default } from "#tags/Form";
+import Form from "#tags/Form";
+
+export default Form;

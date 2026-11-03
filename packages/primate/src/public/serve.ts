@@ -1,1 +1,3 @@
-export { default } from "@primate/core/serve";
+import serve from "@primate/core/serve";
+
+export default serve;

@@ -1,1 +1,3 @@
-export { default } from "#context-name";
+import context_name from "#context-name";
+
+export default context_name;

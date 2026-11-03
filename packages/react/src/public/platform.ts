@@ -1,1 +1,3 @@
-export { default } from "@rcompat/runtime";
+import platform from "@rcompat/runtime";
+
+export default platform;

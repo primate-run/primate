@@ -1,1 +1,3 @@
-export { default } from "#to-request";
+import to_request from "#to-request";
+
+export default to_request;

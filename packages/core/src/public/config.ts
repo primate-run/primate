@@ -1,1 +1,3 @@
-export { default } from "#config/index";
+import config from "#config/index";
+
+export default config;

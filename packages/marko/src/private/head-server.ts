@@ -1,10 +1,10 @@
-import { attribute, server_id } from "#head";
+import head_module from "#head";
 import is from "@rcompat/is";
 
-const server_attribute = `${attribute}-ssr`;
+const server_attribute = `${head_module.attribute}-ssr`;
 const names = "title|meta|link|style|script|base";
 const template = new RegExp(
-  `(<template(?=[^>]*\\b${attribute}(?:=|[\\s>]))[^>]*>)`
+  `(<template(?=[^>]*\\b${head_module.attribute}(?:=|[\\s>]))[^>]*>)`
     + "([\\s\\S]*?)<\\/template>",
   "giu",
 );
@@ -96,7 +96,7 @@ const mark = (html: string, id: string) => {
   for (const match of structure.matchAll(opening)) {
     const end = match.index + match[0].length;
     marked += masked.slice(offset, end)
-      + ` ${attribute}="${id}"`;
+      + ` ${head_module.attribute}="${id}"`;
     offset = end;
   }
   marked += masked.slice(offset);
@@ -104,7 +104,7 @@ const mark = (html: string, id: string) => {
   return marked
     .replaceAll(/\0(?<index>\d+)\0/gu, (_match, index: string) =>
       protecteds[Number(index)].replace(first_opening, match =>
-        `${match} ${attribute}="${id}"`));
+        `${match} ${head_module.attribute}="${id}"`));
 };
 
 export default function extract_head(body: string, csr = true) {
@@ -125,7 +125,7 @@ export default function extract_head(body: string, csr = true) {
   if (titles.length > 1) {
     throw new Error("May only contain one <title> across component hierarchy");
   }
-  const ids = heads.map((_, index) => `${server_id}-${index}`);
+  const ids = heads.map((_, index) => `${head_module.server_id}-${index}`);
   const head = csr
     ? heads.map((html, index) => mark(html, ids[index])).join("\n")
     : heads.join("\n");

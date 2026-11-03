@@ -1,1 +1,3 @@
-export { default } from "#wrapper";
+import wrapper from "#wrapper";
+
+export default wrapper;

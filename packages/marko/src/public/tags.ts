@@ -1,3 +1,8 @@
-export { default as Field } from "#tags/Field";
-export { default as Form } from "#tags/Form";
-export { default as Head } from "#tags/Head";
+import Field from "#tags/Field";
+import Form from "#tags/Form";
+import Head from "#tags/Head";
+
+const tags = { Field, Form, Head };
+
+export { Field, Form, Head };
+export default tags;

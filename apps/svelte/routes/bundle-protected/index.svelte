@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { marker } from "../../client/protected-marker.ts";
+  import client from "../../client/protected-marker.ts";
 </script>
 
 <main id="bundle-page" class="protected-bundle-marker">
-  <span id="bundle-marker">{marker}</span>
+  <span id="bundle-marker">{client.marker}</span>
   <a id="bundle-cross" href="/bundle-public">public</a>
 </main>
 

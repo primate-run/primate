@@ -1,9 +1,9 @@
-import { get, set } from "#request/store";
+import store from "#request/store";
 
 function useRequest() {
-  return get();
+  return store.get();
 }
 
-useRequest.set = set;
+useRequest.set = store.set;
 
 export default useRequest;

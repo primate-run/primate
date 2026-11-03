@@ -5,4 +5,6 @@ export default function react() {
   };
 }
 
-export { default as app } from "#client/app";
+import app from "#client/app";
+
+export { app };

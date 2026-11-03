@@ -1,1 +1,3 @@
-export { default } from "@primate/core/session";
+import session from "@primate/core/session";
+
+export default session;

@@ -1,1 +1,3 @@
-export { default } from "#runtime";
+import runtime from "#runtime";
+
+export default runtime;

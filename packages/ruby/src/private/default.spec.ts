@@ -1,4 +1,4 @@
-import { gem_version } from "#default";
+import default_module from "#default";
 import env from "@rcompat/env";
 import fs from "@rcompat/fs";
 import io from "@rcompat/io";
@@ -32,7 +32,8 @@ test.case(
 
     const environment = env.toJSON();
     environment.PATH = `${bin.path}:${environment.PATH}`;
-    assert(await gem_version(root, environment)).equals("0.43.0");
+    assert(await default_module.gem_version(root, environment))
+      .equals("0.43.0");
 
     assert(await marker.exists()).false();
     assert(await capture.text()).equals(root.join("Gemfile").path);

@@ -1,6 +1,6 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { date } from "@/components/dateTime";
+import date_time from "@/components/dateTime";
 
 export interface Input {
   posts: {
@@ -35,7 +35,7 @@ static function iso(epoch: number) {
 
             <div class="entry__meta">
               <time datetime=iso(post.meta.epoch)>
-                ${date(post.meta.epoch)}
+                ${date_time.date(post.meta.epoch)}
               </time>
             </div>
           </a>

@@ -1,1 +1,3 @@
-export { default } from "#borrow";
+import borrow from "#borrow";
+
+export default borrow;

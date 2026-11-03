@@ -1,1 +1,3 @@
-export { default } from "#tags/Field";
+import Field from "#tags/Field";
+
+export default Field;

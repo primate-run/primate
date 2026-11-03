@@ -10,7 +10,7 @@ import { Component, Input } from "@angular/core";
     <button (click)="setLocale('de-DE')">{{ t("german") }}</button>
   `,
 })
-export class TranslatedComponent {
+class TranslatedComponent {
   @Input() count!: number;
 
   t = t;
@@ -19,3 +19,6 @@ export class TranslatedComponent {
     t.locale.set(locale);
   }
 }
+
+export { TranslatedComponent };
+export default TranslatedComponent;

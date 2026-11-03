@@ -1,1 +1,3 @@
-export { default } from "#pyodide";
+import pyodide from "#pyodide";
+
+export default pyodide;

@@ -1,1 +1,3 @@
-export { default } from "#Head/browser";
+import Head from "#Head/browser";
+
+export default Head;

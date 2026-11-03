@@ -1,1 +1,3 @@
-export { default } from "#build/index";
+import build from "#build/index";
+
+export default build;

@@ -1,1 +1,3 @@
-export { default } from "#wasi";
+import wasi from "#wasi";
+
+export default wasi;

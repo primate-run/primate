@@ -1,1 +1,3 @@
-export { default } from "@primate/core/config";
+import config from "@primate/core/config";
+
+export default config;

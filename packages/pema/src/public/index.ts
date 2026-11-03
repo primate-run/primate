@@ -1,3 +1,4 @@
 export type * from "#index";
-export { default } from "#index";
+import pema from "#index";
 
+export default pema;

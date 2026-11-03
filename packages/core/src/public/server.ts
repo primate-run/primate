@@ -1,2 +1,4 @@
 export type * from "#server/index";
-export { default } from "#server/index";
+import server from "#server/index";
+
+export default server;

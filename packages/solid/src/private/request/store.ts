@@ -3,4 +3,6 @@ import { createSignal } from "solid-js";
 
 const [request, setRequest] = createSignal<RequestPublic>(undefined!);
 
-export { request, setRequest };
+const store = { request, setRequest };
+
+export default store;

@@ -1,1 +1,3 @@
-export { default } from "#launcher-runtime";
+import launcher from "#launcher-runtime";
+
+export default launcher;

@@ -1,1 +1,3 @@
-export { default } from "#location";
+import location from "#location";
+
+export default location;

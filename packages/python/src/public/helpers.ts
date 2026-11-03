@@ -1,1 +1,3 @@
-export { default } from "#helpers";
+import helpers from "#helpers";
+
+export default helpers;

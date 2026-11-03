@@ -1,1 +1,3 @@
-export { default } from "@rcompat/webview/darwin-x64";
+import target from "@rcompat/webview/darwin-x64";
+
+export default target;

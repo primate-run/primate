@@ -1,1 +1,3 @@
-export { default } from "#serve/index";
+import serve from "#serve/index";
+
+export default serve;

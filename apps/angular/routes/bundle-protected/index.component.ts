@@ -1,5 +1,5 @@
 import { Component } from "@angular/core";
-import { marker } from "../../client/protected-marker.ts";
+import client from "../../client/protected-marker.ts";
 
 @Component({
   styles: [`.protected-bundle-marker { color: rgb(4, 5, 6); }`],
@@ -9,5 +9,5 @@ import { marker } from "../../client/protected-marker.ts";
   </main>`,
 })
 export default class BundleProtected {
-  marker = marker;
+  marker = client.marker;
 }

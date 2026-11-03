@@ -1,1 +1,3 @@
-export { default } from "#index";
+import test from "#index";
+
+export default test;

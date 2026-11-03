@@ -1,1 +1,3 @@
-export { default } from "#module";
+import module from "#module";
+
+export default module;

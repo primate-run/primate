@@ -1,1 +1,3 @@
-export { default } from "#events";
+import events from "#events";
+
+export default events;

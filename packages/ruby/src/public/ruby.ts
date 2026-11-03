@@ -1,1 +1,3 @@
-export { default } from "#ruby";
+import ruby from "#ruby";
+
+export default ruby;

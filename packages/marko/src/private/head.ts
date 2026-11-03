@@ -139,7 +139,7 @@ function initialize() {
   base_title ??= fallback?.content.textContent ?? document.title;
 }
 
-export {
+const head = {
   attribute,
   clear,
   initialize,
@@ -147,3 +147,5 @@ export {
   reset,
   server_id,
 };
+
+export default head;

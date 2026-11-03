@@ -1,1 +1,3 @@
-export { default } from "#route";
+import route from "#route";
+
+export default route;

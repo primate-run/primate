@@ -1,4 +1,4 @@
-const frontends = [
+const all = [
   { name: "react", extension: ".react.tsx" },
   { name: "svelte", extension: ".svelte" },
   { name: "vue", extension: ".vue" },
@@ -7,6 +7,7 @@ const frontends = [
   { name: "angular", extension: ".component.ts" },
 ] as const;
 
-export const frontendLinks = () => frontends;
+const links = () => all;
+const frontends = { all, links };
 
 export default frontends;

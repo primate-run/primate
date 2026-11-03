@@ -1,1 +1,3 @@
-export { default } from "@primate/core/i18n";
+import i18n from "@primate/core/i18n";
+
+export default i18n;

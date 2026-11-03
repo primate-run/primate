@@ -2,6 +2,8 @@ interface Counter {
   count: number;
 }
 
-export const counter = $state<Counter>({
+const counter = $state<Counter>({
   count: 0,
 });
+
+export default counter;

@@ -1,1 +1,3 @@
-export { default } from "@primate/core/store";
+import store from "@primate/core/store";
+
+export default store;

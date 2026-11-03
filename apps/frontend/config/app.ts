@@ -14,10 +14,10 @@ const csr = env.try("CSR") !== "0";
 export default config({
   conditions: ["@primate/runtime", "@primate/source"],
   modules: [
-    react({ ssr, csr, extensions: [frontends[0].extension] }),
+    react({ ssr, csr, extensions: [frontends.all[0].extension] }),
     svelte({ ssr, csr }),
     vue({ ssr, csr }),
-    solid({ ssr, csr, extensions: [frontends[3].extension] }),
+    solid({ ssr, csr, extensions: [frontends.all[3].extension] }),
     marko({ ssr, csr }),
     angular({ ssr, csr }),
   ],

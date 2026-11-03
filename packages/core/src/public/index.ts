@@ -1,3 +1,4 @@
 export type * from "#index";
-export { default } from "#index";
+import core from "#index";
 
+export default core;

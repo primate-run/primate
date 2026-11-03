@@ -5,4 +5,6 @@ export default function vue() {
   };
 }
 
-export { default as app } from "#client/app";
+import app from "#client/app";
+
+export { app };

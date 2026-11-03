@@ -6,5 +6,5 @@
 
 <main>
   <h1 id="current">{current}</h1>
-  <nav>{#each frontends as frontend}<a id={`to-${frontend.name}`} href={`/${frontend.name}`}>{frontend.name}</a>{/each}</nav>
+  <nav>{#each frontends.all as frontend}<a id={`to-${frontend.name}`} href={`/${frontend.name}`}>{frontend.name}</a>{/each}</nav>
 </main>

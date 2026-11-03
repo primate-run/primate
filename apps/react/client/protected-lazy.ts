@@ -1,4 +1,7 @@
 import asset from "./protected-only.txt";
 
-export const lazy_marker = "PROTECTED_LAZY_JS_MARKER";
-export const protected_asset = asset;
+const lazy_marker = "PROTECTED_LAZY_JS_MARKER";
+const protected_asset = asset;
+const client = { lazy_marker, protected_asset };
+
+export default client;

@@ -1,1 +1,3 @@
-export { default } from "#Flags";
+import flags from "#Flags";
+
+export default flags;

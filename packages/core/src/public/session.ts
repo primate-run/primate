@@ -1,1 +1,3 @@
-export { default } from "#session/index";
+import session from "#session/index";
+
+export default session;

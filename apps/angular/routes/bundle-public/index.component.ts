@@ -1,5 +1,5 @@
 import { Component } from "@angular/core";
-import { marker } from "../../client/public-marker.ts";
+import client from "../../client/public-marker.ts";
 
 @Component({
   styles: [`.public-bundle-marker { color: rgb(1, 2, 3); }`],
@@ -10,5 +10,5 @@ import { marker } from "../../client/public-marker.ts";
   </main>`,
 })
 export default class BundlePublic {
-  marker = marker;
+  marker = client.marker;
 }
