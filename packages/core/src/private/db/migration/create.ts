@@ -17,7 +17,7 @@ type MigrationDiff =
   | { op: "alter"; store: Store<any>; diff: SchemaDiff }
   ;
 
-export function generate_migration(
+function generate_migration(
   id: string,
   parents: string[],
   diffs: MigrationDiff[],
@@ -65,7 +65,7 @@ export function generate_migration(
   return lines.join("\n");
 }
 
-export default async function create_migration(desc: string) {
+async function create_migration(desc: string) {
   const root = await runtime.projectRoot();
   const migrations = root.join("migrations");
   const stem = string.toSlug(desc);
@@ -223,9 +223,13 @@ export default async function create_migration(desc: string) {
   if (!await migrations.exists()) await migrations.createDirectory();
 
   const id = declaration.generate_id(existing_ids);
-  const content = generate_migration(id, parents, diffs);
+  const content = create_migration.generate(id, parents, diffs);
   const destination = migrations.join(filename);
   await destination.write(content);
   cli.print(`Created ${cli.fg.bold(`migrations/${filename}`)}.\n`);
   runtime.exit();
-};
+}
+
+create_migration.generate = generate_migration;
+
+export default create_migration;

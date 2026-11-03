@@ -1,7 +1,9 @@
-import { Code } from "#errors";
+import errors from "#errors";
 import router from "#route/router";
 import test from "@rcompat/test";
 import p from "pema";
+
+const Code = errors.Code;
 
 test.case("query schemas reject case-variant keys", assert => {
   const query = p({ sortBy: p.string, sortby: p.string });

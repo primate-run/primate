@@ -4,9 +4,11 @@ import type BooleanType from "#BooleanType";
 import type DateType from "#DateType";
 import p from "#index";
 import type NumberType from "#NumberType";
-import { Code } from "#schema-errors";
+import schema_errors from "#schema-errors";
 import type StringType from "#StringType";
 import test from "#test";
+
+const Code = schema_errors.Code;
 
 const boolean = p.array(p.boolean);
 const bigint = p.array(p.bigint);

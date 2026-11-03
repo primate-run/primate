@@ -1,4 +1,4 @@
-import type SQLDB from "#db/SQLDB";
+import type { SQLDB } from "#db/SQLDB";
 import test from "@rcompat/test";
 import p from "pema";
 

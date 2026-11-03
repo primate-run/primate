@@ -111,7 +111,7 @@ const word = /\w/u;
 const dollar_delimiter = /^\$(?:[a-zA-Z_]\w*)?\$/u;
 
 /** Named parameters outside SQL strings, identifiers, and comments. */
-export function sql_placeholders(query: string): Placeholder[] {
+function sql_placeholders(query: string): Placeholder[] {
   const placeholders: Placeholder[] = [];
   let quote = "";
   let dollar_quote = "";
@@ -175,12 +175,12 @@ export function sql_placeholders(query: string): Placeholder[] {
   return placeholders;
 }
 
-export function replace_sql_parameters(
+function replace_sql_parameters(
   query: string,
   params: Dict | undefined,
   replace: (name: string) => string,
 ) {
-  const placeholders = sql_placeholders(query);
+  const placeholders = sql.placeholders(query);
   const names = new Set(placeholders.map(({ name }) => name));
   const keys = Object.keys(params ?? {});
 
@@ -203,9 +203,16 @@ export function replace_sql_parameters(
   return result + query.slice(offset);
 }
 
-export default interface SQLDB<Client = unknown> extends DB<Client> {
+export interface SQLDB<Client = unknown> extends DB<Client> {
   sql(query: string): Promise<void>;
   sql<Q extends string, O extends Parsed<unknown> | undefined = undefined>(
     options: SQLOptions<Q, O>,
   ): SQLResult<O>;
 }
+
+const sql = {
+  placeholders: sql_placeholders,
+  replace_parameters: replace_sql_parameters,
+};
+
+export default sql;

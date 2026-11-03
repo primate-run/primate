@@ -1,7 +1,9 @@
 import ClientPartitions from "#client/Partitions";
 import config from "#config/index";
-import { Code } from "#errors";
+import errors from "#errors";
 import test from "@rcompat/test";
+
+const Code = errors.Code;
 
 const typecheck = (_: () => void) => {};
 

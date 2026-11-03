@@ -35,7 +35,8 @@ const errors = error.coded({
 });
 
 export type Code = keyof typeof errors;
-export const Code = Object.fromEntries(
+const Code = Object.fromEntries(
   Object.keys(errors).map(k => [k, k])) as { [K in Code]: K };
+const coded_errors = Object.assign(errors, { Code });
 
-export default errors;
+export default coded_errors;

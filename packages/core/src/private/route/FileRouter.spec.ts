@@ -1,10 +1,12 @@
 import FileRouter from "#route/FileRouter";
-import { Code } from "#route/file-router-errors";
+import file_router_errors from "#route/file-router-errors";
 import type MatchedRoute from "#route/MatchedRoute";
 import type { Asserter } from "@rcompat/test";
 import test from "@rcompat/test";
 import type { Dict } from "@rcompat/type";
 import is from "@rcompat/is";
+
+const Code = file_router_errors.Code;
 
 class Expect {
   #match?: MatchedRoute;

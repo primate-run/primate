@@ -3,11 +3,8 @@ import type DB from "#db/DB";
 import MemoryDB from "#db/MemoryDB";
 import migration_entrypoint from "#db/migration/entrypoint";
 import migration_store from "#db/migration/store";
-import {
-  apply_migrations,
-  type MigrationEntry,
-  migration_status,
-} from "#db/migration/production";
+import production from "#db/migration/production";
+import type { MigrationEntry } from "#db/migration/production";
 import test from "@rcompat/test";
 
 function fixture(migrations: MigrationEntry[], db: DB = new MemoryDB()) {
@@ -38,7 +35,7 @@ test.case("unsupported migration databases fail before ledger or body",
     }];
     const fixture_ = fixture(entries, db);
 
-    for (const operation of [migration_status, apply_migrations]) {
+    for (const operation of [production.status, production.apply]) {
       let message = "";
       try {
         await operation(fixture_.facade, entries);
@@ -69,7 +66,7 @@ test.case("production migration status reports pending and clean", async (
   const db = new MemoryDB();
   const runs: string[] = [];
   const pending = fixture(migrations(runs), db);
-  assert(await migration_status(pending.facade, pending.migrations)).equals({
+  assert(await production.status(pending.facade, pending.migrations)).equals({
     applied: [],
     applied_heads: [],
     heads: ["00000002"],
@@ -81,9 +78,9 @@ test.case("production migration status reports pending and clean", async (
   assert(Object.keys(db.client)).equals([]);
   assert(runs).equals([]);
 
-  await apply_migrations(pending.facade, pending.migrations);
+  await production.apply(pending.facade, pending.migrations);
   const before = structuredClone(db.client);
-  assert((await migration_status(pending.facade, pending.migrations)).status)
+  assert((await production.status(pending.facade, pending.migrations)).status)
     .equals("clean");
   assert(db.client).equals(before);
   assert(runs).equals(["first", "second"]);
@@ -93,7 +90,7 @@ test.case("production migrations apply in topological order", async assert => {
   const applied: string[] = [];
   const entries = migrations(applied).toReversed();
   const fixture_ = fixture(entries);
-  const result = await apply_migrations(fixture_.facade, entries);
+  const result = await production.apply(fixture_.facade, entries);
 
   assert(applied).equals(["first", "second"]);
   assert(result.newly_applied).equals([
@@ -117,7 +114,7 @@ test.case("status and apply reject unresolved upgrade recovery", async (
 
   let status_message = "";
   try {
-    await migration_status(fixture_.facade, entries);
+    await production.status(fixture_.facade, entries);
   } catch (error) {
     status_message = (error as Error).message;
   }
@@ -127,7 +124,7 @@ test.case("status and apply reject unresolved upgrade recovery", async (
 
   let apply_message = "";
   try {
-    await apply_migrations(fixture_.facade, entries);
+    await production.apply(fixture_.facade, entries);
   } catch (error) {
     apply_message = (error as Error).message;
   }
@@ -136,7 +133,7 @@ test.case("status and apply reject unresolved upgrade recovery", async (
   assert(applied).equals([]);
 
   await migration_store.finish_upgrade_recovery(config, token);
-  const result = await apply_migrations(fixture_.facade, entries);
+  const result = await production.apply(fixture_.facade, entries);
   assert(result.newly_applied.length).equals(2);
   assert(applied).equals(["first", "second"]);
 });
@@ -159,11 +156,11 @@ test.case("overlapping migration apply runs only one body", async assert => {
   }];
   const fixture_ = fixture(entries);
 
-  const first = apply_migrations(fixture_.facade, entries);
+  const first = production.apply(fixture_.facade, entries);
   await started;
   let failed = false;
   try {
-    await apply_migrations(fixture_.facade, entries);
+    await production.apply(fixture_.facade, entries);
   } catch (error) {
     failed = true;
     assert((error as Error).message).includes("is locked since");
@@ -173,7 +170,7 @@ test.case("overlapping migration apply runs only one body", async assert => {
 
   release();
   await first;
-  const retry = await apply_migrations(fixture_.facade, entries);
+  const retry = await production.apply(fixture_.facade, entries);
   assert(retry.newly_applied).equals([]);
   assert(runs).equals(1);
 });
@@ -194,13 +191,13 @@ test.case("failed migration apply releases its claim for retry",
 
     let failed = false;
     try {
-      await apply_migrations(fixture_.facade, entries);
+      await production.apply(fixture_.facade, entries);
     } catch {
       failed = true;
     }
     assert(failed).true();
 
-    const retry = await apply_migrations(fixture_.facade, entries);
+    const retry = await production.apply(fixture_.facade, entries);
     assert(retry.newly_applied)
       .equals([{ id: "00000001", name: "first.ts" }]);
     assert(runs).equals(2);
@@ -218,7 +215,7 @@ test.case("production applies merge-only migrations", async assert => {
     },
   ];
   const fixture_ = fixture(entries);
-  const result = await apply_migrations(fixture_.facade, entries);
+  const result = await production.apply(fixture_.facade, entries);
   assert(result.applied).equals(entries.map(entry => entry.id));
   assert(result.heads).equals(["00000004"]);
 });
@@ -260,7 +257,7 @@ test.case("duplicate migration IDs fail before applying", async assert => {
 
 test.case("unknown applied IDs fail status", async assert => {
   const fixture_ = fixture(migrations());
-  await apply_migrations(fixture_.facade, fixture_.migrations);
+  await production.apply(fixture_.facade, fixture_.migrations);
   const db = fixture_.facade.config("migrations")!.db as MemoryDB;
   const before = structuredClone(db.client);
   const result = await migration_entrypoint(

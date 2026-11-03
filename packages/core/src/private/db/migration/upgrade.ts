@@ -44,7 +44,7 @@ function valid_date(value: string) {
   return !is.nan(new Date(value).getTime());
 }
 
-export function prepare_upgrade(files: string[]): UpgradePlan {
+function prepare_upgrade(files: string[]): UpgradePlan {
   const legacy = files
     .filter(file => /^\d+-.*\.[jt]s$/.test(file))
     .map(file => ({ file, legacy: Number.parseInt(file.split("-")[0]) }))
@@ -338,7 +338,7 @@ async function snapshot_ledger(
   return { already: false, ledger: plan.ledger, token };
 }
 
-export async function convert_ledger(
+async function convert_ledger(
   plan_file: FileRef,
   plan: UpgradePlan,
   configured?: MigrationStoreConfig,
@@ -388,7 +388,7 @@ export async function convert_ledger(
   }
 }
 
-export default async function upgrade_migrations(confirm = false) {
+async function upgrade_migrations(confirm = false) {
   const config = await migration_store.config();
   const root = await runtime.projectRoot();
   const dir = root.join("migrations");
@@ -399,7 +399,7 @@ export default async function upgrade_migrations(confirm = false) {
     const files = await dir.files({
       filter: file => /^\d+-.*\.[jt]s$/.test(file.name),
     });
-    const plan = prepare_upgrade(files.map(file => file.name));
+    const plan = upgrade_migrations.prepare(files.map(file => file.name));
     await plan_file.writeJSON(plan);
     print_plan(plan);
     cli.print(`\nSaved ${PLAN}. Wrap each migration with app.migrate using `
@@ -418,9 +418,14 @@ export default async function upgrade_migrations(confirm = false) {
     runtime.exit();
   }
 
-  const already = await convert_ledger(plan_file, plan, config);
+  const already = await upgrade_migrations.convert(plan_file, plan, config);
   cli.print(already
     ? "Migration upgrade already completed.\n"
     : "Converted the migration ledger to revision IDs.\n");
   runtime.exit();
 }
+
+upgrade_migrations.convert = convert_ledger;
+upgrade_migrations.prepare = prepare_upgrade;
+
+export default upgrade_migrations;

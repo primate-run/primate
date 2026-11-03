@@ -6,11 +6,13 @@ import type NumberType from "#NumberType";
 import type ObjectType from "#ObjectType";
 import type OptionalType from "#OptionalType";
 import ParseError from "#ParseError";
-import { Code } from "#schema-errors";
+import schema_errors from "#schema-errors";
 import type StringType from "#StringType";
 import test from "#test";
 import type TupleType from "#TupleType";
 import type { EmptyDict } from "@rcompat/type";
+
+const Code = schema_errors.Code;
 
 test.case("empty", assert => {
   const o = p.object({});

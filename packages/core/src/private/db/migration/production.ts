@@ -41,7 +41,7 @@ async function migration_status_unlocked(
   };
 }
 
-export async function migration_status(
+async function migration_status(
   facade: AppFacade,
   migrations: MigrationEntry[],
 ): Promise<MigrationStatus> {
@@ -56,7 +56,7 @@ export async function migration_status(
   };
 }
 
-export async function apply_migrations(
+async function apply_migrations(
   facade: AppFacade,
   migrations: MigrationEntry[],
 ) {
@@ -81,3 +81,10 @@ export async function apply_migrations(
     };
   });
 }
+
+const production = {
+  apply: apply_migrations,
+  status: migration_status,
+};
+
+export default production;

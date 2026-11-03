@@ -1,8 +1,10 @@
-import { Code } from "#errors";
+import errors from "#errors";
 import RequestBag from "#request/RequestBag";
 import test from "@rcompat/test";
 import type { Dict } from "@rcompat/type";
 import p from "pema";
+
+const Code = errors.Code;
 
 const { undef } = test;
 

@@ -34,8 +34,9 @@ const errors = error.coded({
   invalid_group,
   group_collision,
 });
-
-export default errors;
-export const Code = Object.fromEntries(
+const Code = Object.fromEntries(
   Object.keys(errors).map(key => [key, key]),
 );
+const coded_errors = Object.assign(errors, { Code });
+
+export default coded_errors;

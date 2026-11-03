@@ -1,6 +1,8 @@
 import p from "#index";
-import { Code } from "#schema-errors";
+import schema_errors from "#schema-errors";
 import test from "#test";
+
+const Code = schema_errors.Code;
 
 const minimums = [
   (limit: number) => p.string.min(limit),

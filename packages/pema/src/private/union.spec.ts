@@ -8,10 +8,12 @@ import type NullType from "#NullType";
 import type NumberType from "#NumberType";
 import type ObjectType from "#ObjectType";
 import type OptionalType from "#OptionalType";
-import { Code } from "#schema-errors";
+import schema_errors from "#schema-errors";
 import type StringType from "#StringType";
 import test from "#test";
 import type UnionType from "#UnionType";
+
+const Code = schema_errors.Code;
 
 test.case("less than 2 members", assert => {
   // 0 members

@@ -8,7 +8,7 @@ import type {
   SQLDB,
   Types, With,
 } from "@primate/core/db";
-import base, { replace_sql_parameters } from "@primate/core/db";
+import base from "@primate/core/db";
 import E from "@primate/core/db/errors";
 import sql from "@primate/core/db/sql";
 import assert from "@rcompat/assert";
@@ -911,7 +911,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
   }) {
     const options = is.string(request) ? { query: request } : request;
     const values: unknown[] = [];
-    const query = replace_sql_parameters(
+    const query = base.replace_sql_parameters(
       options.query,
       options.params,
       name => {

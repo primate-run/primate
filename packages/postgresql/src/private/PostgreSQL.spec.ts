@@ -1,6 +1,6 @@
 import PostgreSQL from "#PostgreSQL";
 import typemap from "#typemap";
-import { Code } from "@primate/core/db/errors";
+import db_errors from "@primate/core/db/errors";
 import baseTest from "@primate/core/db/test";
 import testFork from "@primate/core/db/testFork";
 import testSQL from "@primate/core/db/testSQL";
@@ -9,6 +9,8 @@ import type { JSONValue } from "@rcompat/type";
 import p from "pema";
 import postgres from "postgres";
 import is from "@rcompat/is";
+
+const Code = db_errors.Code;
 
 const config = {
   database: "primate",

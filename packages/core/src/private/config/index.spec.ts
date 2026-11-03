@@ -1,9 +1,11 @@
 import facade_symbols from "#app/facade-symbols";
 import config from "#config/index";
 import type DB from "#db/DB";
-import { Code } from "#errors";
+import errors from "#errors";
 import test from "@rcompat/test";
 import ParseError from "pema/ParseError";
+
+const Code = errors.Code;
 
 const typecheck = (_: () => void) => {};
 

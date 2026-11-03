@@ -1,4 +1,4 @@
-import E, { Code } from "#errors";
+import E from "#errors";
 import type { RequestErrorPhase } from "#module/RequestError";
 import type RequestHook from "#module/RequestHook";
 import handle_error from "#request/error";
@@ -159,7 +159,7 @@ export default async function (app: ServeApp, partial_request: RequestFacade) {
     }
     if (std_error.CodeError.matches(
       failure,
-      Code.request_content_type_mismatch,
+      E.Code.request_content_type_mismatch,
     )) {
       return response_json(
         { error: failure.message },

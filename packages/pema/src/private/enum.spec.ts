@@ -3,7 +3,6 @@ import type { Enum } from "#EnumType";
 import EnumType from "#EnumType";
 import p from "#index";
 import type OptionalType from "#OptionalType";
-import { Code } from "#schema-errors";
 import test from "#test";
 
 const Status = p.enum({ UNCONFIRMED: 0, CONFIRMED: 1 });

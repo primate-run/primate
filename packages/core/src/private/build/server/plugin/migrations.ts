@@ -21,9 +21,8 @@ export default function plugin_server_migrations(app: BuildApp): Plugin {
         namespace: "primate-migrations",
       }, () => {
         return {
-          contents: `export {
-            run_migration_entrypoint as default
-          } from "#db/migration/entrypoint";`,
+          contents: `import entrypoint from "#db/migration/entrypoint";
+            export default entrypoint.run;`,
           loader: "js",
           resolveDir: import.meta.dirname,
         };

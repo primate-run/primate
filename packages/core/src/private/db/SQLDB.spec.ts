@@ -1,8 +1,5 @@
-import {
-  replace_sql_parameters,
-  sql_placeholders,
-} from "#db/SQLDB";
-import { Code } from "#db/errors";
+import sql from "#db/SQLDB";
+import E from "#db/errors";
 import test from "@rcompat/test";
 
 test.case("finds parameters outside SQL syntax", assert => {
@@ -15,7 +12,7 @@ test.case("finds parameters outside SQL syntax", assert => {
     AND third = :other
   `;
 
-  assert(sql_placeholders(query).map(({ name }) => name))
+  assert(sql.placeholders(query).map(({ name }) => name))
     .equals(["value", "value", "other"]);
 });
 
@@ -23,12 +20,16 @@ test.case("ignores dollar quotes and backslash-escaped quotes", assert => {
   const query = "SELECT $$:plain$$, $tag$:tagged$tag$, "
     + "E'it\\'s :escaped', :value";
 
-  assert(sql_placeholders(query).map(({ name }) => name)).equals(["value"]);
+  assert(sql.placeholders(query).map(({ name }) => name)).equals(["value"]);
 });
 
 test.case("replaces parameters without changing other SQL", assert => {
   const query = "SELECT ':literal', value::text WHERE id = :id";
-  const replaced = replace_sql_parameters(query, { id: 1 }, name => `$${name}`);
+  const replaced = sql.replace_parameters(
+    query,
+    { id: 1 },
+    name => `$${name}`,
+  );
 
   assert(replaced).equals("SELECT ':literal', value::text WHERE id = $id");
 });
@@ -36,7 +37,7 @@ test.case("replaces parameters without changing other SQL", assert => {
 test.case("preserves dollar-quoted and escaped-quote contents", assert => {
   const query = "SELECT $$:plain$$, $tag$:tagged$tag$, "
     + "E'it\\'s :escaped', :value";
-  const replaced = replace_sql_parameters(
+  const replaced = sql.replace_parameters(
     query,
     { value: 1 },
     name => `$${name}`,
@@ -48,8 +49,8 @@ test.case("preserves dollar-quoted and escaped-quote contents", assert => {
 });
 
 test.case("rejects missing and extra parameters", assert => {
-  assert(() => replace_sql_parameters("SELECT :id", undefined, String))
-    .throws(Code.sql_input_missing);
-  assert(() => replace_sql_parameters("SELECT 1", { id: 1 }, String))
-    .throws(Code.sql_placeholder_missing);
+  assert(() => sql.replace_parameters("SELECT :id", undefined, String))
+    .throws(E.Code.sql_input_missing);
+  assert(() => sql.replace_parameters("SELECT 1", { id: 1 }, String))
+    .throws(E.Code.sql_placeholder_missing);
 });

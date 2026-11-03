@@ -1,9 +1,6 @@
 import type AppFacade from "#app/Facade";
-import {
-  apply_migrations,
-  type MigrationEntry,
-  migration_status,
-} from "#db/migration/production";
+import production from "#db/migration/production";
+import type { MigrationEntry } from "#db/migration/production";
 import runtime from "@rcompat/runtime";
 import is from "@rcompat/is";
 
@@ -16,7 +13,7 @@ type CommandResult = {
 const message = (error: unknown) =>
   is.error(error) ? error.message : String(error);
 
-export default async function migration_entrypoint(
+async function migration_entrypoint(
   facade: AppFacade,
   migrations: MigrationEntry[],
   args: string[],
@@ -41,7 +38,7 @@ export default async function migration_entrypoint(
 
   try {
     if (command === "status") {
-      const result = await migration_status(facade, migrations);
+      const result = await production.status(facade, migrations);
       const heads = result.heads.join(", ");
       const output = json
         ? JSON.stringify(result)
@@ -53,7 +50,7 @@ export default async function migration_entrypoint(
       return { code: result.status === "clean" ? 0 : 2, error: false, output };
     }
 
-    const result = await apply_migrations(facade, migrations);
+    const result = await production.apply(facade, migrations);
     const heads = result.heads.join(", ");
     const output = json
       ? JSON.stringify(result)
@@ -73,7 +70,7 @@ export default async function migration_entrypoint(
   }
 }
 
-export async function run_migration_entrypoint(
+async function run_migration_entrypoint(
   facade: AppFacade,
   migrations: MigrationEntry[],
 ) {
@@ -97,3 +94,7 @@ export async function run_migration_entrypoint(
   print(result.output);
   runtime.exit(result.code);
 }
+
+migration_entrypoint.run = run_migration_entrypoint;
+
+export default migration_entrypoint;

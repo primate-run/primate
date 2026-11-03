@@ -375,7 +375,8 @@ const errors = {
   ...BAG,
 };
 
-export const Code = error.names(errors);
 export type Code = keyof typeof errors;
 
-export default errors;
+const coded_errors = Object.assign(errors, { Code: error.names(errors) });
+
+export default coded_errors;

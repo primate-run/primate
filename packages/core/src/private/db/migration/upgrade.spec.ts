@@ -1,16 +1,13 @@
 import MemoryDB from "#db/MemoryDB";
-import {
-  convert_ledger,
-  prepare_upgrade,
-  type UpgradePlan,
-} from "#db/migration/upgrade";
+import upgrade from "#db/migration/upgrade";
+import type { UpgradePlan } from "#db/migration/upgrade";
 import migration_store from "#db/migration/store";
 import is from "@rcompat/is";
 import runtime from "@rcompat/runtime";
 import test from "@rcompat/test";
 
 test.case("prepares a stable linear mapping shape", assert => {
-  const plan = prepare_upgrade([
+  const plan = upgrade.prepare([
     "10-add-posts.ts",
     "2-add-users.ts",
     "notes.txt",
@@ -25,14 +22,14 @@ test.case("prepares a stable linear mapping shape", assert => {
 });
 
 test.case("upgrade preparation rejects duplicate legacy numbers", assert => {
-  assert(() => prepare_upgrade([
+  assert(() => upgrade.prepare([
     "1-first.ts",
     "1-second.ts",
   ])).throws(Error);
 });
 
 test.case("upgrade preparation requires legacy files", assert => {
-  assert(() => prepare_upgrade(["descriptive.ts"])).throws(Error);
+  assert(() => upgrade.prepare(["descriptive.ts"])).throws(Error);
 });
 
 test.case("unsupported database rejects conversion before ledger access",
@@ -59,7 +56,7 @@ test.case("unsupported database rejects conversion before ledger access",
     try {
       let message = "";
       try {
-        await convert_ledger(file, plan, { db, table: "migration" });
+        await upgrade.convert(file, plan, { db, table: "migration" });
       } catch (error) {
         message = (error as Error).message;
       }
@@ -104,7 +101,7 @@ for (const applied of [2, 3]) {
       const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
       await file.writeJSON(plan);
       try {
-        await convert_ledger(file, plan, { db, table });
+        await upgrade.convert(file, plan, { db, table });
         const rows = db.read({
           table,
           pk: "id",
@@ -161,7 +158,7 @@ test.case("reuses stable mappings across independent numeric ledgers",
           });
         }
 
-        await convert_ledger(file, plan, { db, table });
+        await upgrade.convert(file, plan, { db, table });
         assert(plan.ledger?.map(row => row.applied))
           .equals(timestamps.map(date => date.toISOString()));
         assert(plan.recovery?.table).equals(table);
@@ -196,7 +193,7 @@ test.case("does not restore another target snapshot into an empty database",
     const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
     await file.writeJSON(plan);
     try {
-      await convert_ledger(file, plan, { db, table });
+      await upgrade.convert(file, plan, { db, table });
       const converted = migration_store.create({ db, table });
       assert(await converted.find()).equals([]);
       assert(plan.ledger).equals([]);
@@ -235,7 +232,7 @@ test.case("rejects an inconsistent ledger before deleting it", async assert => {
   try {
     let failed = false;
     try {
-      await convert_ledger(file, plan, { db, table });
+      await upgrade.convert(file, plan, { db, table });
     } catch {
       failed = true;
     }
@@ -277,7 +274,7 @@ test.case("refreshes a stale snapshot from the live numeric ledger",
     const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
     await file.writeJSON(plan);
     try {
-      await convert_ledger(file, plan, { db, table });
+      await upgrade.convert(file, plan, { db, table });
       assert(plan.completed).true();
       assert(plan.ledger?.map(row => row.applied))
         .equals(["2026-01-01T00:00:00.000Z"]);
@@ -335,7 +332,7 @@ test.case("rejects changed timestamps in a partially converted ledger",
       );
       let failed = false;
       try {
-        await convert_ledger(file, plan, { db, table });
+        await upgrade.convert(file, plan, { db, table });
       } catch {
         failed = true;
       }
@@ -389,7 +386,7 @@ test.case("resumes a partially converted ledger with its saved timestamps",
         { db, table },
         plan.recovery!.token,
       );
-      await convert_ledger(file, plan, { db, table });
+      await upgrade.convert(file, plan, { db, table });
       assert(plan.completed).true();
       assert(db.read(as, { where: {} }).map(row => is.date(row.applied)
         ? row.applied.toISOString()

@@ -1,16 +1,12 @@
 import type AppFacade from "#app/Facade";
 import type DB from "#db/DB";
-import { Code } from "#db/errors";
-import {
-  apply_migrations,
-  type MigrationEntry,
-  migration_status,
-} from "#db/migration/production";
+import db_errors from "#db/errors";
+import type { Code } from "#db/errors";
+import production from "#db/migration/production";
+import type { MigrationEntry } from "#db/migration/production";
 import migration_store from "#db/migration/store";
-import {
-  convert_ledger,
-  type UpgradePlan,
-} from "#db/migration/upgrade";
+import migration_upgrade from "#db/migration/upgrade";
+import type { UpgradePlan } from "#db/migration/upgrade";
 import store from "#store";
 import key from "#store/key";
 import relation from "#store/relation";
@@ -22,6 +18,8 @@ import type { Dict, MaybePromise } from "@rcompat/type";
 import p from "pema";
 import is from "@rcompat/is";
 import runtime from "@rcompat/runtime";
+
+const Code = db_errors.Code;
 
 type Body = (assert: Asserter) => Promise<void>;
 
@@ -2968,7 +2966,7 @@ function apply(db: DB, table: string, migrations: MigrationEntry[]) {
       if (path === "migrations") return { db, table };
     },
   } as AppFacade;
-  return apply_migrations(facade, migrations);
+  return production.apply(facade, migrations);
 }
 
 function status(db: DB, table: string, migrations: MigrationEntry[]) {
@@ -2977,7 +2975,7 @@ function status(db: DB, table: string, migrations: MigrationEntry[]) {
       if (path === "migrations") return { db, table };
     },
   } as AppFacade;
-  return migration_status(facade, migrations);
+  return production.status(facade, migrations);
 }
 
 async function upgrade(db: DB, table: string, plan: UpgradePlan) {
@@ -2985,7 +2983,7 @@ async function upgrade(db: DB, table: string, plan: UpgradePlan) {
   const file = root.join(`.primate-upgrade-${crypto.randomUUID()}.json`);
   await file.writeJSON(plan);
   try {
-    await convert_ledger(file, plan, { db, table });
+    await migration_upgrade.convert(file, plan, { db, table });
   } finally {
     await file.remove();
   }

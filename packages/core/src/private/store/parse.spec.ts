@@ -1,10 +1,12 @@
-import { Code } from "#db/errors";
+import db_errors from "#db/errors";
 import ForeignKey from "#store/ForeignKey";
 import key from "#store/key";
 import parse from "#store/parse";
 import PrimaryKey from "#store/PrimaryKey";
 import test from "@rcompat/test";
 import p from "pema";
+
+const Code = db_errors.Code;
 
 test.case("extracts primary key", assert => {
   const result = parse({

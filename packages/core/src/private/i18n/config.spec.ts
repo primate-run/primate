@@ -1,9 +1,11 @@
 import i18n from "#i18n/config.server";
-import { Code } from "#i18n/errors";
+import i18n_errors from "#i18n/errors";
 import locale from "#i18n/locale";
 import type TypeOf from "#i18n/TypeOf";
 import test from "@rcompat/test";
 import is from "@rcompat/is";
+
+const Code = i18n_errors.Code;
 
 const en_config = {
   defaultLocale: "en" as const,
