@@ -30,6 +30,10 @@ export default {
           title: "Session",
         },
         {
+          href: "/i18n",
+          title: "I18N",
+        },
+        {
           href: "/config",
           title: "Configuration",
         },

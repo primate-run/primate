@@ -83,6 +83,7 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/api/request", "main article"],
     ["/api/response", "main article"],
     ["/api/session", "main article"],
+    ["/api/i18n", "main article"],
     ["/api/config", "main article"],
     ["/api/module", "main article"],
     ["/api/app-facade", "main article"],
@@ -694,6 +695,83 @@ test.case("Session API documents configuration and request operations",
     assert(guide.status).equals(200);
     assert(guide_html).includes('href="/api/session"');
     assert(guide_html.includes("SessionFacade reference")).false();
+  });
+
+test.case("I18N API documents catalogs and translator contracts",
+  async assert => {
+    await using tab = await browser.open();
+    await tab.goto("/api/i18n");
+    const { document } = tab.window;
+
+    assert(document.title).equals("Primate — I18N API");
+    assert(document.querySelector('.sidebar a[href="/api/i18n"]')
+      ?.getAttribute("aria-current"))
+      .equals("page");
+    const members = [
+      ["i18n.locale()", "i18n-locale"],
+      ["LocaleCatalog", "localecatalog"],
+      ["I18NConfig", "i18nconfig"],
+      ["config.defaultLocale", "config-defaultlocale"],
+      ["config.locales", "config-locales"],
+      ["config.currency", "config-currency"],
+      ["config.persist", "config-persist"],
+      ["I18NTranslator", "i18ntranslator"],
+      ["translator()", "translator"],
+      ["TranslationArgs", "translationargs"],
+      ["TranslationResult", "translationresult"],
+      ["translator.defaultLocale", "translator-defaultlocale"],
+      ["translator.locales", "translator-locales"],
+      ["translator.catalogs", "translator-catalogs"],
+      ["translator.currency", "translator-currency"],
+      ["translator.locale.get()", "translator-locale-get"],
+      ["translator.locale.set()", "translator-locale-set"],
+      ["translator.restore()", "translator-restore"],
+      ["RestoreState", "restorestate"],
+      ["translator.with()", "translator-with"],
+      ["Server and browser matrix", "server-and-browser-matrix"],
+    ] as const;
+    const ids = new Set(
+      [...document.querySelectorAll<HTMLElement>("main article h2")]
+        .map(heading => heading.id),
+    );
+    for (const [member, slug] of members) {
+      assert(document.querySelector<HTMLElement>(`#${slug}`)
+        ?.textContent.trim()).equals(member);
+      assert(is.null(document.querySelector(
+        `.sidebar a[href="/api/i18n#${slug}"]`,
+      ))).false();
+    }
+    const restore = [...document.querySelectorAll("main article pre")]
+      .find(block => block.textContent.includes(
+        "restore(state?: RestoreState): void",
+      ))!;
+    assert(is.null(restore.querySelector(
+      'a.api-type[href="/api/i18n#restorestate"]',
+    ))).false();
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(
+      'main article pre a.api-type[href^="/api/i18n#"]',
+    )) {
+      assert(ids.has(new URL(link.href).hash.slice(1))).true();
+    }
+    assert(is.null(document.querySelector(
+      'main article a[href="/docs/i18n"]',
+    ))).false();
+    assert(is.null(document.querySelector(
+      'main article a[href="/api/config#input-i18n"]',
+    ))).false();
+    assert(is.null(document.querySelector(
+      'main article a[href="/api/app-facade#app-i18n"]',
+    ))).false();
+
+    const markdown = await tab.fetch("/api/i18n.md");
+    assert(markdown.status).equals(200);
+    assert(await markdown.text()).includes("## `translator.with()`");
+    const guide = await tab.fetch("/docs/i18n");
+    const guide_html = await guide.text();
+    assert(guide.status).equals(200);
+    assert(guide_html).includes('href="/api/i18n"');
+    assert(guide_html.includes("t.loading")).false();
+    assert(guide_html.includes("flat, dotted")).false();
   });
 
 test.case("update endpoint identifies release lines", async assert => {

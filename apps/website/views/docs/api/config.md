@@ -230,7 +230,8 @@ i18n?: I18NConfig;
 ```
 
 Localization configuration. The default is `undefined`, which installs the
-missing-i18n facade. See the [Internationalization guide](/docs/i18n).
+missing-i18n facade. See the [`primate/i18n` API](/api/i18n) and
+[Internationalization guide](/docs/i18n).
 
 ## `input.loaders`
 

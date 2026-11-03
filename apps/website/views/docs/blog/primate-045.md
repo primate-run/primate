@@ -43,6 +43,8 @@ and correct the application guide's obsolete `app.view()` examples to use
 response helper, overload, option, exported type, and server/browser boundary.
 The [`primate/session` reference] covers factory inference, cookie defaults,
 custom-store constraints, request-scoped operations, and errors.
+The [`primate/i18n` reference] covers catalog declaration, configuration,
+typed translation, persistence, and the distinct server/browser operations.
 
 [Store API reference]: /api/store
 [`primate/route`]: /api/route
@@ -52,6 +54,7 @@ custom-store constraints, request-scoped operations, and errors.
 [application facade]: /api/app-facade
 [`primate/response` reference]: /api/response
 [`primate/session` reference]: /api/session
+[`primate/i18n` reference]: /api/i18n
 
 ## A clearer place to learn Primate
 

@@ -46,6 +46,7 @@ get i18n(): I18NRuntime<I>;
 Localization facade inferred from `input.i18n`. This is the only facade member
 available in browser builds. Without i18n configuration, accessing localization
 operations uses the missing-i18n behavior. See the
+[`primate/i18n` API](/api/i18n) and
 [Internationalization guide](/docs/i18n).
 
 ## `app.config()`

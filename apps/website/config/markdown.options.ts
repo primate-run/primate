@@ -111,6 +111,14 @@ const api_types: Record<string, { href: string; title: string }> = {
   Init: { href: "#storeinput", title: "Store factory input" },
   Insertable: { href: "#insertable-t", title: "Store insertion input" },
   HookFn: { href: "/api/route#hookfn", title: "Route hook function" },
+  I18NConfig: {
+    href: "/api/i18n#i18nconfig",
+    title: "Internationalization configuration",
+  },
+  I18NTranslator: {
+    href: "/api/i18n#i18ntranslator",
+    title: "Typed translation facade",
+  },
   Module: { href: "/api/module#module", title: "Primate extension module" },
   MigrationDeclaration: {
     href: "/api/app-facade#migrationdeclaration",
@@ -187,6 +195,10 @@ const api_types: Record<string, { href: string; title: string }> = {
     title: "Server-sent event stream controller",
   },
   Relation: { href: "#relation", title: "Store relation descriptor" },
+  RestoreState: {
+    href: "/api/i18n#restorestate",
+    title: "Client locale restoration state",
+  },
   ResponseLike: {
     href: "/api/route#responselike",
     title: "Value accepted from a route handler",
