@@ -5,7 +5,7 @@ import type {
   RestoreState,
   SetLocaleOf,
 } from "@primate/core/i18n";
-import { getModules, subscribeModules } from "@primate/core/client";
+import client from "@primate/core/client";
 import { ref } from "vue";
 
 export default function i18n<const T extends HeadlessTranslator>(
@@ -53,9 +53,9 @@ export default function i18n<const T extends HeadlessTranslator>(
   value.locale = { get, set };
   value.restore = restore;
 
-  restore(getModules().i18n);
+  restore(client.getModules().i18n);
 
-  subscribeModules(modules => { restore(modules.i18n); });
+  client.subscribeModules(modules => { restore(modules.i18n); });
 
   return value;
 }

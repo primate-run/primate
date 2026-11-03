@@ -63,7 +63,7 @@ function relative(file: string, root: string) {
     : undefined;
 }
 
-export function map_stack(
+function map_stack(
   stack: string,
   options: Options,
 ): RequestErrorFrame[] {
@@ -103,11 +103,11 @@ export function map_stack(
   });
 }
 
-export async function load_map(path: string) {
+async function load_map(path: string) {
   return new SourceMap(await fs.ref(path).text());
 }
 
-export function error_stack(cause: unknown) {
+function error_stack(cause: unknown) {
   if (!is.object(cause)) return undefined;
   try {
     if (!("stack" in cause)) return undefined;
@@ -118,3 +118,7 @@ export function error_stack(cause: unknown) {
     return undefined;
   }
 }
+
+const frames = { error_stack, load_map, map_stack };
+
+export default frames;

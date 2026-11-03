@@ -1,6 +1,6 @@
 import assets from "#client/assets";
 import type Data from "#client/Data";
-import { DEFERRED_MIME } from "#deferred";
+import deferred_mime from "#deferred";
 import navigate from "#client/navigate";
 import navigation_event from "#client/navigation-event";
 import root from "#client/root";
@@ -158,7 +158,7 @@ test.case("superseding a stream aborts its deferred prop", async assert => {
       redirected: false,
       requested: new URL("https://primate.run/next"),
       response: new Response(body, { headers: {
-        "Content-Type": DEFERRED_MIME,
+        "Content-Type": deferred_mime,
         "Primate-Response": "view",
       } }),
     };

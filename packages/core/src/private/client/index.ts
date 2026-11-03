@@ -13,10 +13,7 @@ import type {
 } from "#client/create-form";
 import createForm, { form_field_value } from "#client/create-form";
 import type Data from "#client/Data";
-import {
-  get as get_modules,
-  subscribe as subscribe_modules,
-} from "#client/modules";
+import modules from "#client/modules";
 import navigate from "#client/navigate";
 import type { NavigateOptions } from "#client/navigate";
 import type {
@@ -43,11 +40,11 @@ const client = {
   submit,
   createForm,
   formFieldValue: form_field_value,
+  getModules: modules.get,
+  subscribeModules: modules.subscribe,
   validateField,
   toValidated,
 };
-
-export { get_modules as getModules, subscribe_modules as subscribeModules };
 
 export default client;
 

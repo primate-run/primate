@@ -1,5 +1,5 @@
 import type ClientData from "#client/Data";
-import { set as set_modules } from "#client/modules";
+import modules from "#client/modules";
 import is from "@rcompat/is";
 import type { Dict } from "@rcompat/type";
 
@@ -74,14 +74,14 @@ const root = {
     state.dispose = undefined;
   },
   async mount(data: ClientData) {
-    set_modules(data.modules);
+    modules.set(data.modules);
     state.group = data.group;
     state.partition = data.partition;
     const mount = state.mounts.get(data.partition)!;
     await mount({ ...data, ssr: false });
   },
   update(data: any, after?: () => void) {
-    set_modules(data.modules);
+    modules.set(data.modules);
     state.current!(data, after);
   },
   shallow(url: URL) {

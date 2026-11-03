@@ -15,8 +15,10 @@ function defer<T>(value: T | PromiseLike<T>): Deferred<Awaited<T>> {
   return promise;
 }
 
-export function is_deferred(value: unknown): value is DeferredPromise<unknown> {
+function is_deferred(value: unknown): value is DeferredPromise<unknown> {
   return is.promise(value) && brand in value;
 }
+
+defer.is = is_deferred;
 
 export default defer;

@@ -1,4 +1,4 @@
-import defer, { is_deferred } from "#response/defer";
+import defer from "#response/defer";
 import page from "#response/page";
 import is from "@rcompat/is";
 import test from "@rcompat/test";
@@ -8,9 +8,9 @@ test.case("marks an ordinary promise as deferred", async assert => {
   const value = defer(source);
 
   assert(is.promise(value)).true();
-  assert(is_deferred(value)).true();
+  assert(defer.is(value)).true();
   assert(await value).equals(42);
-  assert(is_deferred(Promise.resolve(42))).false();
+  assert(defer.is(Promise.resolve(42))).false();
   assert(value).type<number | Promise<number>>();
 });
 

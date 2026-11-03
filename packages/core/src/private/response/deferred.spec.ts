@@ -1,7 +1,7 @@
-import { read } from "#client/deferred";
+import read from "#client/deferred";
 import type Data from "#client/Data";
 import defer from "#response/defer";
-import { resolve_views, split_views, stream } from "#response/deferred";
+import deferred from "#response/deferred";
 import test from "@rcompat/test";
 import is from "@rcompat/is";
 
@@ -31,12 +31,12 @@ const data = (props: Record<string, unknown>): Data => ({
 test.case("leaves ordinary views unchanged", async assert => {
   const view = { name: "page", props: { immediate: 1 }, view: () => "" };
 
-  assert((await resolve_views([view]))[0] === view).true();
-  assert(split_views([view]).views[0] === view).true();
+  assert((await deferred.resolve_views([view]))[0] === view).true();
+  assert(deferred.split_views([view]).views[0] === view).true();
 });
 
 test.case("resolves deferred props before SSR", async assert => {
-  const views = await resolve_views([{
+  const views = await deferred.resolve_views([{
     name: "page",
     props: { immediate: 1, later: defer(Promise.resolve(2)) },
     view: () => "",
@@ -47,12 +47,12 @@ test.case("resolves deferred props before SSR", async assert => {
 
 test.case("streams deferred props after the initial view", async assert => {
   const later = pending<number>();
-  const prepared = split_views([{
+  const prepared = deferred.split_views([{
     name: "page",
     props: { immediate: 1, later: defer(later.promise) },
     view: () => "",
   }]);
-  const response = stream(
+  const response = deferred.stream(
     data(prepared.views[0]!.props),
     prepared.pending,
     {},
@@ -68,12 +68,12 @@ test.case("streams deferred props after the initial view", async assert => {
 
 test.case("late failure rejects its deferred prop", async assert => {
   const later = pending<number>();
-  const prepared = split_views([{
+  const prepared = deferred.split_views([{
     name: "page",
     props: { later: defer(later.promise) },
     view: () => "",
   }]);
-  const page = await read(stream(
+  const page = await read(deferred.stream(
     data(prepared.views[0]!.props),
     prepared.pending,
     {},

@@ -5,7 +5,7 @@ import type {
   RestoreState,
   SetLocaleOf,
 } from "@primate/core/i18n";
-import { getModules, subscribeModules } from "@primate/core/client";
+import client from "@primate/core/client";
 import { useSyncExternalStore } from "react";
 
 type Unsubscribe = () => void;
@@ -67,9 +67,9 @@ function i18n<const T extends HeadlessTranslator>(
   value.locale = { get, set };
   value.restore = restore;
 
-  restore(getModules().i18n);
+  restore(client.getModules().i18n);
 
-  subscribeModules(modules => {
+  client.subscribeModules(modules => {
     restore(modules.i18n);
   });
 

@@ -81,6 +81,11 @@
   `document.parse()`, rather than importing `parse` and `format` individually.
   Type-only declarations may remain named exports because TypeScript types
   cannot be properties of a runtime object.
+- Treat an existing supported public named export or a framework-required named
+  module binding as a compatibility boundary, not as silently compliant. Keep
+  its backing implementation on a default aggregate and record the boundary in
+  the audit or task. Changing or retaining the boundary requires explicit
+  maintainer review; it is not precedent for new named runtime exports.
 - Use a lowercase local name for a default import unless the imported value is
   instantiable. Reserve PascalCase default imports for classes, constructors,
   and framework components whose syntax or conventions require PascalCase.

@@ -1,11 +1,9 @@
 import type ClientData from "#client/Data";
 import type View from "#client/View";
-import { DEFERRED_MIME } from "#deferred";
-import { is_deferred } from "#response/defer";
+import deferred_mime from "#deferred";
+import defer from "#response/defer";
 import is from "@rcompat/is";
 import type { Dict } from "@rcompat/type";
-
-export { DEFERRED_MIME };
 
 type Pending = {
   id: number;
@@ -14,31 +12,31 @@ type Pending = {
   value: Promise<unknown>;
 };
 
-export async function resolve_views(views: View[]) {
+async function resolve_views(views: View[]) {
   return await Promise.all(views.map(async view => {
     const entries = Object.entries(view.props);
-    if (!entries.some(([, value]) => is_deferred(value))) return view;
+    if (!entries.some(([, value]) => defer.is(value))) return view;
     return {
       ...view,
       props: Object.fromEntries(await Promise.all(entries.map(async (
         [key, value],
       ) => [
         key,
-        is_deferred(value) ? await value : value,
+        defer.is(value) ? await value : value,
       ]))),
     };
   }));
 }
 
-export function split_views(views: View[]) {
+function split_views(views: View[]) {
   const pending: Pending[] = [];
   let id = 0;
   const ready = views.map((view, index) => {
     const entries = Object.entries(view.props);
-    if (!entries.some(([, value]) => is_deferred(value))) return view;
+    if (!entries.some(([, value]) => defer.is(value))) return view;
     const next_props = Object.fromEntries(
       entries.map(([key, value]) => {
-        if (!is_deferred(value)) return [key, value];
+        if (!defer.is(value)) return [key, value];
         pending.push({ id, index, key, value });
         id++;
         return [key, null];
@@ -56,7 +54,7 @@ const failure = (error: unknown) => is.error(error)
   ? { message: error.message, name: error.name }
   : { message: String(error), name: "Error" };
 
-export function stream(
+function stream(
   client: ClientData,
   pending: Pending[],
   init: ResponseInit,
@@ -114,6 +112,16 @@ export function stream(
   return new Response(body, init);
 }
 
-export function props(views: View[], layouts: boolean): Dict | Dict[] {
+function props(views: View[], layouts: boolean): Dict | Dict[] {
   return layouts ? views.map(view => view.props) : views[0]!.props;
 }
+
+const deferred = {
+  MIME: deferred_mime,
+  props,
+  resolve_views,
+  split_views,
+  stream,
+};
+
+export default deferred;

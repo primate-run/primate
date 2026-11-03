@@ -1,6 +1,6 @@
 import frontend, { frontend_ssr } from "#frontend";
 import type { Loader } from "#build/Loader";
-import { read as read_deferred } from "#client/deferred";
+import read_deferred from "#client/deferred";
 import defer from "#response/defer";
 import create from "#module/create";
 import type Mode from "#Mode";

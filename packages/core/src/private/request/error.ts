@@ -1,6 +1,6 @@
 import type { RequestErrorPhase } from "#module/RequestError";
 import type RequestFacade from "#request/RequestFacade";
-import { original_cause } from "#request/observed";
+import observed from "#request/observed";
 import request_storage from "#request/storage";
 import { resolve_abort } from "#response/abort";
 import respond from "#response/respond";
@@ -31,7 +31,7 @@ export default async function error(
 ) {
   return await request_storage().run(request, async () => {
     await app.observe_error({
-      cause: original_cause(cause),
+      cause: observed.original_cause(cause),
       phase: options.phase,
       request,
       route: options.route,
@@ -51,7 +51,7 @@ export default async function error(
       const aborted = resolve_abort(failure, request);
       if (is.defined(aborted)) return aborted;
       await app.observe_error({
-        cause: original_cause(failure),
+        cause: observed.original_cause(failure),
         phase: "error-handler",
         request,
         route: options.route,

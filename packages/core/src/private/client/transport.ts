@@ -1,7 +1,7 @@
 import storage from "#client/storage";
 import type Data from "#client/Data";
-import { read as read_deferred } from "#client/deferred";
-import { DEFERRED_MIME } from "#deferred";
+import read_deferred from "#client/deferred";
+import deferred_mime from "#deferred";
 import http from "@rcompat/http";
 import is from "@rcompat/is";
 
@@ -69,7 +69,7 @@ function is_json(response: Response) {
 
 function is_deferred(response: Response) {
   const raw = response.headers.get("content-type") ?? "";
-  return raw.split(";")[0].trim() === DEFERRED_MIME;
+  return raw.split(";")[0].trim() === deferred_mime;
 }
 
 function is_page(response: Response) {

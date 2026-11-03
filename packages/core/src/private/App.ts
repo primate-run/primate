@@ -9,7 +9,7 @@ import type Mode from "#Mode";
 import type { Created, Hooks } from "#module/create";
 import create from "#module/create";
 import type { RequestError } from "#module/RequestError";
-import { error_stack, load_map, map_stack } from "#request/frames";
+import request_frames from "#request/frames";
 import type ServeApp from "#serve/App";
 import TargetManager from "#target/Manager";
 import dict from "@rcompat/dict";
@@ -37,7 +37,7 @@ export default class App {
   #module_names = new Set<string>();
   #kv = new Map<symbol, unknown>();
   #mode: Mode;
-  #source_map?: ReturnType<typeof load_map>;
+  #source_map?: ReturnType<typeof request_frames.load_map>;
   #target: TargetManager;
   #target_name: string;
   #client_partitions: ClientPartitions;
@@ -116,14 +116,14 @@ export default class App {
     if (this.#hooks.error.length === 0) return;
     let frames: RequestError["frames"] = [];
     try {
-      const stack = error_stack(error.cause);
+      const stack = request_frames.error_stack(error.cause);
       if (is.defined(stack)) {
         const generated = this.#path.build.join("server.js").path;
         const map_file = `${generated}.map`;
         const map = this.#mode === "production"
-          ? await (this.#source_map ??= load_map(map_file))
+          ? await (this.#source_map ??= request_frames.load_map(map_file))
           : undefined;
-        frames = map_stack(stack, {
+        frames = request_frames.map_stack(stack, {
           generated,
           map,
           map_file,

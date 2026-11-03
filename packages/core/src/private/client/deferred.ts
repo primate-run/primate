@@ -41,7 +41,7 @@ function error({ message, name }: RejectFrame["error"]) {
   return value;
 }
 
-export async function read(response: Response): Promise<Data> {
+async function read(response: Response): Promise<Data> {
   if (is.null(response.body)) {
     throw new Error("Deferred page response has no body");
   }
@@ -113,3 +113,5 @@ export async function read(response: Response): Promise<Data> {
 
   return initial.data;
 }
+
+export default read;

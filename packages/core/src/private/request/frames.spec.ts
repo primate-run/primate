@@ -1,4 +1,4 @@
-import { error_stack, map_stack } from "#request/frames";
+import frames from "#request/frames";
 import test from "@rcompat/test";
 import SourceMap from "@rcompat/source-map";
 
@@ -22,7 +22,7 @@ for (const [runtime, frame] of [
   ["deno", "    at fail (file:///project/build/server.js:1:20)"],
 ] as const) {
   test.case(`maps ${runtime} generated stack frames`, assert => {
-    assert(map_stack(`Error: private\n${frame}`, options)).equals([{
+    assert(frames.map_stack(`Error: private\n${frame}`, options)).equals([{
       file: "routes/index.ts",
       line: 2,
       column: 9,
@@ -36,7 +36,7 @@ test.case("uses mapped function names", assert => {
     "Error: private",
     "    at generated (/project/build/server.js:1:10)",
   ].join("\n");
-  assert(map_stack(stack, options)).equals([{
+  assert(frames.map_stack(stack, options)).equals([{
     file: "routes/index.ts",
     line: 1,
     column: 17,
@@ -51,7 +51,7 @@ test.case("retains only project-relative original frames", assert => {
     "    at framework (/deployment/node_modules/framework.js:1:2)",
   ].join("\n");
 
-  assert(map_stack(stack, { ...options, map: undefined })).equals([{
+  assert(frames.map_stack(stack, { ...options, map: undefined })).equals([{
     file: "views/page.svelte",
     line: 12,
     column: 8,
@@ -62,7 +62,7 @@ test.case("retains only project-relative original frames", assert => {
 test.case("reads natively mapped application namespaces", assert => {
   const stack = "Error: private\n    at get (primate-app:routes/index.ts:2:9)";
 
-  assert(map_stack(stack, { ...options, map: undefined })).equals([{
+  assert(frames.map_stack(stack, { ...options, map: undefined })).equals([{
     file: "routes/index.ts",
     line: 2,
     column: 9,
@@ -71,7 +71,8 @@ test.case("reads natively mapped application namespaces", assert => {
 });
 
 test.case("reads stacks only from error-like values", assert => {
-  assert(error_stack({ stack: "Error: private" })).equals("Error: private");
-  assert(error_stack({ stack: 1 })).equals(undefined);
-  assert(error_stack("private")).equals(undefined);
+  assert(frames.error_stack({ stack: "Error: private" }))
+    .equals("Error: private");
+  assert(frames.error_stack({ stack: 1 })).equals(undefined);
+  assert(frames.error_stack("private")).equals(undefined);
 });

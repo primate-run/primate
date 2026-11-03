@@ -17,15 +17,9 @@ import location from "#location";
 import type Mode from "#Mode";
 import type Module from "#Module";
 import type RequestFacade from "#request/RequestFacade";
-import { observed } from "#request/observed";
+import observed from "#request/observed";
 import group from "#route/group";
-import {
-  DEFERRED_MIME,
-  props as view_props,
-  resolve_views,
-  split_views,
-  stream as deferred_stream,
-} from "#response/deferred";
+import deferred from "#response/deferred";
 import type ResponseFunction from "#response/ResponseFunction";
 import type ServeApp from "#serve/App";
 import fn from "@rcompat/fn";
@@ -222,8 +216,8 @@ export default function frontend_module<
         const navigation = csr
           && request.headers.try("Accept") === http.MIME.APPLICATION_JSON;
         const prepared = navigation
-          ? split_views(loaded)
-          : { pending: [], views: await resolve_views(loaded) };
+          ? deferred.split_views(loaded)
+          : { pending: [], views: await deferred.resolve_views(loaded) };
         const views = prepared.views;
 
         const $request = request.toJSON();
@@ -231,10 +225,10 @@ export default function frontend_module<
         const $props = init.layouts
           ? {
             views: await fn.async.map(views, ({ name }) => normalize(name)),
-            props: view_props(views, true),
+            props: deferred.props(views, true),
             request: $request,
           }
-          : { props: view_props(views, false), request: $request };
+          : { props: deferred.props(views, false), request: $request };
         const client: ClientData = {
           assets: app.client_assets(
             partition,
@@ -270,9 +264,9 @@ export default function frontend_module<
             },
           );
           if (prepared.pending.length > 0) {
-            return deferred_stream(client, prepared.pending, {
+            return deferred.stream(client, prepared.pending, {
               headers: merge_headers(headers, {
-                "Content-Type": DEFERRED_MIME,
+                "Content-Type": deferred.MIME,
               }),
               status: view_options.status ?? http.Status.OK,
             });
@@ -341,7 +335,7 @@ export default function frontend_module<
             partition,
           });
         } catch (error) {
-          throw observed(
+          throw observed.retain(
             E.view_error(`${location.views}/${view}`, error as Error),
             error,
           );

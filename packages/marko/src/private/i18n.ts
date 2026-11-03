@@ -6,7 +6,7 @@ import type {
   RestoreState,
   SetLocaleOf,
 } from "@primate/core/i18n";
-import { getModules, subscribeModules } from "@primate/core/client";
+import client from "@primate/core/client";
 import is from "@rcompat/is";
 
 export default function i18n<const T extends HeadlessTranslator>(
@@ -47,9 +47,9 @@ export default function i18n<const T extends HeadlessTranslator>(
   value.restore = restore;
   value.invalidate = (fn: () => void) => { invalidate = fn; };
 
-  source.restore(getModules().i18n);
+  source.restore(client.getModules().i18n);
 
-  subscribeModules(modules => { restore(modules.i18n); });
+  client.subscribeModules(modules => { restore(modules.i18n); });
 
   ((globalThis as any).__primate_i18n__ ??= []).push(value);
 

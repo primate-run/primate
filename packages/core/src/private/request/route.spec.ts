@@ -6,7 +6,7 @@ import create from "#module/create";
 import type { RequestError } from "#module/RequestError";
 import type RequestHook from "#module/RequestHook";
 import handle from "#request/handle";
-import { observed } from "#request/observed";
+import observed from "#request/observed";
 import parse from "#request/parse";
 import RouteFailure from "#request/RouteFailure";
 import route from "#request/route";
@@ -351,7 +351,7 @@ test.case("reports the original cause behind a rendering error", async (
   const events: RequestError[] = [];
   const app = fake(async () => matched({
     handler: () => () => {
-      throw observed(new Error("view context"), cause);
+      throw observed.retain(new Error("view context"), cause);
     },
   }), events);
 
