@@ -174,6 +174,14 @@ const api_types: Record<string, { href: string; title: string }> = {
     href: "/api/response#serveapp",
     title: "Serving application context",
   },
+  SessionConfig: {
+    href: "/api/session#sessionconfig",
+    title: "Session factory configuration",
+  },
+  SessionFacade: {
+    href: "/api/session#sessionfacade",
+    title: "Request-scoped session facade",
+  },
   SSESource: {
     href: "/api/response#ssesource",
     title: "Server-sent event stream controller",
@@ -212,7 +220,10 @@ const api_types: Record<string, { href: string; title: string }> = {
   Select: { href: "#select-t", title: "Selected record fields" },
   SelectKey: { href: "#select-t", title: "Selectable record field" },
   Sort: { href: "#select-t", title: "Record sort order" },
-  Store: { href: "#store-type", title: "Database-backed Store type" },
+  Store: {
+    href: "/api/store#store-type",
+    title: "Database-backed Store type",
+  },
   StoreField: { href: "#storeinput", title: "Store schema field" },
   StoreInput: { href: "#storeinput", title: "Store schema input" },
   StringOperators: {

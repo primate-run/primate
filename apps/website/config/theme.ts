@@ -26,6 +26,10 @@ export default {
           title: "Response",
         },
         {
+          href: "/session",
+          title: "Session",
+        },
+        {
           href: "/config",
           title: "Configuration",
         },

@@ -82,6 +82,7 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/api/route", "main article"],
     ["/api/request", "main article"],
     ["/api/response", "main article"],
+    ["/api/session", "main article"],
     ["/api/config", "main article"],
     ["/api/module", "main article"],
     ["/api/app-facade", "main article"],
@@ -199,8 +200,9 @@ test.case("Store API matches the public application surface", async assert => {
   for (const link of document.querySelectorAll<HTMLAnchorElement>(
     "main article pre a.api-type",
   )) {
-    assert(link.getAttribute("href")?.startsWith("#")).true();
-    assert(is.null(document.querySelector(link.getAttribute("href")!))).false();
+    const href = link.getAttribute("href")!;
+    assert(/^(#|\/api\/store#)/.test(href)).true();
+    assert(is.null(document.querySelector(new URL(link.href).hash))).false();
   }
 
   const example = blocks.find(block =>
@@ -624,6 +626,75 @@ test.case("Response API documents helpers and exported types", async assert => {
   assert(guide_html).includes('href="/api/response"');
   assert(guide_html.includes("ResponseLike reference")).false();
 });
+
+test.case("Session API documents configuration and request operations",
+  async assert => {
+    await using tab = await browser.open();
+    await tab.goto("/api/session");
+    const { document } = tab.window;
+
+    assert(document.title).equals("Primate — Session API");
+    assert(document.querySelector('.sidebar a[href="/api/session"]')
+      ?.getAttribute("aria-current"))
+      .equals("page");
+    const members = [
+      ["session()", "session"],
+      ["SessionConfig", "sessionconfig"],
+      ["config.cookie.httpOnly", "config-cookie-httponly"],
+      ["config.cookie.maxAge", "config-cookie-maxage"],
+      ["config.cookie.name", "config-cookie-name"],
+      ["config.cookie.path", "config-cookie-path"],
+      ["config.cookie.sameSite", "config-cookie-samesite"],
+      ["config.cookie.secure", "config-cookie-secure"],
+      ["config.store", "config-store"],
+      ["SessionFacade", "sessionfacade"],
+      ["session.id", "session-id"],
+      ["session.exists", "session-exists"],
+      ["session.create()", "session-create"],
+      ["session.get()", "session-get"],
+      ["session.try()", "session-try"],
+      ["session.set()", "session-set"],
+      ["session.destroy()", "session-destroy"],
+      ["Browser availability", "browser-availability"],
+    ] as const;
+    const ids = new Set(
+      [...document.querySelectorAll<HTMLElement>("main article h2")]
+        .map(heading => heading.id),
+    );
+    for (const [member, slug] of members) {
+      assert(document.querySelector<HTMLElement>(`#${slug}`)
+        ?.textContent.trim()).equals(member);
+      assert(is.null(document.querySelector(
+        `.sidebar a[href="/api/session#${slug}"]`,
+      ))).false();
+    }
+    const factory = [...document.querySelectorAll("main article pre")]
+      .find(block => block.textContent.includes("function session<"))!;
+    for (const href of [
+      "/api/session#sessionconfig",
+      "/api/session#sessionfacade",
+    ]) {
+      assert(is.null(factory.querySelector(`a.api-type[href="${href}"]`)))
+        .false();
+    }
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(
+      'main article pre a.api-type[href^="/api/session#"]',
+    )) {
+      assert(ids.has(new URL(link.href).hash.slice(1))).true();
+    }
+    assert(is.null(document.querySelector(
+      'main article a[href="/docs/sessions"]',
+    ))).false();
+
+    const markdown = await tab.fetch("/api/session.md");
+    assert(markdown.status).equals(200);
+    assert(await markdown.text()).includes("## `session.set()`");
+    const guide = await tab.fetch("/docs/sessions");
+    const guide_html = await guide.text();
+    assert(guide.status).equals(200);
+    assert(guide_html).includes('href="/api/session"');
+    assert(guide_html.includes("SessionFacade reference")).false();
+  });
 
 test.case("update endpoint identifies release lines", async assert => {
   await using tab = await browser.open();

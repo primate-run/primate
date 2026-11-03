@@ -9,6 +9,9 @@ preferences, shopping carts, or any other server-side data you want tied to a
 client. Primate manages session cookies, validates session data, and ensures
 changes are committed only if your route succeeds.
 
+For exact factory overloads, cookie defaults, constraints, and facade methods,
+see the [`primate/session` API reference](/api/session).
+
 ## Configuration
 
 Sessions are configured in `config/session.ts`. By default Primate uses an
@@ -168,23 +171,6 @@ export default route({
 });
 ```
 
-
-### `SessionFacade` reference
-
-```ts
-interface SessionFacade<T> {
-  readonly id: string | undefined;
-  readonly exists: boolean;
-
-  create(initial?: T): void;
-  get(): Readonly<T>;
-  try(): Readonly<T> | undefined;
-
-  set(next: ((previous: Readonly<T>) => T) | T): void;
-
-  destroy(): void;
-}
-```
 
 ## Validation
 
