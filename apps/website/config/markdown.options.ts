@@ -120,6 +120,22 @@ const api_types: Record<string, { href: string; title: string }> = {
     title: "Typed translation facade",
   },
   Module: { href: "/api/module#module", title: "Primate extension module" },
+  NavigateOptions: {
+    href: "/api/navigate#navigateoptions",
+    title: "Client navigation options",
+  },
+  NavigationEventDetail: {
+    href: "/api/navigate#navigationeventdetail",
+    title: "Completed navigation details",
+  },
+  NavigationListener: {
+    href: "/api/navigate#navigationlistener",
+    title: "Completed navigation listener",
+  },
+  NavigationSource: {
+    href: "/api/navigate#navigationsource",
+    title: "Completed navigation source",
+  },
   MigrationDeclaration: {
     href: "/api/app-facade#migrationdeclaration",
     title: "Application migration declaration",
@@ -195,6 +211,10 @@ const api_types: Record<string, { href: string; title: string }> = {
     title: "Server-sent event stream controller",
   },
   Relation: { href: "#relation", title: "Store relation descriptor" },
+  EventChannel: {
+    href: "/api/events#eventchannel",
+    title: "Keyed in-memory event channel",
+  },
   RestoreState: {
     href: "/api/i18n#restorestate",
     title: "Client locale restoration state",

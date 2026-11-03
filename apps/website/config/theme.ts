@@ -34,6 +34,14 @@ export default {
           title: "I18N",
         },
         {
+          href: "/navigate",
+          title: "Navigate",
+        },
+        {
+          href: "/events",
+          title: "Events",
+        },
+        {
           href: "/config",
           title: "Configuration",
         },

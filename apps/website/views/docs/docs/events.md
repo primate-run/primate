@@ -7,6 +7,9 @@ title: Events
 Use `primate/events` for small in-memory event channels inside one running app
 process.
 
+For exact channel signatures, dispatch order, unsubscription, and runtime
+scope, see the [`primate/events` API reference](/api/events).
+
 ```ts
 // services/ItemEvents.ts
 import events from "primate/events";

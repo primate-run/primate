@@ -84,6 +84,8 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/api/response", "main article"],
     ["/api/session", "main article"],
     ["/api/i18n", "main article"],
+    ["/api/navigate", "main article"],
+    ["/api/events", "main article"],
     ["/api/config", "main article"],
     ["/api/module", "main article"],
     ["/api/app-facade", "main article"],
@@ -772,6 +774,102 @@ test.case("I18N API documents catalogs and translator contracts",
     assert(guide_html).includes('href="/api/i18n"');
     assert(guide_html.includes("t.loading")).false();
     assert(guide_html.includes("flat, dotted")).false();
+  });
+
+test.case("Navigate and Events APIs expose browser and channel contracts",
+  async assert => {
+    await using tab = await browser.open();
+    const pages = [
+      ["/api/navigate", "Primate — Navigate API", [
+        ["navigate()", "navigate"],
+        ["NavigateOptions", "navigateoptions"],
+        ["options.replace", "options-replace"],
+        ["options.shallow", "options-shallow"],
+        ["options.state", "options-state"],
+        ["navigate.refresh()", "navigate-refresh"],
+        ["navigate.after()", "navigate-after"],
+        ["NavigationListener", "navigationlistener"],
+        ["NavigationEventDetail", "navigationeventdetail"],
+        ["NavigationSource", "navigationsource"],
+        ["navigate.state()", "navigate-state"],
+        ["Error and fallback behavior", "error-and-fallback-behavior"],
+      ]],
+      ["/api/events", "Primate — Events API", [
+        ["events.channel()", "events-channel"],
+        ["EventChannel", "eventchannel"],
+        ["channel.emit()", "channel-emit"],
+        ["channel.subscribe()", "channel-subscribe"],
+        ["Runtime scope", "runtime-scope"],
+      ]],
+    ] as const;
+
+    for (const [pathname, title, members] of pages) {
+      await tab.goto(pathname);
+      const { document } = tab.window;
+      assert(document.title).equals(title);
+      assert(document.querySelector(`.sidebar a[href="${pathname}"]`)
+        ?.getAttribute("aria-current"))
+        .equals("page");
+      const ids = new Set(
+        [...document.querySelectorAll<HTMLElement>("main article h2")]
+          .map(heading => heading.id),
+      );
+      for (const [member, slug] of members) {
+        assert(document.querySelector<HTMLElement>(`#${slug}`)
+          ?.textContent.trim()).equals(member);
+        assert(is.null(document.querySelector(
+          `.sidebar a[href="${pathname}#${slug}"]`,
+        ))).false();
+      }
+      for (const link of document.querySelectorAll<HTMLAnchorElement>(
+        `main article pre a.api-type[href^="${pathname}#"]`,
+      )) {
+        assert(ids.has(new URL(link.href).hash.slice(1))).true();
+      }
+    }
+
+    await tab.goto("/api/navigate");
+    let document = tab.window.document;
+    const signature = [...document.querySelectorAll("main article pre")]
+      .find(block => block.textContent.includes("function navigate("))!;
+    assert(is.null(signature.querySelector(
+      'a.api-type[href="/api/navigate#navigateoptions"]',
+    ))).false();
+    const detail = [...document.querySelectorAll("main article pre")]
+      .find(block => block.textContent.includes(
+        "type NavigationEventDetail =",
+      ))!;
+    assert(is.null(detail.querySelector(
+      'a.api-type[href="/api/navigate#navigationsource"]',
+    ))).false();
+    assert(is.null(document.querySelector(
+      'main article a[href="/docs/frontend/navigation"]',
+    ))).false();
+
+    await tab.goto("/api/events");
+    document = tab.window.document;
+    const channel = [...document.querySelectorAll("main article pre")]
+      .find(block => block.textContent.includes("channel<Key, Event>()"))!;
+    assert(is.null(channel.querySelector(
+      'a.api-type[href="/api/events#eventchannel"]',
+    ))).false();
+    assert(is.null(document.querySelector(
+      'main article a[href="/docs/events"]',
+    ))).false();
+
+    for (const path of ["/api/navigate.md", "/api/events.md"]) {
+      const markdown = await tab.fetch(path);
+      assert(markdown.status).equals(200);
+      assert(await markdown.text()).includes("```ts api-types");
+    }
+    for (const [guide, href] of [
+      ["/docs/frontend/navigation", "/api/navigate"],
+      ["/docs/events", "/api/events"],
+    ]) {
+      const response = await tab.fetch(guide);
+      assert(response.status).equals(200);
+      assert(await response.text()).includes(`href="${href}"`);
+    }
   });
 
 test.case("update endpoint identifies release lines", async assert => {

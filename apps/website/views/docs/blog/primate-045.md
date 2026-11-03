@@ -45,6 +45,10 @@ The [`primate/session` reference] covers factory inference, cookie defaults,
 custom-store constraints, request-scoped operations, and errors.
 The [`primate/i18n` reference] covers catalog declaration, configuration,
 typed translation, persistence, and the distinct server/browser operations.
+The [`primate/navigate` reference] documents programmatic navigation, refresh,
+entry state, completion events, and browser-only behavior. The
+[`primate/events` reference] covers typed keyed channels and their in-memory
+runtime scope.
 
 [Store API reference]: /api/store
 [`primate/route`]: /api/route
@@ -55,6 +59,8 @@ typed translation, persistence, and the distinct server/browser operations.
 [`primate/response` reference]: /api/response
 [`primate/session` reference]: /api/session
 [`primate/i18n` reference]: /api/i18n
+[`primate/navigate` reference]: /api/navigate
+[`primate/events` reference]: /api/events
 
 ## A clearer place to learn Primate
 

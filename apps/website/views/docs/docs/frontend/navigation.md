@@ -8,6 +8,9 @@ Import `primate/navigate` to navigate from browser code without a full page
 reload. It is useful for interactions that happen outside a link, such as a
 desktop notification click.
 
+For exact signatures, options, completion payloads, and failure behavior, see
+the [`primate/navigate` API reference](/api/navigate).
+
 ```ts
 import navigate from "primate/navigate";
 
