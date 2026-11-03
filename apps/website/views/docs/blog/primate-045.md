@@ -31,10 +31,13 @@ including WebSockets, TLS, timeouts, connection handling and backpressure. See
 
 ## Store API reference
 
-The website now has a dedicated [Store API reference] with signatures, query
-options, CRUD behavior, and examples for the public `primate/store` API.
+The website now has a dedicated [Store API reference] and a [`primate/route`]
+reference with signatures, query options, CRUD behavior, route handlers,
+validation options, browser endpoint clients, hooks, and examples for these
+public APIs.
 
 [Store API reference]: /api/store
+[`primate/route`]: /api/route
 
 ## A clearer place to learn Primate
 

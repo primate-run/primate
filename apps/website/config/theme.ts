@@ -14,11 +14,15 @@ export default {
     {
       items: [
         {
+          href: "/route",
+          title: "Route",
+        },
+        {
           href: "/store",
           title: "Store",
         },
       ],
-      title: "Databases",
+      title: "API",
     },
   ],
   sidebar: [

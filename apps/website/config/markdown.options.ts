@@ -71,6 +71,14 @@ const api_types: Record<string, { href: string; title: string }> = {
     href: "#where-t",
     title: "Query operators for bigint fields",
   },
+  ClientMethod: {
+    href: "/api/route#clientmethod",
+    title: "Browser route method",
+  },
+  ClientRoute: {
+    href: "/api/route#clientroute",
+    title: "Browser route interface",
+  },
   DateOperators: {
     href: "#where-t",
     title: "Query operators for datetime fields",
@@ -82,6 +90,8 @@ const api_types: Record<string, { href: string; title: string }> = {
   InferRecord: { href: "#schema-t", title: "Inferred base record" },
   Init: { href: "#storeinput", title: "Store factory input" },
   Insertable: { href: "#insertable-t", title: "Store insertion input" },
+  HookFn: { href: "/api/route#hookfn", title: "Route hook function" },
+  Method: { href: "/api/route#method", title: "Supported HTTP method" },
   ManyRelation: { href: "#relation", title: "To-many relation descriptor" },
   NumberOperators: {
     href: "#where-t",
@@ -95,7 +105,40 @@ const api_types: Record<string, { href: string; title: string }> = {
   },
   Projected: { href: "#select-t", title: "Projected record result" },
   QueryOperators: { href: "#where-t", title: "Field query operators" },
+  NarrowedRequest: {
+    href: "/api/route#narrowedrequest",
+    title: "Request narrowed by route schemas",
+  },
+  RequestMeta: {
+    href: "/api/route#requestmeta",
+    title: "Browser route request options",
+  },
   Relation: { href: "#relation", title: "Store relation descriptor" },
+  ResponseLike: {
+    href: "/api/route#responselike",
+    title: "Value accepted from a route handler",
+  },
+  RouteHandler: {
+    href: "/api/route#routehandler",
+    title: "Route handler function",
+  },
+  RouteHandlers: {
+    href: "/api/route#routehandlers",
+    title: "HTTP method handler map",
+  },
+  RouteMethod: {
+    href: "/api/route#routemethod",
+    title: "Normalized route method",
+  },
+  RouteMethodWithResult: {
+    href: "/api/route#routemethod",
+    title: "Normalized route method with inferred page props",
+  },
+  RouteOptions: {
+    href: "/api/route#routeoptions",
+    title: "Route validation and content options",
+  },
+  Routes: { href: "/api/route#routes", title: "Normalized route export" },
   Schema: { href: "#schema-t", title: "Complete parsed store record" },
   Select: { href: "#select-t", title: "Selected record fields" },
   SelectKey: { href: "#select-t", title: "Selectable record field" },
@@ -110,6 +153,10 @@ const api_types: Record<string, { href: string; title: string }> = {
   Where: { href: "#where-t", title: "Store query conditions" },
   WithInput: { href: "#withinput-r", title: "Relation loading input" },
   WithQuery: { href: "#withquery", title: "Related-record query" },
+  WithResult: {
+    href: "/api/route#withresult",
+    title: "Handler with route options",
+  },
 };
 
 function escape_html(value: string) {

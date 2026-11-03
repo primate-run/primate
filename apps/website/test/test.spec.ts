@@ -79,6 +79,7 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/guides/requests/read-body", "h1.guide-title"],
     ["/docs", "main article"],
     ["/docs/routing", "main article"],
+    ["/api/route", "main article"],
     ["/api/store", "main article"],
     ["/blog", "main.blog"],
     ["/blog/primate-042", "article.blog"],
@@ -118,7 +119,7 @@ test.case("Store API matches the public application surface", async assert => {
     .false();
   assert([...document.querySelectorAll(".sidebar li.heading")]
     .map(heading => heading.textContent.trim()))
-    .equals(["Databases"]);
+    .equals(["API"]);
   assert(document.querySelector('.sidebar a[href="/api/store"]')
     ?.getAttribute("aria-current"))
     .equals("page");
@@ -225,6 +226,91 @@ test.case("Store API matches the public application surface", async assert => {
       .equals("Open API reference navigation");
     assert(current_document.documentElement.scrollWidth <= width).true();
   }
+});
+
+test.case("Route API exposes its linked public contract", async assert => {
+  await using tab = await browser.open();
+  await tab.goto("/api/route");
+  const { document } = tab.window;
+
+  assert(document.title).equals("Primate — Route API");
+  assert(document.querySelector('.sidebar a[href="/api/route"]')
+    ?.getAttribute("aria-current"))
+    .equals("page");
+  for (const href of ["/api/route", "/api/store"]) {
+    assert(is.null(document.querySelector(`.sidebar a[href="${href}"]`)))
+      .false();
+  }
+  assert(is.null(document.querySelector('.sidebar a[href="/api/router"]')))
+    .true();
+
+  const route_members = [
+    ["route()", "route"],
+    ["route.with()", "route-with"],
+    ["route.hook()", "route-hook"],
+    ["Browser route methods", "browser-route-methods"],
+    ["Method", "method"],
+    ["RouteHandlers", "routehandlers"],
+    ["RouteHandler", "routehandler"],
+    ["ResponseLike", "responselike"],
+    ["RouteOptions", "routeoptions"],
+    ["NarrowedRequest", "narrowedrequest"],
+    ["WithResult", "withresult"],
+    ["Routes", "routes"],
+    ["RouteMethod", "routemethod"],
+    ["HookFn", "hookfn"],
+    ["ClientRoute", "clientroute"],
+    ["ClientMethod", "clientmethod"],
+    ["RequestMeta", "requestmeta"],
+  ] as const;
+  const route_headings = [...document.querySelectorAll("main article h2")]
+    .map(heading => heading.textContent.trim());
+  for (const [member, slug] of route_members) {
+    assert(route_headings.includes(member)).true();
+    assert(is.null(document.querySelector(
+      `.sidebar a[href="/api/route#${slug}"]`,
+    ))).false();
+  }
+
+  const route_blocks = [...document.querySelectorAll("main article pre")];
+  const with_signature = route_blocks.find(block =>
+    block.textContent.includes("function with<O extends RouteOptions"))!;
+  for (const href of [
+    "/api/route#routeoptions",
+    "/api/route#responselike",
+    "/api/route#routehandler",
+  ]) {
+    assert(is.null(with_signature.querySelector(
+      `a.api-type[href="${href}"]`,
+    ))).false();
+  }
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    'main article pre a.api-type[href^="/api/route#"]',
+  )) {
+    const slug = new URL(link.href).hash;
+    assert(is.null(document.querySelector(slug))).false();
+  }
+  const route_example = route_blocks.find(block =>
+    block.textContent.includes('import route from "primate/route"'))!;
+  assert(is.null(route_example.querySelector("a.api-type"))).true();
+  assert(is.null(document.querySelector(
+    'main article a[href="/docs/routing"]',
+  ))).false();
+
+  const markdown = await tab.fetch("/api/route.md");
+  assert(markdown.status).equals(200);
+  const markdown_source = await markdown.text();
+  assert(markdown_source).includes("```ts api-types");
+  assert(markdown_source).not.includes("route.connect");
+  assert(markdown_source).not.includes("connect(path:");
+
+  const router = await tab.fetch("/api/router");
+  assert(router.status).equals(404);
+  const guide = await tab.fetch("/docs/routing");
+  const guide_html = await guide.text();
+  assert(guide.status).equals(200);
+  assert(guide_html).includes('href="/api/route"');
+  assert(guide_html).not.includes('href="/api/router"');
 });
 
 test.case("update endpoint identifies release lines", async assert => {

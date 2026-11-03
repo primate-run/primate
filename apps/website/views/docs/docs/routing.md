@@ -7,6 +7,11 @@ Routing in Primate maps incoming HTTP requests to backend logic. Primate uses
 **filesystem-based routing**: it breaks down the request **path** and maps it
 to a file in `routes`.
 
+For member signatures and validation contracts, see the [`primate/route` API]
+reference.
+
+[`primate/route` API]: /api/route
+
 ## Filesystem-based routing
 In filesystem-based routing, files map directly to URL paths.
 - `/` matches `routes/index.ts`
