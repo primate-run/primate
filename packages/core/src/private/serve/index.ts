@@ -1,4 +1,4 @@
-import { s_attach, s_config } from "#app/Facade";
+import facade_symbols from "#app/facade-symbols";
 import E from "#db/errors";
 import { migration_status } from "#db/migration/production";
 import ServeApp from "#serve/App";
@@ -15,9 +15,9 @@ export default async (
 
   const app = await new ServeApp(root, options).init() as ServeApp;
 
-  facade[s_attach](app);
+  facade[facade_symbols.attach](app);
 
-  const config = facade[s_config];
+  const config = facade[facade_symbols.config];
   const migrations = config.migrations;
 
   if (is.defined(migrations)) {

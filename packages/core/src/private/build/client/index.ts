@@ -19,7 +19,7 @@ import fs from "@rcompat/fs";
 import * as esbuild from "esbuild";
 import is from "@rcompat/is";
 
-export function client_conditions(app: BuildApp) {
+function client_conditions(app: BuildApp) {
   return [
     "style",
     "browser",
@@ -96,7 +96,7 @@ function user_entrypoints(app: BuildApp) {
   );
 }
 
-export default async function build_client(app: BuildApp) {
+async function build_client(app: BuildApp) {
   app.plugin("client", plugin_frontend(app));
   app.plugin("client", plugin_partition);
   app.plugin("client", plugin_alias(app));
@@ -113,7 +113,7 @@ export default async function build_client(app: BuildApp) {
 
   const tsconfig = app.root.join("tsconfig.json");
   const build_options: esbuild.BuildOptions = {
-    conditions: client_conditions(app),
+    conditions: build_client.conditions(app),
     resolveExtensions: [
       ".ts",
       ".js",
@@ -232,3 +232,7 @@ export default async function build_client(app: BuildApp) {
 
   await write_bootstrap(app);
 }
+
+build_client.conditions = client_conditions;
+
+export default build_client;

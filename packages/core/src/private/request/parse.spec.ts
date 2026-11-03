@@ -1,11 +1,12 @@
-import { s_config } from "#app/Facade";
+import facade_symbols from "#app/facade-symbols";
 import config from "#config/index";
 import parse from "#request/parse";
 import dict from "@rcompat/dict";
 import http from "@rcompat/http";
 
 const app = {
-  get: (config_key: string) => dict.get(config()[s_config], config_key),
+  get: (config_key: string) =>
+    dict.get(config()[facade_symbols.config], config_key),
 };
 const _r = await (async () => {
   const p = "https://primate.run";

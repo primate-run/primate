@@ -1,12 +1,5 @@
 import type Asset from "#asset/Asset";
-import {
-  render_entrypoints,
-  render_modulepreloads,
-  render_placeholders,
-  select_client_assets,
-  server_timeout,
-  special_handler,
-} from "#serve/App";
+import serve_helpers from "#serve/helpers";
 import test from "@rcompat/test";
 
 const asset = (src: string, type: string, entrypoint?: string): Asset => ({
@@ -20,7 +13,7 @@ const asset = (src: string, type: string, entrypoint?: string): Asset => ({
 });
 
 test.case("entrypoint metadata wins over a same-named chunk", assert => {
-  const rendered = render_entrypoints([
+  const rendered = serve_helpers.render_entrypoints([
     asset("/css-AAAA.js", "js"),
     asset("/css-BBBB.css", "style", "css"),
   ], ["css"]);
@@ -29,7 +22,7 @@ test.case("entrypoint metadata wins over a same-named chunk", assert => {
 });
 
 test.case("modulepreloads flatten transitive entrypoint imports", assert => {
-  const rendered = render_modulepreloads([
+  const rendered = serve_helpers.render_modulepreloads([
     asset("/app-AAAA.js", "js", "app"),
     asset("/chunk-BBBB.js", "js"),
     asset("/chunk-CCCC.js", "js"),
@@ -63,14 +56,19 @@ test.case("hydration excludes unrelated chunks without a group", assert => {
   ];
   const entrypoints = new Set(["custom"]);
 
-  assert(select_client_assets(assets, "default", undefined, entrypoints)
+  assert(serve_helpers.select_client_assets(
+    assets,
+    "default",
+    undefined,
+    entrypoints,
+  )
     .map(candidate => candidate.src)).equals([
       "/global-BBBB.css",
       "/app-CCCC.css",
       "/app-DDDD.js",
       "/custom-GGGG.js",
     ]);
-  assert(select_client_assets(
+  assert(serve_helpers.select_client_assets(
     assets,
     "default",
     "group-account",
@@ -87,22 +85,25 @@ test.case("hydration excludes unrelated chunks without a group", assert => {
 
 test.case("server timeout respects mode and configuration", assert => {
   const timeout = { inactivity: 30_000, request: 300_000 };
-  assert(server_timeout("production", timeout)).equals(timeout);
-  assert(server_timeout("production", undefined)).equals(undefined);
-  assert(server_timeout("development", timeout, "node")).equals({
+  assert(serve_helpers.server_timeout("production", timeout)).equals(timeout);
+  assert(serve_helpers.server_timeout("production", undefined))
+    .equals(undefined);
+  assert(serve_helpers.server_timeout("development", timeout, "node")).equals({
     inactivity: 0,
     request: 300_000,
   });
-  assert(server_timeout("development", undefined, "bun")).equals({
+  assert(serve_helpers.server_timeout("development", undefined, "bun")).equals({
     inactivity: 0,
   });
-  assert(server_timeout("development", timeout, "deno")).equals(timeout);
-  assert(server_timeout("development", undefined, "deno")).equals(undefined);
+  assert(serve_helpers.server_timeout("development", timeout, "deno"))
+    .equals(timeout);
+  assert(serve_helpers.server_timeout("development", undefined, "deno"))
+    .equals(undefined);
 });
 
 test.case("placeholder values preserve percent text", assert => {
   const template = "<head>%meta%</head><body>%body%</body>";
-  const rendered = render_placeholders(template, {
+  const rendered = serve_helpers.render_placeholders(template, {
     body: "Save 10% today and 20% tomorrow",
     meta: "<title>50% faster, 20% smaller</title>",
   });
@@ -114,7 +115,7 @@ test.case("placeholder values preserve percent text", assert => {
 });
 
 test.case("placeholder values are not recursively substituted", assert => {
-  assert(render_placeholders("%first% %second%", {
+  assert(serve_helpers.render_placeholders("%first% %second%", {
     first: "%second%",
     second: "resolved",
   })).equals("%second% resolved");
@@ -128,7 +129,7 @@ test.case("only named unused placeholders are removed", assert => {
     "% not a name %",
   ].join("\n");
 
-  assert(render_placeholders(template, {})).equals(
+  assert(serve_helpers.render_placeholders(template, {})).equals(
     "\n<style>width: 100%</style>\n50% off\n% not a name %",
   );
 });
@@ -142,7 +143,9 @@ test.case("special routes fall back to GET handlers", assert => {
     post: { handler: post, options: {} },
   };
 
-  assert(special_handler({ get: routes.get }, "post") === get).true();
-  assert(special_handler(routes, "post") === post).true();
-  assert(special_handler({ post: routes.post }, "put")).equals(undefined);
+  assert(serve_helpers.special_handler({ get: routes.get }, "post") === get)
+    .true();
+  assert(serve_helpers.special_handler(routes, "post") === post).true();
+  assert(serve_helpers.special_handler({ post: routes.post }, "put"))
+    .equals(undefined);
 });

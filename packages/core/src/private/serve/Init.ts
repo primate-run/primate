@@ -1,5 +1,5 @@
 import type AppFacade from "#app/Facade";
-import type { Schema as LogSchema } from "#logger";
+import type logger from "#logger";
 import type Mode from "#Mode";
 import type RequestHook from "#module/RequestHook";
 import type RouteHandler from "#route/Handler";
@@ -30,7 +30,7 @@ type ServeInit = {
   routes: [string, Route | RequestHook][];
   mode: Mode;
   target: string;
-  log: typeof LogSchema.infer;
+  log: typeof logger.Schema.infer;
   migrations: MigrationEntry[];
   templates: Dict<string>;
   session?: SessionConfig;

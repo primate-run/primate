@@ -36,4 +36,6 @@ function resolve_abort(cause: unknown, request: RequestFacade) {
     : response;
 }
 
-export { abort as default, resolve_abort };
+abort.resolve = resolve_abort;
+
+export default abort;

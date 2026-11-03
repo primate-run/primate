@@ -1,4 +1,4 @@
-import { s_config } from "#app/Facade";
+import facade_symbols from "#app/facade-symbols";
 import BuildApp from "#build/App";
 import config from "#config/index";
 import type { Code } from "#errors";
@@ -7,7 +7,7 @@ import type { Asserter } from "@rcompat/test";
 import test from "@rcompat/test";
 
 const root = fs.ref("/test/project");
-const test_config = config({ modules: [] })[s_config];
+const test_config = config({ modules: [] })[facade_symbols.config];
 
 async function throws(assert: Asserter, code: Code, fn: () => any) {
   try {

@@ -1,4 +1,4 @@
-import { s_config } from "#app/Facade";
+import facade_symbols from "#app/facade-symbols";
 import config from "#config/index";
 import type DB from "#db/DB";
 import { Code } from "#errors";
@@ -49,14 +49,16 @@ typecheck(() => {
 });
 
 test.case("HTTP timeout accepts strict millisecond policies", assert => {
-  assert(config()[s_config].http.timeout).equals(undefined);
-  assert(config({ http: { timeout: {} } })[s_config].http.timeout).equals({});
+  assert(config()[facade_symbols.config].http.timeout).equals(undefined);
+  assert(config({ http: { timeout: {} } })[facade_symbols.config].http.timeout)
+    .equals({});
   const timeout = {
     headers: 2_147_483_647,
     inactivity: 255_000,
     request: 2_147_483_647,
   };
-  assert(config({ http: { timeout } })[s_config].http.timeout).equals(timeout);
+  assert(config({ http: { timeout } })[facade_symbols.config].http.timeout)
+    .equals(timeout);
 });
 
 test.case("HTTP timeout rejects invalid values and members", assert => {
@@ -91,12 +93,13 @@ test.case("numeric HTTP timeout reports its 0.43 replacement", assert => {
 });
 
 test.case("server build externals accept packages", assert => {
-  assert(config()[s_config].build.external).equals([]);
+  assert(config()[facade_symbols.config].build.external).equals([]);
   assert(config({
     build: {
       external: ["satori", "@resvg/resvg-js"],
     },
-  })[s_config].build.external).equals(["satori", "@resvg/resvg-js"]);
+  })[facade_symbols.config].build.external)
+    .equals(["satori", "@resvg/resvg-js"]);
 });
 
 test.case("server build externals reject duplicates", assert => {

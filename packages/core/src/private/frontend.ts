@@ -39,7 +39,7 @@ const base_schema = p({
   ssr: p.boolean.optional(),
 });
 
-export function frontend_ssr(
+function frontend_ssr(
   configured: boolean | undefined,
   mode: Mode,
   client: boolean,
@@ -103,7 +103,7 @@ type Layout = (
   request: RequestFacade,
 ) => MaybePromise<View>;
 
-export default function frontend_module<
+function frontend_module<
   S = ServerView,
   E extends C = ObjectType<never>,
 >(init: Init<S, E>) {
@@ -133,7 +133,7 @@ export default function frontend_module<
     let mode: Mode = "development";
 
     function ssr() {
-      return frontend_ssr(options.ssr, mode, init.client, csr);
+      return frontend_module.ssr(options.ssr, mode, init.client, csr);
     }
 
     function load(name: string, props: Dict, app: ServeApp) {
@@ -355,7 +355,7 @@ export default function frontend_module<
         onBuild(async app => {
           await init.onBuild?.(app, options as Options<E>);
 
-          const build_ssr = frontend_ssr(
+          const build_ssr = frontend_module.ssr(
             options.ssr,
             app.mode,
             init.client,
@@ -576,3 +576,7 @@ export default function frontend_module<
     };
   };
 }
+
+frontend_module.ssr = frontend_ssr;
+
+export default frontend_module;

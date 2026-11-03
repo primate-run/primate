@@ -1,5 +1,5 @@
 import App from "#App";
-import { s_config } from "#app/Facade";
+import facade_symbols from "#app/facade-symbols";
 import config from "#config/index";
 import E from "#errors";
 import create from "#module/create";
@@ -443,7 +443,7 @@ test.case("observer failures do not stop later observers", async assert => {
   });
   const app = new App(
     fs.ref("/test/project"),
-    config({ modules: [] })[s_config],
+    config({ modules: [] })[facade_symbols.config],
     { mode: "testing", target: "node", outdir: "build", log: "warn" },
   );
   app.module(module);
@@ -474,7 +474,7 @@ test.case("hostile stacks cannot replace error responses", async assert => {
   });
   const app = new App(
     fs.ref("/test/project"),
-    config({ modules: [] })[s_config],
+    config({ modules: [] })[facade_symbols.config],
     { mode: "testing", target: "node", outdir: "build", log: "warn" },
   );
   app.module(module);

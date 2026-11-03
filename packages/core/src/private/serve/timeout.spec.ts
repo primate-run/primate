@@ -1,4 +1,4 @@
-import { server_timeout } from "#serve/App";
+import serve_helpers from "#serve/helpers";
 import http from "@rcompat/http";
 import test from "@rcompat/test";
 
@@ -30,7 +30,9 @@ test.case("configured timeout governs a quiet SSE response", async assert => {
   }), {
     host: "127.0.0.1",
     port,
-    timeout: server_timeout("production", { inactivity: timeout }),
+    timeout: serve_helpers.server_timeout("production", {
+      inactivity: timeout,
+    }),
   });
 
   if (deno) {

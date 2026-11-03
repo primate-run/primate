@@ -117,7 +117,7 @@ export type FormFieldValue<
       : never
     : never;
 
-export function form_field_value<
+function form_field_value<
   Values extends Dict,
   Name extends FormFieldName<Values>,
 >(values: Values, name: Name): FormFieldValue<Values, Name> {
@@ -440,5 +440,7 @@ function createForm<Result = unknown, Values = unknown>(
     },
   };
 }
+
+createForm.form_field_value = form_field_value;
 
 export default createForm;

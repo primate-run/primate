@@ -1,6 +1,4 @@
-import plugin_virtual_templates, {
-  default_templates,
-} from "#build/server/plugin/virtual-templates";
+import plugin_virtual_templates from "#build/server/plugin/virtual-templates";
 import type BuildApp from "#build/App";
 import fs from "@rcompat/fs";
 import test from "@rcompat/test";
@@ -31,12 +29,14 @@ test.case("source builds load default templates without lib output",
     plugin_virtual_templates(source_app).setup!(mock);
     const result = await load!();
 
-    assert(default_templates(source_app).path.endsWith("/src/private/defaults"))
+    assert(plugin_virtual_templates.defaults(source_app).path
+      .endsWith("/src/private/defaults"))
       .true();
     assert((result.contents as string).includes('"app.html"')).true();
   });
 
 test.case("default builds retain compiled template paths", assert => {
-  assert(default_templates(app([])).path.endsWith("/lib/private/defaults"))
+  assert(plugin_virtual_templates.defaults(app([])).path
+    .endsWith("/lib/private/defaults"))
     .true();
 });

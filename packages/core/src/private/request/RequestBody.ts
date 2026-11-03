@@ -1,4 +1,5 @@
 import E from "#errors";
+import body_patch from "#request/body-patch";
 import assert from "@rcompat/assert";
 import http from "@rcompat/http";
 import is from "@rcompat/is";
@@ -16,8 +17,6 @@ type BodyOptions = {
   contentType: MIME;
   schema: Parsed<unknown> | AsyncType;
 };
-
-const patched = Symbol("RequestBody.patch");
 
 export default class RequestBody {
   #request: Request;
@@ -37,7 +36,7 @@ export default class RequestBody {
     this.#parsed = true;
   }
 
-  [patched](options: BodyOptions): RequestBody {
+  [body_patch](options: BodyOptions): RequestBody {
     return new RequestBody(this.#request, options);
   }
 
@@ -103,5 +102,3 @@ export default class RequestBody {
       : raw;
   }
 }
-
-export { patched as BodyPatch };

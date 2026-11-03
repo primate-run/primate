@@ -1,4 +1,4 @@
-import { s_config } from "#app/Facade";
+import facade_symbols from "#app/facade-symbols";
 import bundle_app from "#bundle/app/index";
 import runtime from "@rcompat/runtime";
 import test from "@rcompat/test";
@@ -32,7 +32,7 @@ test.case("bundles aliases from files and virtual entries", async assert => {
     `);
 
     const facade = await bundle_app(root, config_entry);
-    assert(facade[s_config].http.port).equals(17655);
+    assert(facade[facade_symbols.config].http.port).equals(17655);
 
     const store = root.join("stores/User.ts");
     await store.write(`

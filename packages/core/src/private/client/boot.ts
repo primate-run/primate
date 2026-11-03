@@ -8,7 +8,7 @@ import http from "@rcompat/http";
 import type { Dict } from "@rcompat/type";
 import is from "@rcompat/is";
 
-export const intercept_link = (
+const intercept_link = (
   event: MouseEvent,
   target: HTMLAnchorElement,
 ) => !event.defaultPrevented
@@ -30,7 +30,7 @@ type FormSubmission = {
 const form_value = (value: FormDataEntryValue) =>
   is.string(value) ? value : value.name;
 
-export const form_submission = (
+const form_submission = (
   form: HTMLFormElement,
   submitter: HTMLElement | null,
 ): FormSubmission | undefined => {
@@ -78,12 +78,12 @@ export const form_submission = (
   return { body, method, target: url.pathname + url.search };
 };
 
-export default <T extends Dict>(
+function boot<T extends Dict>(
   frontend: string,
   u: Updater<T>,
   shallow: ShallowUpdater,
   dispose?: () => void | Promise<void>,
-) => {
+) {
   root.set(u, shallow, frontend, dispose);
 
   if (!root.boot()) return;
@@ -189,7 +189,7 @@ export default <T extends Dict>(
 
   globalThis.addEventListener("click", event => {
     const target = (event.target as HTMLElement).closest("a");
-    if (target?.tagName === "A" && intercept_link(event, target)) {
+    if (target?.tagName === "A" && boot.intercept_link(event, target)) {
       navigate.go(target.href, event);
     }
   });
@@ -198,7 +198,7 @@ export default <T extends Dict>(
     if (event.defaultPrevented) return;
     const target = event.target as HTMLFormElement;
     const submitter = (event as SubmitEvent).submitter ?? null;
-    const submission = form_submission(target, submitter);
+    const submission = boot.form_submission(target, submitter);
     if (is.undefined(submission)) return;
 
     event.preventDefault();
@@ -208,4 +208,9 @@ export default <T extends Dict>(
       console.warn(error);
     }
   });
-};
+}
+
+boot.form_submission = form_submission;
+boot.intercept_link = intercept_link;
+
+export default boot;

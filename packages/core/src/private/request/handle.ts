@@ -1,6 +1,6 @@
 import error from "#request/error";
 import type RequestFacade from "#request/RequestFacade";
-import { resolve_abort } from "#response/abort";
+import abort from "#response/abort";
 import type ServeApp from "#serve/App";
 import http from "@rcompat/http";
 import type { MaybePromise } from "@rcompat/type";
@@ -30,7 +30,7 @@ export default async function handle(app: ServeApp, request: RequestFacade) {
   try {
     return await run(app.handle_hooks, request);
   } catch (cause) {
-    const aborted = resolve_abort(cause, request);
+    const aborted = abort.resolve(cause, request);
     if (is.defined(aborted)) return aborted;
     return error(app, request, cause, { phase: "handle" });
   }

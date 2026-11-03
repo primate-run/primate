@@ -1,9 +1,8 @@
 import type BuildApp from "#build/App";
-import { client_conditions } from "#build/client/index";
+import build_client from "#build/client/index";
 import fs from "@rcompat/fs";
 import test from "@rcompat/test";
 import { build } from "esbuild";
-import { mkdir, symlink } from "node:fs/promises";
 
 const fixture = fs.ref(import.meta.dirname)
   .join("../../../../test/fixtures/client-conditions");
@@ -20,14 +19,16 @@ function app(conditions: string[]) {
 }
 
 async function bundle(path: string, conditions: string[]) {
-  await mkdir(modules.path, { recursive: true });
+  await modules.createDirectory();
   const link = modules.join("source-conditional");
   if (!await link.exists()) {
-    await symlink(fixture.join("source-conditional").path, link.path, "dir");
+    await link.createLink(fixture.join("source-conditional"), {
+      targetType: "directory",
+    });
   }
   const result = await build({
     bundle: true,
-    conditions: client_conditions(app(conditions)),
+    conditions: build_client.conditions(app(conditions)),
     stdin: {
       contents: `import value from ${JSON.stringify(path)};
         console.log(value);`,

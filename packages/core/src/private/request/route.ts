@@ -4,7 +4,7 @@ import type RequestHook from "#module/RequestHook";
 import handle_error from "#request/error";
 import type RequestFacade from "#request/RequestFacade";
 import RouteFailure from "#request/RouteFailure";
-import { resolve_abort } from "#response/abort";
+import abort from "#response/abort";
 import response_error from "#response/error";
 import response_json from "#response/json";
 import respond from "#response/respond";
@@ -151,7 +151,7 @@ export default async function (app: ServeApp, partial_request: RequestFacade) {
   } catch (caught) {
     const failure = caught instanceof LayoutFailure ? caught.cause : caught;
     if (caught instanceof LayoutFailure) phase = "layout";
-    const aborted = resolve_abort(failure, request);
+    const aborted = abort.resolve(failure, request);
     if (is.defined(aborted)) return aborted;
     if (ParseError.is(failure)) {
       return response_json(failure.toJSON(),

@@ -1,4 +1,4 @@
-import frontend, { frontend_ssr } from "#frontend";
+import frontend from "#frontend";
 import type { Loader } from "#build/Loader";
 import read_deferred from "#client/deferred";
 import defer from "#response/defer";
@@ -9,16 +9,16 @@ import type ViewResponse from "#client/ViewResponse";
 import test from "@rcompat/test";
 
 test.case("frontend SSR defaults by mode and client support", assert => {
-  assert(frontend_ssr(undefined, "development", true, true)).false();
-  assert(frontend_ssr(undefined, "development", true, false)).true();
-  assert(frontend_ssr(undefined, "development", false, true)).true();
-  assert(frontend_ssr(undefined, "production", true, true)).true();
+  assert(frontend.ssr(undefined, "development", true, true)).false();
+  assert(frontend.ssr(undefined, "development", true, false)).true();
+  assert(frontend.ssr(undefined, "development", false, true)).true();
+  assert(frontend.ssr(undefined, "production", true, true)).true();
 });
 
 test.case("explicit frontend SSR overrides mode defaults", assert => {
-  assert(frontend_ssr(true, "development", true, true)).true();
-  assert(frontend_ssr(false, "development", false, false)).false();
-  assert(frontend_ssr(false, "production", true, true)).false();
+  assert(frontend.ssr(true, "development", true, true)).true();
+  assert(frontend.ssr(false, "development", false, false)).false();
+  assert(frontend.ssr(false, "production", true, true)).false();
 });
 
 type Options = { csr?: boolean; ssr?: boolean };

@@ -5,8 +5,6 @@ import p from "pema";
 
 const Schema = p.union("error", "warn", "info", "trace").default("warn");
 
-export { Schema };
-
 const levels = {
   error: 0,
   warn: 1,
@@ -38,7 +36,7 @@ function run_hooks(level: Level, message: string, hooks: LogHook[]) {
 }
 
 // param is intentionally relaxed and not Schema.input
-export default function logger(level: string = "warn", hooks: LogHook[] = []) {
+function logger(level: string = "warn", hooks: LogHook[] = []) {
   const n = levels[Schema.parse(level)];
 
   return {
@@ -90,3 +88,7 @@ export default function logger(level: string = "warn", hooks: LogHook[] = []) {
     },
   };
 }
+
+logger.Schema = Schema;
+
+export default logger;

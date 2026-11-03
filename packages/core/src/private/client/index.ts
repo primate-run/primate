@@ -11,7 +11,7 @@ import type {
   FormView,
   MethodMeta,
 } from "#client/create-form";
-import createForm, { form_field_value } from "#client/create-form";
+import create_form from "#client/create-form";
 import type Data from "#client/Data";
 import modules from "#client/modules";
 import navigate from "#client/navigate";
@@ -38,8 +38,8 @@ const client = {
   onNavigation: navigation_event.after,
   refresh: navigate.refresh,
   submit,
-  createForm,
-  formFieldValue: form_field_value,
+  createForm: create_form,
+  formFieldValue: create_form.form_field_value,
   getModules: modules.get,
   subscribeModules: modules.subscribe,
   validateField,

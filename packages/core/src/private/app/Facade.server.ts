@@ -1,4 +1,5 @@
 import type EnvSchema from "#app/EnvSchema";
+import facade_symbols from "#app/facade-symbols";
 import type Config from "#config/Config";
 import type DB from "#db/DB";
 import declaration, {
@@ -14,11 +15,6 @@ import env from "@rcompat/env";
 import type { ObjectType } from "pema";
 import ParseError from "pema/ParseError";
 import is from "@rcompat/is";
-
-const s_attach = Symbol("attach");
-const s_config = Symbol("config");
-
-export { s_attach, s_config };
 
 type Env<P extends EnvSchema> = { [K in keyof P]: P[K]["infer"] };
 
@@ -46,7 +42,7 @@ export default class AppFacade<
     ) as I18NRuntime<I>;
   }
 
-  [s_attach](app: ServeApp) {
+  [facade_symbols.attach](app: ServeApp) {
     this.#app = app;
 
     const schema = this.#config.env.schema as ObjectType<T> | undefined;
@@ -60,7 +56,7 @@ export default class AppFacade<
     }
   }
 
-  get [s_config]() {
+  get [facade_symbols.config]() {
     return this.#config;
   }
 

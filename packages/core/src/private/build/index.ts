@@ -1,4 +1,4 @@
-import { s_config } from "#app/Facade";
+import facade_symbols from "#app/facade-symbols";
 import bundle_app from "#bundle/app/index";
 import BuildApp from "#build/App";
 import type Config from "#config/Config";
@@ -21,10 +21,11 @@ async function find_config(root: FileRef): Promise<FileRef | undefined> {
 
 async function get_config(root: FileRef): Promise<Config> {
   const config_file = await find_config(root);
-  if (is.undefined(config_file)) return default_config()[s_config];
+  if (is.undefined(config_file)) return default_config()[facade_symbols.config];
 
   try {
-    const imported = (await bundle_app(root, config_file))[s_config];
+    const facade = await bundle_app(root, config_file);
+    const imported = facade[facade_symbols.config];
     if (no_config(imported)) throw E.config_file_empty(config_file);
 
     return imported;

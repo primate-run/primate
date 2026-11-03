@@ -1,11 +1,7 @@
 import App from "#App";
-import { s_config } from "#app/Facade";
+import facade_symbols from "#app/facade-symbols";
 import type Asset from "#asset/Asset";
-import client_app_asset from "#client-app-asset";
 import type { ClientAsset } from "#client/Data";
-import type Font from "#asset/Font";
-import type Script from "#asset/Script";
-import type Style from "#asset/Style";
 import Bag from "#Bag";
 import type ServerView from "#client/ServerView";
 import type ViewOptions from "#client/ViewOptions";
@@ -16,13 +12,12 @@ import hash from "#hash";
 import merge_headers from "#headers";
 import i18n_module from "#i18n/module";
 import location from "#location";
-import type Mode from "#Mode";
 import create from "#module/create";
 import type RequestHook from "#module/RequestHook";
 import handle from "#request/handle";
 import parse from "#request/parse";
 import RequestBag from "#request/RequestBag";
-import { BodyPatch } from "#request/RequestBody";
+import body_patch from "#request/body-patch";
 import type RequestFacade from "#request/RequestFacade";
 import FileRouter from "#route/FileRouter";
 import group from "#route/group";
@@ -30,20 +25,17 @@ import RouteFailure from "#request/RouteFailure";
 import route from "#request/route";
 import request_storage from "#request/storage";
 import type RouteHandler from "#route/Handler";
-import type RoutePath from "#route/Path";
 import router from "#route/router";
 import dev_module from "#serve/dev-module";
+import serve_helpers from "#serve/helpers";
 import type ServeInit from "#serve/Init";
 import session_module from "#session/module";
-import tags from "#tags";
 import assert from "@rcompat/assert";
-import dict from "@rcompat/dict";
 import type { FileRef } from "@rcompat/fs";
 import fs from "@rcompat/fs";
-import type { Actions, Conf, Method, Server, Timeout } from "@rcompat/http";
+import type { Actions, Conf, Method, Server } from "@rcompat/http";
 import http from "@rcompat/http";
 import is from "@rcompat/is";
-import runtime from "@rcompat/runtime";
 import string from "@rcompat/string";
 import type { Dict, PartialDict } from "@rcompat/type";
 import p from "pema";
@@ -71,10 +63,6 @@ const has_title_element = /<title(?:\s[^>]*)?>[\s\S]*?<\/title>/iu;
 const title_content = /^<title(?:\s[^>]*)?>([\s\S]*)<\/title>$/iu;
 
 const normalize = (pathname: string) => deroot(deslash(pathname));
-
-export function special_handler(methods: RoutePath, method: Method) {
-  return (methods[method] ?? methods.get)?.handler;
-}
 
 function query_input(url: URL, declared: string[]) {
   const names = new Map(declared.map(key => [key.toLowerCase(), key]));
@@ -116,122 +104,9 @@ const to_csp = (config_csp: Entry<CSP>[], assets: CSP, override: CSP) =>
     .map(([key, directives]) => `${key} ${directives.join(" ")}`)
     .join(";");
 
-const render_head = (assets: Asset[], head?: string) => {
-  const fonts = assets.filter(asset => asset.src?.endsWith(".woff2") === true);
-  const rest = assets.filter(asset =>
-    asset.src?.endsWith(".woff2") !== true
-    && asset.type !== "js",
-  );
-
-  return fonts.map(font =>
-    tags.font({ href: font.src, type: "font/woff2" } as Font),
-  ).join("\n").concat("\n", rest
-    .map(({ code, inline, integrity, src, type }) =>
-      type === "style"
-        ? tags.style({ code, href: src, inline } as Style)
-        : tags.script({ code, inline, integrity, src, type } as Script),
-    ).join("\n")).concat("\n", head ?? "");
-};
-
-export function render_modulepreloads(
-  assets: Asset[],
-  imports: Dict<string[]>,
-  roots: string[],
-) {
-  const roots_set = new Set(roots);
-  const emitted = new Set<string>();
-  const queue = [...roots];
-  const preload: Asset[] = [];
-
-  for (let index = 0; index < queue.length; index++) {
-    for (const src of imports[queue[index]!] ?? []) {
-      if (roots_set.has(src) || emitted.has(src)) continue;
-      emitted.add(src);
-      queue.push(src);
-      const asset = assets.find(candidate =>
-        candidate.src === src && candidate.type === "js");
-      if (is.defined(asset)) preload.push(asset);
-    }
-  }
-
-  return preload.map(asset => tags.modulepreload({
-    href: asset.src!,
-    integrity: asset.integrity,
-  })).join("\n");
-}
-
-function render_entrypoint(asset: Asset) {
-  if (asset.type === "style") {
-    return tags.style({
-      code: asset.code as string,
-      href: asset.src,
-      inline: asset.inline,
-    } as Style);
-  }
-
-  return tags.script({
-    code: asset.code as string,
-    inline: asset.inline,
-    integrity: asset.integrity,
-    src: asset.src,
-    type: "module",
-  } as Script);
-}
-
-export function render_entrypoints(assets: Asset[], names: string[]) {
-  return Object.fromEntries(names.map(name => {
-    const emitted = assets.filter(asset => asset.entrypoint === name);
-
-    if (emitted.length === 0) {
-      throw new Error(`entrypoint ${name} not emitted`);
-    }
-
-    return [name, emitted.map(render_entrypoint).join("\n")];
-  }));
-}
-
-export function select_client_assets(
-  assets: Asset[],
-  partition: string,
-  group_name: string | undefined,
-  entrypoints: ReadonlySet<string>,
-): ClientAsset[] {
-  return assets
-    .filter(asset => asset.partition === partition
-      && is.defined(asset.src)
-      && ((asset.type === "style" && (is.undefined(asset.entrypoint)
-        || asset.entrypoint === "app"
-        || (is.defined(group_name) && asset.entrypoint === group_name)
-        || entrypoints.has(asset.entrypoint)))
-        || client_app_asset(asset, partition)
-        || (is.defined(group_name) && asset.entrypoint === group_name)
-        || (is.defined(asset.entrypoint) && entrypoints.has(asset.entrypoint))))
-    .map(({ entrypoint, src, type }) => ({
-      ...is.defined(entrypoint) ? { entrypoint } : {},
-      src: src!,
-      type: type as "js" | "style",
-    }));
-}
-
-const placeholder = /%([A-Za-z_][\w-]*)%/gu;
-
-export function render_placeholders(template: string, placeholders: Dict) {
-  return template.replaceAll(placeholder, (_match, key: string) =>
-    dict.has(placeholders, key) ? placeholders[key]?.toString() ?? "" : "");
-}
-
 const s_http = Symbol("s_http");
 
 const asset_extensions = [".js", ".css", ".woff2"];
-
-export function server_timeout(
-  mode: Mode,
-  timeout: Timeout | undefined,
-  runtime_name = runtime.name,
-) {
-  if (mode === "production" || runtime_name === "deno") return timeout;
-  return { ...timeout, inactivity: 0 };
-}
 
 export default class ServeApp extends App {
   #init: ServeInit;
@@ -259,7 +134,7 @@ export default class ServeApp extends App {
 
   constructor(rootfile: string, init: ServeInit) {
     const dir = fs.ref(rootfile).directory;
-    super(dir, init.facade[s_config], {
+    super(dir, init.facade[facade_symbols.config], {
       mode: init.mode,
       target: init.target,
       outdir: dir.path,
@@ -292,7 +167,7 @@ export default class ServeApp extends App {
       }
     }
 
-    const http_config = this.#init.facade[s_config].http;
+    const http_config = this.#init.facade[facade_symbols.config].http;
 
     this.set(s_http, {
       host: http_config.host,
@@ -329,7 +204,7 @@ export default class ServeApp extends App {
       this.module(session_module(init.session));
     }
 
-    const i18n_config = init.facade[s_config].i18n;
+    const i18n_config = init.facade[facade_symbols.config].i18n;
     if (is.defined(i18n_config)) this.module(i18n_module(i18n_config));
 
     this.module(create({
@@ -414,12 +289,12 @@ export default class ServeApp extends App {
         && head?.includes(`src="${asset.src}"`) === true
         ? [asset.src]
         : []);
-    const modulepreloads = render_modulepreloads(
+    const modulepreloads = serve_helpers.render_modulepreloads(
       partition_assets,
       this.#serve_assets.imports,
       preload_roots,
     );
-    const rendered_head = render_head(
+    const rendered_head = serve_helpers.render_head(
       partition_assets.filter(asset =>
         (is.undefined(asset.entrypoint)
           || asset.entrypoint === "app"
@@ -436,7 +311,7 @@ export default class ServeApp extends App {
       })
       : this.template(template);
 
-    return render_placeholders(template_body, {
+    return serve_helpers.render_placeholders(template_body, {
       ...this.#entrypoints[partition],
       ...placeholders,
       body,
@@ -478,7 +353,7 @@ export default class ServeApp extends App {
     const group_name = is.undefined(route_group_name)
       ? undefined
       : group.group_entrypoint(route_group_name);
-    return select_client_assets(
+    return serve_helpers.select_client_assets(
       this.#assets,
       partition,
       group_name,
@@ -639,7 +514,7 @@ export default class ServeApp extends App {
     this.#entrypoints = Object.fromEntries(
       this.client_partitions.values.map(partition => [
         partition.name,
-        render_entrypoints(
+        serve_helpers.render_entrypoints(
           this.#assets.filter(asset => asset.partition === partition.name),
           entrypoints,
         ),
@@ -672,7 +547,10 @@ export default class ServeApp extends App {
       request => this.request(request as Request),
       {
         ...this.get<Conf>(s_http),
-        timeout: server_timeout(this.mode, this.config("http.timeout")),
+        timeout: serve_helpers.server_timeout(
+          this.mode,
+          this.config("http.timeout"),
+        ),
       },
     );
 
@@ -709,14 +587,14 @@ export default class ServeApp extends App {
       const specials = matched.specials;
       const errors = (specials.error ?? [])
         .map(path => ({
-          handler: special_handler(router.get(path), method),
+          handler: serve_helpers.special_handler(router.get(path), method),
           path,
         }))
         .filter(({ handler }) => is.defined(handler))
         .toReversed() as { handler: RouteHandler; path: string }[];
       const layouts = (specials.layout ?? [])
         .map(path => ({
-          handler: special_handler(router.get(path), method),
+          handler: serve_helpers.special_handler(router.get(path), method),
           path,
         }))
         .filter(({ handler }) => is.defined(handler))
@@ -775,7 +653,7 @@ export default class ServeApp extends App {
           }
           : {}),
         ...(is.defined(body) && is.defined(contentType)
-          ? { body: request.body[BodyPatch]({ contentType, schema: body }) }
+          ? { body: request.body[body_patch]({ contentType, schema: body }) }
           : {}),
       });
 
@@ -795,7 +673,7 @@ export default class ServeApp extends App {
     return (matched.specials.error ?? [])
       .toReversed()
       .map(path => ({
-        handler: special_handler(router.get(path), method),
+        handler: serve_helpers.special_handler(router.get(path), method),
         path,
       }))
       .find(({ handler }) => is.defined(handler)) as

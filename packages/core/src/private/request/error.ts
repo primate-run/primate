@@ -2,7 +2,7 @@ import type { RequestErrorPhase } from "#module/RequestError";
 import type RequestFacade from "#request/RequestFacade";
 import observed from "#request/observed";
 import request_storage from "#request/storage";
-import { resolve_abort } from "#response/abort";
+import abort from "#response/abort";
 import respond from "#response/respond";
 import type RouteHandler from "#route/Handler";
 import type ServeApp from "#serve/App";
@@ -15,7 +15,7 @@ type Options = {
   error_route?: { handler: RouteHandler; path: string };
 };
 
-export const fallback = () => new Response(null, {
+const fallback = () => new Response(null, {
   headers: {
     "Content-Length": String(0),
     "Cache-Control": "no-cache",
@@ -23,7 +23,7 @@ export const fallback = () => new Response(null, {
   status: http.Status.INTERNAL_SERVER_ERROR,
 });
 
-export default async function error(
+async function error(
   app: ServeApp,
   request: RequestFacade,
   cause: unknown,
@@ -40,7 +40,7 @@ export default async function error(
 
     try {
       const error_route = options.error_route ?? app.error_route(request);
-      if (is.undefined(error_route)) return fallback();
+      if (is.undefined(error_route)) return error.fallback();
 
       return await respond(await error_route.handler(request))(
         app,
@@ -48,7 +48,7 @@ export default async function error(
         request,
       ) as Response;
     } catch (failure) {
-      const aborted = resolve_abort(failure, request);
+      const aborted = abort.resolve(failure, request);
       if (is.defined(aborted)) return aborted;
       await app.observe_error({
         cause: observed.original_cause(failure),
@@ -57,7 +57,11 @@ export default async function error(
         route: options.route,
       });
       app.log.error(failure);
-      return fallback();
+      return error.fallback();
     }
   });
 }
+
+error.fallback = fallback;
+
+export default error;

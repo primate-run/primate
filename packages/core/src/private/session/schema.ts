@@ -25,7 +25,7 @@ function is_default_store(value: Store<any>) {
   return default_stores.has(value);
 }
 
-export default p({
+const schema = Object.assign(p({
   cookie: {
     httpOnly: p.boolean.default(true),
     maxAge: p.u32.optional(),
@@ -35,6 +35,6 @@ export default p({
     secure: p.boolean.optional(),
   },
   store: p.constructor(Store).default(default_store),
-});
+}), { default_data, is_default_store });
 
-export { default_data, is_default_store };
+export default schema;
