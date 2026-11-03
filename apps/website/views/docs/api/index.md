@@ -28,3 +28,5 @@ runtime services, framework configuration, testing, and data stores.
 - [App Facade](/api/app-facade) — Use the application runtime facade available
   to modules.
 - [Store](/api/store) — Define database-backed records, relations, and queries.
+
+See the [`primate` changelog](/api/changelog) for package release history.

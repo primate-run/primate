@@ -97,6 +97,7 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/api/module", "main article"],
     ["/api/app-facade", "main article"],
     ["/api/store", "main article"],
+    ["/api/changelog", "main article"],
     ["/blog", "main.blog"],
     ["/blog/primate-042", "article.blog"],
   ] as const;
@@ -156,6 +157,42 @@ test.case("API overview links every public reference", async assert => {
     assert(is.null(document.querySelector(`.sidebar a[href="${href}"]`)))
       .false();
   }
+  assert(is.null(document.querySelector(
+    'main article a[href="/api/changelog"]',
+  ))).false();
+  assert(is.null(document.querySelector(
+    '.sidebar a[href="/api/changelog"]',
+  ))).false();
+});
+
+test.case("package changelog renders its owned release history",
+  async assert => {
+    await using tab = await browser.open();
+    await tab.goto("/api/changelog");
+    const { document } = tab.window;
+
+    assert(tab.pathname()).equals("/api/changelog");
+    assert(document.title).equals("Primate — Package changelog");
+    assert(document.querySelector('.sidebar a[href="/api/changelog"]')
+      ?.getAttribute("aria-current"))
+      .equals("page");
+    assert(is.null(document.getElementById("0-44-0-2026-11-01"))).false();
+    assert(is.null(document.querySelector(
+      '.sidebar a[href="/api/changelog#0-44-0-2026-11-01"]',
+    ))).false();
+    assert(is.null(document.querySelector(
+      'main article a[href="https://primate.run/blog/primate-044"]',
+    ))).false();
+
+    const source = await tab.fetch("/api/changelog.md");
+    assert(source.status).equals(200);
+    const markdown = await source.text();
+    assert(markdown).includes("# Package changelog");
+    assert(markdown).not.includes(
+      "JSON request-body fields now require top-level object schemas",
+    );
+    const missing = await tab.fetch("/api/sqlite/changelog");
+    assert(missing.status).equals(404);
 });
 
 test.case("Store API matches the public application surface", async assert => {

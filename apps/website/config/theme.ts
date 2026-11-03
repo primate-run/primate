@@ -65,6 +65,10 @@ export default {
           href: "/store",
           title: "Store",
         },
+        {
+          href: "/changelog",
+          title: "Changelog",
+        },
       ],
       title: "API",
     },

@@ -53,6 +53,8 @@ entry state, completion events, and browser-only behavior. The
 runtime scope.
 Builds now reject `route.hook()` exports outside `+hook` files instead of
 silently omitting them from the route registry.
+The API area also renders the package-owned [`primate` changelog], starting
+with the verified 0.44.0 package release history.
 
 [API overview]: /api
 [Store API reference]: /api/store
@@ -66,6 +68,7 @@ silently omitting them from the route registry.
 [`primate/i18n` reference]: /api/i18n
 [`primate/navigate` reference]: /api/navigate
 [`primate/events` reference]: /api/events
+[`primate` changelog]: /api/changelog
 
 ## A clearer place to learn Primate
 
