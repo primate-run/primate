@@ -1,0 +1,10 @@
+{
+  "name": "@primate/backend-python",
+  "private": true,
+  "scripts": {
+    "build": "uv build",
+    "format:check": "uvx ruff@0.17.3 format --check primate tests",
+    "lint": "uvx ruff@0.17.3 check primate tests",
+    "test": "python3 -m compileall -q primate tests && python3 -m unittest discover -s tests"
+  }
+}

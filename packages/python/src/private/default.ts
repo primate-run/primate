@@ -11,6 +11,32 @@ import is from "@rcompat/is";
 const PACKAGE = "primate-run";
 const [MAJOR, MINOR] = server.TAG.split(".").map(Number);
 
+type PackageSource = string | { data: string; filename: string };
+
+function bytes2base64(bytes: Uint8Array): string {
+  const chunk_size = 0x8000;
+  let result = "";
+  for (let i = 0; i < bytes.length; i += chunk_size) {
+    const chunk = bytes.slice(i, i + chunk_size);
+    result += String.fromCharCode(...chunk);
+  }
+  return btoa(result);
+}
+
+async function package_source(app: BuildApp, published: string) {
+  const directory = app.root.join(".primate/python");
+  if (!await directory.exists()) return published;
+
+  const wheel = (await directory.files())
+    .find(file => file.name.endsWith(".whl"));
+  if (is.undefined(wheel)) return published;
+
+  return {
+    data: bytes2base64(await wheel.bytes()),
+    filename: wheel.name,
+  };
+}
+
 async function show_package(app: BuildApp): Promise<string | null> {
   function run(command: string) {
     return io.run(command, { cwd: app.root.path })
@@ -47,7 +73,7 @@ function wrap(
   source: string,
   id: string,
   packages_str: string,
-  primate_run: string,
+  primate_run: PackageSource,
 ) {
   return `
     import route from "primate/route";
@@ -87,6 +113,8 @@ export default function default_module(input: Input = {}): Module {
             .map(p => p.trim());
         }
         const packages_str = JSON.stringify(packages);
+        const primate_run = await package_source(app,
+          `${PACKAGE}~=${server.TAG}.0`);
 
         app.register(module.name, {
           type: "backend",
@@ -95,8 +123,7 @@ export default function default_module(input: Input = {}): Module {
             const relative = file.relativeTo(app.path.routes);
             const source = await file.text();
 
-            return wrap(source, relative, packages_str,
-              `${PACKAGE}~=${server.TAG}.0`);
+            return wrap(source, relative, packages_str, primate_run);
           },
         });
       });

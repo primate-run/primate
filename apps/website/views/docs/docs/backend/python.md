@@ -11,7 +11,7 @@ strongly-typed validation, sessions, and server-side routing.
 
 ### Install Python
 
-First, install Python 3.8 or later from the [official website][Python].
+First, install Python 3.10 or later from the [official website][Python].
 
 ### Install Module
 
@@ -458,6 +458,10 @@ working. Native itself has no Python knowledge; see the
 [Native documentation](/docs/target/native) for the sidecar contract.
 
 ## Resources
+
+The package's canonical source is maintained in the Primate monorepo under
+`backends/python`. This does not change the `primate-run` package name or its
+`primate` import path.
 
 - [Documentation]
 - [Python Language Reference](https://docs.python.org/3/)

@@ -4,9 +4,11 @@ import helpers from "@primate/python/helpers";
 import pyodide from "@primate/python/pyodide";
 import to_request from "@primate/python/to-request";
 import to_response from "@primate/python/to-response";
+import is from "@rcompat/is";
 import type { PyodideAPI } from "pyodide";
 
 type RouteEntry = { verb: string; content_type: RequestContentType | "" };
+type PackageSource = string | { data: string; filename: string };
 
 const messageCallback = () => { };
 let _micropip: Promise<any> | null = null;
@@ -26,6 +28,27 @@ async function load_package(micropip: any, pkg: string) {
   if (installed.has(pkg)) return;
   await micropip.install(pkg, { messageCallback });
   installed.add(pkg);
+}
+
+function base642bytes(value: string) {
+  return Uint8Array.from(atob(value), character => character.charCodeAt(0));
+}
+
+async function load_primate_run(
+  python: PyodideAPI,
+  micropip: any,
+  source: PackageSource,
+) {
+  if (is.string(source)) return load_package(micropip, source);
+
+  const path = `/tmp/${source.filename}`;
+  const target = `emfs:${path}`;
+  python.FS.writeFile(path, base642bytes(source.data));
+  python.FS.writeFile(
+    "/tmp/primate-run-source",
+    new TextEncoder().encode(target),
+  );
+  return load_package(micropip, target);
 }
 
 function wrap_session(session: any) {
@@ -68,7 +91,7 @@ async function get_entries(python: PyodideAPI, route_id: string): Promise<RouteE
 export default async function wrapper(
   source: string,
   packages: string[],
-  primate_run: string,
+  primate_run: PackageSource,
   id: string,
   context: { i18n?: any; session?: any } = {},
 ): Promise<Record<string, (request: any) => Promise<any>>> {
@@ -76,7 +99,7 @@ export default async function wrapper(
   const micropip = await load_micropip(python);
   const route_id = JSON.stringify(id);
 
-  await load_package(micropip, primate_run);
+  await load_primate_run(python, micropip, primate_run);
   for (const pkg of packages) {
     await load_package(micropip, pkg);
   }

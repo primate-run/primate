@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "start": "primate",
+    "prebuild": "./local.sh",
     "build": "primate build",
     "build:native": "bunx --bun primate build --target=desktop",
     "serve": "primate serve",
-    "pretest": "uv venv --clear && uv pip install --refresh -r requirements.txt",
+    "pretest": "./local.sh",
     "test": "proby",
     "test:backend": "flog run test",
     "test:deno": "deno run -A npm:proby",

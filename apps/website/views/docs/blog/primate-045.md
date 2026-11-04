@@ -86,6 +86,11 @@ The public gem remains `primate-run`, and existing `require "primate/..."`
 paths do not change. Monorepo development and backend tests use the in-tree gem
 directly, keeping Ruby bridge changes aligned with the framework release.
 
+The Python SDK has likewise moved under `backends/python`. The published
+package remains `primate-run`, and applications continue to import `primate`.
+Primate's Python fixture builds and installs the in-tree package for development
+and tests, while releases remain normal immutable Python package artifacts.
+
 ## In-process tests
 
 The new `primate/test` harness builds and initializes the real application,
