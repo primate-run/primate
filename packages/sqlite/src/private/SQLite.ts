@@ -32,6 +32,8 @@ const schema = p({
   readonly: p.boolean.default(false),
 });
 
+type ParsedConfig = ReturnType<typeof schema.parse>;
+
 function like_to_glob(pattern: string) {
   return pattern
     .replace(/\\%/g, "<<PERCENT>>")
@@ -164,16 +166,20 @@ function columns_to_types(type: string): DataKey[] {
 
 export default class SQLite implements SQLDB<Client> {
   #database: string;
+  #config: ParsedConfig;
   #factory: () => Client;
   #client?: Client;
   #debug = false;
   #explain: Dict<{ query: string; plans: string[] }> = {};
   #write = Promise.resolve();
+  #scoped = false;
+  #failure?: unknown;
 
   static config: typeof schema.input;
 
   constructor(config?: typeof schema.input, options?: { debug?: boolean }) {
     const parsed = schema.parse(config);
+    this.#config = parsed;
     this.#database = parsed.database;
     this.#factory = () => new Client(parsed.database, {
       readonly: parsed.readonly,
@@ -183,10 +189,8 @@ export default class SQLite implements SQLDB<Client> {
   }
 
   async #exclusive<O>(operation: () => Promise<O>): Promise<O> {
-    const previous = this.#write;
-    let release!: () => void;
-    this.#write = new Promise<void>(resolve => { release = resolve; });
-    await previous;
+    if (this.#scoped) return await operation();
+    const release = await this.#acquire();
     try {
       return await operation();
     } finally {
@@ -194,7 +198,16 @@ export default class SQLite implements SQLDB<Client> {
     }
   }
 
+  async #acquire() {
+    const previous = this.#write;
+    let release!: () => void;
+    this.#write = new Promise<void>(resolve => { release = resolve; });
+    await previous;
+    return release;
+  }
+
   get #db() {
+    if (is.defined(this.#failure)) throw this.#failure;
     return this.#client ??= this.#factory();
   }
 
@@ -284,6 +297,62 @@ export default class SQLite implements SQLDB<Client> {
 
   get explain() {
     return this.#explain;
+  }
+
+  /**
+   * Holds SQLite's database-wide `BEGIN IMMEDIATE` write fence. Ordinary
+   * operations on this instance wait rather than entering the scoped client.
+   */
+  transaction() {
+    return base.transaction.start(this, async () => {
+      const release = await this.#acquire();
+      try {
+        this.#db.exec("BEGIN IMMEDIATE");
+      } catch (error) {
+        release();
+        throw error;
+      }
+
+      const executor = new SQLite(this.#config, { debug: this.#debug });
+      executor.#client = this.#db;
+      executor.#scoped = true;
+      let released = false;
+      const end = () => {
+        if (released) return;
+        release();
+        released = true;
+      };
+
+      return {
+        executor,
+        commit: async () => {
+          this.#db.exec("COMMIT");
+          end();
+        },
+        rollback: async () => {
+          try {
+            this.#db.exec("ROLLBACK");
+          } catch (error) {
+            this.#failure = error;
+            executor.#failure = error;
+            try {
+              this.#client?.close();
+            } catch {
+              // Preserve the rollback error and keep this instance failed.
+            }
+            this.#client = undefined;
+            executor.#client = undefined;
+            end();
+            throw error;
+          }
+          end();
+        },
+      };
+    });
+  }
+
+  async lock(as: As, args: ReadArgs) {
+    return await this.read(as, args);
   }
 
   get schema(): Schema {
@@ -499,11 +568,13 @@ export default class SQLite implements SQLDB<Client> {
   async sequence(as: As, records: readonly Dict[]): Promise<Dict[]> {
     if ((as.sequences?.length ?? 0) === 0) return records.map(r => ({ ...r }));
     return await this.#exclusive(async () => {
-      this.#db.exec("BEGIN IMMEDIATE");
+      if (!this.#scoped) this.#db.exec("BEGIN IMMEDIATE");
       try {
-        this.#db.exec(`CREATE TABLE IF NOT EXISTS "__primate_sequences" (
-          "id" TEXT PRIMARY KEY, "value" TEXT NOT NULL
-        )`);
+        if (!this.#scoped) {
+          this.#db.exec(`CREATE TABLE IF NOT EXISTS "__primate_sequences" (
+            "id" TEXT PRIMARY KEY, "value" TEXT NOT NULL
+          )`);
+        }
         let prepared = records.map(record => ({ ...record }));
         for (const field of as.sequences!) {
           const id = `${as.table}.${field}`;
@@ -541,10 +612,10 @@ export default class SQLite implements SQLDB<Client> {
             WHERE "id" = ?`, allocated.high.toString(), id);
           prepared = allocated.prepared;
         }
-        this.#db.exec("COMMIT");
+        if (!this.#scoped) this.#db.exec("COMMIT");
         return prepared;
       } catch (error) {
-        this.#db.exec("ROLLBACK");
+        if (!this.#scoped) this.#db.exec("ROLLBACK");
         throw error;
       }
     });
@@ -619,7 +690,7 @@ export default class SQLite implements SQLDB<Client> {
     }
 
     return await this.#exclusive(async () => {
-      this.#db.exec("BEGIN IMMEDIATE");
+      if (!this.#scoped) this.#db.exec("BEGIN IMMEDIATE");
       try {
         const prepared: Dict[] = [];
         let generated_bigint: bigint | undefined;
@@ -672,7 +743,7 @@ export default class SQLite implements SQLDB<Client> {
         const rows = database_generated
           ? this.#all<Dict>(query, bound)
           : (this.#run(query, bound), []);
-        this.#db.exec("COMMIT");
+        if (!this.#scoped) this.#db.exec("COMMIT");
 
         if (!database_generated) return prepared as O[];
         const type = as.types[pk!];
@@ -680,7 +751,7 @@ export default class SQLite implements SQLDB<Client> {
           ? record as O
           : { ...record, [pk!]: unbind_one(type, rows[index][pk!]) } as O);
       } catch (error) {
-        this.#db.exec("ROLLBACK");
+        if (!this.#scoped) this.#db.exec("ROLLBACK");
         throw error;
       }
     });
@@ -699,6 +770,18 @@ export default class SQLite implements SQLDB<Client> {
     with?: With;
   }): Promise<Dict[]>;
   async read(as: As, args: {
+    count?: true;
+    where: DataDict;
+    fields?: string[];
+    limit?: number;
+    offset?: number;
+    sort?: Sort;
+    with?: With;
+  }) {
+    return await this.#exclusive(() => this.#read(as, args));
+  }
+
+  async #read(as: As, args: {
     count?: true;
     where: DataDict;
     fields?: string[];
@@ -1004,17 +1087,19 @@ export default class SQLite implements SQLDB<Client> {
     params?: Dict;
     output?: { parse(value: unknown): unknown };
   }) {
-    const options = is.string(request) ? { query: request } : request;
-    const binds: Binds = {};
-    const query = base.replace_sql_parameters(
-      options.query,
-      options.params,
-      name => {
-        binds[`${BIND_BY}${name}`] = options.params![name] as PrimitiveParam;
-        return `${BIND_BY}${name}`;
-      },
-    );
-    if (is.undefined(options.output)) return void this.#run(query, binds);
-    return options.output.parse(this.#all<Dict>(query, binds));
+    return await this.#exclusive(async () => {
+      const options = is.string(request) ? { query: request } : request;
+      const binds: Binds = {};
+      const query = base.replace_sql_parameters(
+        options.query,
+        options.params,
+        name => {
+          binds[`${BIND_BY}${name}`] = options.params![name] as PrimitiveParam;
+          return `${BIND_BY}${name}`;
+        },
+      );
+      if (is.undefined(options.output)) return void this.#run(query, binds);
+      return options.output.parse(this.#all<Dict>(query, binds));
+    });
   }
 }

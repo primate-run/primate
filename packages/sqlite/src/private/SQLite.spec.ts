@@ -2,6 +2,7 @@ import SQLite from "#SQLite";
 import type { As } from "@primate/core/db";
 import baseTest from "@primate/core/db/test";
 import testSQL from "@primate/core/db/testSQL";
+import store from "@primate/core/store";
 import fs from "@rcompat/fs";
 import is from "@rcompat/is";
 import test from "@rcompat/test";
@@ -12,6 +13,200 @@ async function remove_file(path: string) {
   const file = fs.ref(path);
   if (await file.exists()) await file.remove();
 }
+
+function transaction_stores(table: string, first: SQLite, second: SQLite) {
+  const schema = {
+    id: store.key.primary(p.string, { generate: false }),
+    position: p.u32.sequence(),
+    value: p.string,
+  };
+  return {
+    First: store({ table, db: first, schema }),
+    Second: store({ table, db: second, schema }),
+  };
+}
+
+test.case("scoped writes isolate, commit, and roll back", async assert => {
+  const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+  const first = new SQLite({ database });
+  const second = new SQLite({ database });
+  const { First, Second } = transaction_stores("tx_items", first, second);
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  let outside_done = false;
+  const outside = (async () => {
+    await wait;
+    const count = await First.count();
+    outside_done = true;
+    return count;
+  })();
+  try {
+    await First.create();
+    {
+      await using _tx = await first.transaction();
+      let missing = "";
+      try {
+        await First.lock("missing");
+      } catch (error) {
+        missing = (error as Error).message;
+      }
+      assert(missing).includes("no record with id = missing");
+      await First.insert({ id: "rollback", value: "hidden" });
+      assert(await First.count()).equals(1);
+      assert(await Second.count()).equals(0);
+    }
+    assert(await Second.count()).equals(0);
+
+    await using tx = await first.transaction();
+    await First.insert({ id: "commit", value: "visible" });
+    const locked = await First.lock("commit", { select: ["value"] });
+    assert(locked).equals({ value: "visible" });
+    release();
+    await Promise.resolve();
+    assert(outside_done).false();
+    await tx.commit();
+    await tx.end();
+    assert(await outside).equals(1);
+    assert((await Second.get("commit")).value).equals("visible");
+  } finally {
+    release();
+    first.close();
+    second.close();
+    await remove_file(database);
+  }
+});
+
+test.case("failed rollback closes the client and rejects queued work",
+  async assert => {
+    const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+    const first = new SQLite({ database });
+    const second = new SQLite({ database });
+    const { First, Second } = transaction_stores("tx_failed", first, second);
+    try {
+      await First.create();
+      const transaction = await first.transaction();
+      await First.insert({ id: "abandoned", value: "uncommitted" });
+      const client = first.client;
+      const exec = client.exec.bind(client);
+      const rollback_error = new Error("rollback failed");
+      client.exec = ((query: string, ...params: unknown[]) => {
+        if (query === "ROLLBACK") {
+          client.exec = exec;
+          throw rollback_error;
+        }
+        return Reflect.apply(exec, client, [query, ...params]);
+      }) as typeof client.exec;
+
+      const waiting = First.count().then(
+        value => ({ value }),
+        error => ({ error }),
+      );
+      let failure: unknown;
+      try {
+        await transaction.end();
+      } catch (error) {
+        failure = error;
+      }
+      assert(failure).equals(rollback_error);
+      assert(await waiting).equals({ error: rollback_error });
+
+      let insert_failure: unknown;
+      try {
+        await First.insert({ id: "outside", value: "unsafe" });
+      } catch (error) {
+        insert_failure = error;
+      }
+      assert(insert_failure).equals(rollback_error);
+      assert(await Second.count()).equals(0);
+    } finally {
+      first.close();
+      second.close();
+      await remove_file(database);
+    }
+  });
+
+test.case("scoped batches, generated keys, and sequences reuse the fence",
+  async assert => {
+    const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+    const first = new SQLite({ database });
+    const second = new SQLite({ database });
+    const { First, Second } = transaction_stores("tx_sequences", first, second);
+    const Generated = store({
+      table: "tx_generated",
+      db: first,
+      schema: {
+        id: store.key.primary(p.u32),
+        value: p.string,
+      },
+    });
+    try {
+      await First.create();
+      await Generated.create();
+      {
+        await using _tx = await first.transaction();
+        const rows = await First.insert([
+          { id: "a", value: "first" },
+          { id: "b", value: "second" },
+        ]);
+        assert(rows.map(row => row.position)).equals([1, 2]);
+        const generated = await Generated.insert([
+          { value: "first" },
+          { value: "second" },
+        ]);
+        assert(generated.map(row => row.id)).equals([1, 2]);
+      }
+
+      assert((await First.insert({ id: "c", value: "outside" })).position)
+        .equals(1);
+      assert(await Second.count()).equals(1);
+      assert((await Generated.insert({ value: "outside" })).id).equals(1);
+    } finally {
+      first.close();
+      second.close();
+      await remove_file(database);
+    }
+  });
+
+test.case("BEGIN IMMEDIATE fences unrelated work across file instances",
+  async assert => {
+    const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+    const first = new SQLite({ database });
+    const second = new SQLite({ database });
+    const First = store({
+      table: "tx_first",
+      db: first,
+      schema: { id: store.key.primary(p.string, { generate: false }) },
+    });
+    const Second = store({
+      table: "tx_second",
+      db: second,
+      schema: { id: store.key.primary(p.string, { generate: false }) },
+    });
+    try {
+      await First.create();
+      await Second.create();
+      await using first_tx = await first.transaction();
+      await First.insert({ id: "held" });
+
+      let blocked = false;
+      try {
+        await second.transaction();
+      } catch (error) {
+        blocked = (error as Error).message.toLowerCase().includes("locked");
+      }
+      assert(blocked).true();
+
+      await first_tx.commit();
+      await first_tx.end();
+      await using retry = await second.transaction();
+      await Second.insert({ id: "retry" });
+      await retry.commit();
+    } finally {
+      first.close();
+      second.close();
+      await remove_file(database);
+    }
+  });
 
 test.case("migration status does not create or change its database", async (
   assert,
