@@ -1,3 +1,6 @@
+from contextvars import ContextVar
+
+
 class SessionInstance:
   def __init__(self, session, helpers):
     self.session = session
@@ -11,69 +14,76 @@ class SessionInstance:
   def exists(self):
     return bool(self.session.exists)
 
-  def create(self, data):
-    self.session.create(data)
+  async def create(self, data):
+    await self.session.create(data)
 
-  def get(self):
-    return self.session.get()
+  async def get(self):
+    return await self.session.get()
 
-  def try_get(self):
+  async def try_get(self):
     try:
-      return self.session.try_get() or {}
+      return await self.session.try_get() or {}
     except AttributeError:
       return {}
 
-  def set(self, data):
-    self.session.set(data)
+  async def set(self, data):
+    await self.session.set(data)
 
-  def destroy(self):
-    self.session.destroy()
+  async def destroy(self):
+    await self.session.destroy()
 
 
 class Session:
   """Session management singleton"""
 
-  _current = None
+  _current = ContextVar("primate_session", default=None)
 
   @classmethod
   def set_current(cls, session_instance):
     """Set current session instance (called by framework)"""
-    cls._current = session_instance
+    cls._current.set(session_instance)
 
   @classmethod
   def id(cls):
     """Get session ID"""
-    return cls._current.id if cls._current else None
+    current = cls._current.get()
+    return current.id if current else None
 
   @classmethod
   def exists(cls):
     """Check if session exists"""
-    return cls._current.exists if cls._current else False
+    current = cls._current.get()
+    return current.exists if current else False
 
   @classmethod
-  def create(cls, data):
+  async def create(cls, data):
     """Create new session with data"""
-    if cls._current:
-      cls._current.create(data)
+    current = cls._current.get()
+    if current:
+      await current.create(data)
 
   @classmethod
-  def get(cls):
+  async def get(cls):
     """Get session data"""
-    return cls._current.get() if cls._current else {}
+    current = cls._current.get()
+    return await current.get() if current else {}
 
   @classmethod
-  def try_get(cls):
+  async def try_get(cls):
     """Try to get session data"""
-    return cls._current.try_get() if cls._current else {}
+    current = cls._current.get()
+    return await current.try_get() if current else {}
 
   @classmethod
-  def set(cls, data):
+  async def set(cls, data):
     """Set session data"""
-    if cls._current:
-      cls._current.set(data)
+    current = cls._current.get()
+    if current:
+      await current.set(data)
 
   @classmethod
-  def destroy(cls):
+  async def destroy(cls):
     """Destroy session"""
-    if cls._current:
-      cls._current.destroy()
+    current = cls._current.get()
+    if current:
+      await current.destroy()

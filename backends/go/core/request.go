@@ -2,6 +2,8 @@
 
 package core
 
+import "syscall/js"
+
 type URL struct {
 	Href         string
 	Origin       string
@@ -24,4 +26,5 @@ type Request struct {
 	Query   *RequestBag
 	Headers *RequestBag
 	Cookies *RequestBag
+	Session js.Value
 }

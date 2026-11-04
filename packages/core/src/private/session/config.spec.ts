@@ -1,18 +1,23 @@
 import MemoryDB from "#db/MemoryDB";
+import type As from "#db/As";
+import type { TransactionExecutor } from "#db/DB";
+import transaction from "#db/transaction";
 import session_module from "#session/module";
 import schema from "#session/schema";
-import type SessionHandle from "#session/SessionHandle";
+import session_response from "#session/response";
+import SessionHandle from "#session/SessionHandle";
 import storage from "#session/storage";
 import create_store from "#store";
 import k from "#store/key";
 import type Store from "#store/Store";
 import test from "@rcompat/test";
+import type { Dict, MaybePromise } from "@rcompat/type";
 import p from "pema";
 import is from "@rcompat/is";
 
-const new_store = () => create_store({
+const new_store = (db: MemoryDB = new MemoryDB()) => create_store({
   table: "session",
-  db: new MemoryDB(),
+  db,
   schema: {
     id: k.primary(p.uuid),
     session_id: p.uuid,
@@ -25,6 +30,50 @@ const new_store = () => create_store({
     v: p.number.optional(),
   },
 });
+
+class TransactionDB extends MemoryDB {
+  override readonly capabilities = undefined;
+  fail_commit = false;
+
+  override transaction() {
+    const snapshot = structuredClone(this.client);
+    return transaction.start(this, () => ({
+      executor: new Proxy(this, {
+        get(target, key) {
+          const value = Reflect.get(target, key, target);
+          return is.function(value)
+            ? (value as (...args: unknown[]) => unknown).bind(target)
+            : value;
+        },
+      }) as unknown as TransactionExecutor,
+      commit: () => {
+        if (this.fail_commit) throw new Error("commit failed");
+      },
+      rollback: () => {
+        for (const key of Object.keys(this.client)) delete this.client[key];
+        Object.assign(this.client, snapshot);
+      },
+    }));
+  }
+}
+
+class FailingDB extends MemoryDB {
+  override create<O extends Dict>(_as: As, _record: Dict): MaybePromise<O> {
+    throw new Error("database insert failed");
+  }
+}
+
+class FailOnceDB extends MemoryDB {
+  fail = true;
+
+  override create<O extends Dict>(as: As, record: Dict): MaybePromise<O> {
+    if (this.fail) {
+      this.fail = false;
+      throw new Error("database insert failed");
+    }
+    return super.create(as, record);
+  }
+}
 
 class MultiHeaders {
   #map = new Map<string, string[]>();
@@ -50,13 +99,22 @@ async function run(
   if (is.defined(options.appSecure)) {
     await module.hooks.serve[0]({ secure: options.appSecure } as any);
   }
-  return await module.hooks.handle[0](request,
-    async () => {
-      const response = { headers: new MultiHeaders() } as any;
-      await route();
-      return response;
-    },
-  ) as any;
+  try {
+    const response = await module.hooks.handle[0](request,
+      async () => {
+        const result = { headers: new MultiHeaders() } as any;
+        await route();
+        return result;
+      },
+    ) as any;
+    return session_response.finalize(request, response) as any;
+  } catch (error) {
+    if (options.errorResponse !== true) throw error;
+    return session_response.finalize(request, {
+      headers: new MultiHeaders(),
+      status: 500,
+    } as any) as any;
+  }
 }
 
 function session<T>() {
@@ -79,6 +137,7 @@ function barrier(count: number) {
 
 type RunOptions = {
   appSecure?: boolean;
+  errorResponse?: boolean;
   maxAge?: number;
   secure?: boolean;
 };
@@ -109,6 +168,18 @@ test.case("configuration accepts explicit cookie secure", assert => {
     .equals(false);
 });
 
+test.case("session cookies attach to immutable redirect responses", assert => {
+  const request = {} as any;
+  session_response.register(request, response => {
+    response.headers.append("set-cookie", "sid=committed");
+  });
+  const result = session_response.finalize(request,
+    Response.redirect("https://example.test/next"));
+  assert(result.status).equals(302);
+  assert(result.headers.get("location")).equals("https://example.test/next");
+  assert(result.headers.get("set-cookie")).equals("sid=committed");
+});
+
 test.case("default store persists JSON session data", async assert => {
   type DefaultData = {
     name: string;
@@ -117,22 +188,22 @@ test.case("default store persists JSON session data", async assert => {
   };
   const default_store = schema.parse({}).store;
 
-  const created = await run(default_store, undefined, () => {
+  const created = await run(default_store, undefined, async () => {
     const s = session<DefaultData>();
-    s.create({ name: "Ada", nested: { active: true } });
-    assert(s.get()).equals({ name: "Ada", nested: { active: true } });
+    await s.create({ name: "Ada", nested: { active: true } });
+    assert(await s.get()).equals({ name: "Ada", nested: { active: true } });
   });
   const cookie = created.headers.getAll("set-cookie")[0]!;
   const session_id = cookie.split(";")[0]!.split("=")[1]!;
 
-  await run(default_store, session_id, () => {
+  await run(default_store, session_id, async () => {
     const s = session<DefaultData>();
-    assert(s.get()).equals({ name: "Ada", nested: { active: true } });
-    s.set({ name: "Grace", count: 2 });
+    assert(await s.get()).equals({ name: "Ada", nested: { active: true } });
+    await s.set({ name: "Grace", count: 2 });
   });
 
-  await run(default_store, session_id, () => {
-    assert(session().get()).equals({ name: "Grace", count: 2 });
+  await run(default_store, session_id, async () => {
+    assert(await session().get()).equals({ name: "Grace", count: 2 });
   });
 });
 
@@ -141,8 +212,8 @@ test.case("default store rejects non-JSON session data", async assert => {
   let cause: unknown;
 
   try {
-    await run(default_store, undefined, () => {
-      session<{ created: Date }>().create({ created: new Date() });
+    await run(default_store, undefined, async () => {
+      await session<{ created: Date }>().create({ created: new Date() });
     });
   } catch (error) {
     cause = error;
@@ -152,6 +223,104 @@ test.case("default store rejects non-JSON session data", async assert => {
   assert((await default_store.find()).length).equals(0);
 });
 
+test.case("failed session insert does not stage a cookie", async assert => {
+  const store = new_store();
+  const response = await run(store, undefined, async () => {
+    await session().create({ foo: 42 });
+  }, { errorResponse: true });
+
+  assert(response.status).equals(500);
+  assert(response.headers.getAll("set-cookie")).equals([]);
+  assert(await store.count()).equals(0);
+});
+
+test.case("database write failure does not stage a cookie", async assert => {
+  const store = new_store(new FailingDB());
+  const response = await run(store, undefined, async () => {
+    await session().create({ foo: "Ada" });
+  }, { errorResponse: true });
+
+  assert(response.status).equals(500);
+  assert(response.headers.getAll("set-cookie")).equals([]);
+  assert(await store.count()).equals(0);
+});
+
+test.case("concurrent creates on one handle keep a single persisted ID",
+  async assert => {
+    const store = schema.parse({}).store;
+    const handle = new SessionHandle<Dict>(
+      undefined, store, schema.default_data, true,
+    );
+    await Promise.all([
+      handle.create({ user: "A" }),
+      handle.create({ user: "B" }),
+    ]);
+
+    const rows = await store.find();
+    assert(rows.length).equals(1);
+    assert(handle.id).equals(rows[0].session_id);
+    assert(await handle.get()).equals({ user: "A" });
+  });
+
+test.case("concurrent creates emit one cookie for the persisted row",
+  async assert => {
+    const store = new_store();
+    let id: string | undefined;
+    const response = await run(store, undefined, async () => {
+      const handle = session<Dict>();
+      await Promise.all([
+        handle.create({ foo: "A" }),
+        handle.create({ foo: "B" }),
+      ]);
+      id = handle.id;
+    });
+
+    const rows = await store.find();
+    assert(rows.length).equals(1);
+    assert(rows[0].session_id).equals(id);
+    const cookies = response.headers.getAll("set-cookie");
+    assert(cookies.length).equals(1);
+    assert(cookies[0].startsWith(`sid=${id};`)).true();
+  });
+
+test.case("concurrent lifecycle writes restore the ID on rollback",
+  async assert => {
+    const db = new TransactionDB();
+    const store = new_store(db);
+    const response = await run(store, undefined, async () => {
+      const handle = session<Dict>();
+      {
+        await using _tx = await db.transaction();
+        await Promise.all([
+          handle.create({ foo: "A" }),
+          handle.create({ foo: "B" }),
+        ]);
+        assert(handle.exists).true();
+      }
+      assert(handle.id).equals(undefined);
+      assert(await handle.try()).equals(undefined);
+    });
+    assert(response.headers.getAll("set-cookie")).equals([]);
+    assert(db.client.session?.length ?? 0).equals(0);
+  });
+
+test.case("failed concurrent create leaves no ID and allows retry",
+  async assert => {
+    const store = new_store(new FailOnceDB());
+    const handle = new SessionHandle<Dict>(
+      undefined, store, p.omit(store.schema, "id", "session_id"), false,
+    );
+    const first = handle.create({ foo: "A" });
+    const second = handle.create({ foo: "B" });
+    const outcomes = await Promise.allSettled([first, second]);
+    assert(outcomes.map(result => result.status))
+      .equals(["rejected", "fulfilled"]);
+    const rows = await store.find();
+    assert(rows.length).equals(1);
+    assert(handle.id).equals(rows[0].session_id);
+    assert(await handle.get()).equals({ foo: "B" });
+  });
+
 test.case("types", async assert => {
   type X = { foo: string };
 
@@ -159,9 +328,9 @@ test.case("types", async assert => {
   const session_id = crypto.randomUUID();
   await store.insert({ session_id, foo: "bar" });
 
-  await run(store, session_id, () => {
+  await run(store, session_id, async () => {
     const s = session<X>();
-    assert(s.get()).type<Readonly<X>>().equals({ foo: "bar" });
+    assert(await s.get()).type<Readonly<X>>().equals({ foo: "bar" });
   });
 });
 
@@ -176,10 +345,10 @@ test.case("no base, try() -> undefined", async assert => {
   type X = { u: string };
   const store = new_store();
 
-  const response = await run(store, undefined, () => {
+  const response = await run(store, undefined, async () => {
     const s = session<X>();
     // with no incoming cookie or create(), try() should be undefined
-    assert(s.try()).type<Readonly<X>>().equals(undefined);
+    assert(await s.try()).type<Readonly<X>>().equals(undefined);
   });
 
   // still no cookie emitted
@@ -190,10 +359,10 @@ test.case("no base, create -> set cookie", async assert => {
   type X = { user: string };
   const store = new_store();
 
-  const response = await run(store, undefined, () => {
+  const response = await run(store, undefined, async () => {
     const s = session<X>();
-    s.create({ user: "u1" });
-    assert(s.get()).type<Readonly<X>>().equals({ user: "u1" });
+    await s.create({ user: "u1" });
+    assert(await s.get()).type<Readonly<X>>().equals({ user: "u1" });
   });
 
   const cookies = response.headers.getAll("set-cookie");
@@ -207,8 +376,8 @@ test.case("no base, create -> set cookie", async assert => {
 test.case("cookie maxAge creates a persistent session", async assert => {
   const store = new_store();
 
-  const response = await run(store, undefined, () => {
-    session().create({ user: "u1" });
+  const response = await run(store, undefined, async () => {
+    await session().create({ user: "u1" });
   }, { maxAge: 60 * 60 * 24 * 30 });
 
   const [cookie] = response.headers.getAll("set-cookie");
@@ -223,8 +392,8 @@ test.case("base, no final -> destroy, clear cookie", async assert => {
   const session_id = crypto.randomUUID();
   const { id } = await store.insert({ x: 1, session_id });
 
-  const response = await run(store, session_id, () => {
-    session().destroy();
+  const response = await run(store, session_id, async () => {
+    await session().destroy();
   });
 
   assert(await store.try(id)).equals(undefined);
@@ -246,7 +415,7 @@ test.case("concurrent destroy is idempotent", async assert => {
   const wait = barrier(2);
 
   const destroy = () => run(store, session_id, async () => {
-    session().destroy();
+    await session().destroy();
     await wait();
   });
   const responses = await Promise.all([destroy(), destroy()]);
@@ -261,15 +430,15 @@ test.case("concurrent destroy is idempotent", async assert => {
 
 test.case("cookie secure overrides the app default", async assert => {
   const insecure_store = new_store();
-  const secure_response = await run(insecure_store, undefined, () => {
-    session().create({ user: "u1" });
+  const secure_response = await run(insecure_store, undefined, async () => {
+    await session().create({ user: "u1" });
   }, { appSecure: false, secure: true });
   const [secure_cookie] = secure_response.headers.getAll("set-cookie");
   assert(secure_cookie.includes("Secure")).true();
 
   const secure_store = new_store();
-  const insecure_response = await run(secure_store, undefined, () => {
-    session().create({ user: "u1" });
+  const insecure_response = await run(secure_store, undefined, async () => {
+    await session().create({ user: "u1" });
   }, { appSecure: true, secure: false });
   const [insecure_cookie] = insecure_response.headers.getAll("set-cookie");
   assert(insecure_cookie.includes("Secure")).false();
@@ -277,8 +446,8 @@ test.case("cookie secure overrides the app default", async assert => {
 
 test.case("cookie secure defaults to the app", async assert => {
   const store = new_store();
-  const response = await run(store, undefined, () => {
-    session().create({ user: "u1" });
+  const response = await run(store, undefined, async () => {
+    await session().create({ user: "u1" });
   }, { appSecure: true });
   const [value] = response.headers.getAll("set-cookie");
   assert(value.includes("Secure")).true();
@@ -289,8 +458,8 @@ test.case("destroy clearing cookie uses explicit secure", async assert => {
   const session_id = crypto.randomUUID();
   await store.insert({ x: 1, session_id });
 
-  const response = await run(store, session_id, () => {
-    session().destroy();
+  const response = await run(store, session_id, async () => {
+    await session().destroy();
   }, { appSecure: false, secure: true });
   const [value] = response.headers.getAll("set-cookie");
   assert(value.includes("Max-Age=0")).true();
@@ -303,10 +472,10 @@ test.case("base, same id, unchanged -> noop", async assert => {
   const session_id = crypto.randomUUID();
   const { id } = await store.insert({ ok: true, session_id });
 
-  const response = await run(store, session_id, () => {
+  const response = await run(store, session_id, async () => {
     const s = session<X>();
     // read-only
-    assert(s.try()).type<Readonly<X>>().equals({ ok: true });
+    assert(await s.try()).type<Readonly<X>>().equals({ ok: true });
   });
 
   assert((await store.get(id)).ok).equals(true);
@@ -318,8 +487,8 @@ test.case("base, same id, changed -> replace, keep cookie", async assert => {
   const session_id = crypto.randomUUID();
   const { id } = await store.insert({ a: 1, session_id });
 
-  const response = await run(store, session_id, () => {
-    session().set({ b: 2 });
+  const response = await run(store, session_id, async () => {
+    await session().set({ b: 2 });
   });
 
   assert((await store.get(id)).b).equals(2);
@@ -331,10 +500,10 @@ test.case("base, rotation -> destroy, create, set cookie", async assert => {
   const session_id = crypto.randomUUID();
   const { id } = await store.insert({ v: 1, session_id });
 
-  const response = await run(store, session_id, () => {
+  const response = await run(store, session_id, async () => {
     const s = session();
-    s.destroy();
-    s.create({ v: 2 });
+    await s.destroy();
+    await s.create({ v: 2 });
   });
 
   assert(await store.try(id)).equals(undefined);
@@ -354,8 +523,8 @@ test.case("concurrent rotation tolerates a missing old session", async (
 
   const rotate = (v: number) => run(store, session_id, async () => {
     const s = session();
-    s.destroy();
-    s.create({ v });
+    await s.destroy();
+    await s.create({ v });
     await wait();
   });
   const responses = await Promise.all([rotate(2), rotate(3)]);
@@ -368,3 +537,159 @@ test.case("concurrent rotation tolerates a missing old session", async (
       .equals(1);
   }
 });
+
+test.case("session creation and cookie roll back with its Store transaction",
+  async assert => {
+    const db = new TransactionDB();
+    const store = new_store(db);
+    let created = "";
+
+    const response = await run(store, undefined, async () => {
+      const s = session<{ user: string }>();
+      {
+        await using _tx = await db.transaction();
+        await s.create({ user: "Ada" });
+        created = s.id!;
+        assert(await s.get()).equals({ user: "Ada" });
+      }
+      assert(s.id).equals(undefined);
+      assert(await s.try()).equals(undefined);
+    });
+
+    assert(response.headers.getAll("set-cookie")).equals([]);
+    assert(db.client.session?.some(row => row.session_id === created) ?? false)
+      .false();
+  });
+
+test.case("committed creation persists and attaches one cookie",
+  async assert => {
+    const db = new TransactionDB();
+    const store = new_store(db);
+    const response = await run(store, undefined, async () => {
+      const s = session<{ user: string }>();
+      {
+        await using tx = await db.transaction();
+        await s.create({ user: "Ada" });
+        await s.set({ user: "Grace" });
+        assert(await s.get()).equals({ user: "Grace" });
+        await tx.commit();
+      }
+    });
+
+    const [cookie] = response.headers.getAll("set-cookie");
+    const id = cookie.split(";")[0].split("=")[1];
+    assert(db.client.session?.find(row => row.session_id === id)?.user)
+      .equals("Grace");
+  });
+
+test.case("rolled-back creation does not emit a cookie on error response",
+  async assert => {
+    const db = new TransactionDB();
+    const store = new_store(db);
+    const response = await run(store, undefined, async () => {
+      await using _tx = await db.transaction();
+      await session().create({ foo: "bar" });
+      throw new Error("route failed");
+    }, { errorResponse: true });
+
+    assert(response.status).equals(500);
+    assert(response.headers.getAll("set-cookie")).equals([]);
+    assert(db.client.session?.length ?? 0).equals(0);
+  });
+
+test.case("committed creation retains its cookie after a route error",
+  async assert => {
+    const db = new TransactionDB();
+    const store = new_store(db);
+    const response = await run(store, undefined, async () => {
+      {
+        await using tx = await db.transaction();
+        await session().create({ foo: "bar" });
+        await tx.commit();
+      }
+      throw new Error("route failed after commit");
+    }, { errorResponse: true });
+
+    assert(response.status).equals(500);
+    assert(response.headers.getAll("set-cookie").length).equals(1);
+    assert(db.client.session?.length ?? 0).equals(1);
+  });
+
+test.case("rolled-back replacement restores the incoming session cookie",
+  async assert => {
+    const db = new TransactionDB();
+    const store = new_store(db);
+    const incoming = crypto.randomUUID();
+    await store.insert({ session_id: incoming, user: "Ada" });
+
+    const response = await run(store, incoming, async () => {
+      const s = session<{ user: string }>();
+      {
+        await using _tx = await db.transaction();
+        await s.destroy();
+        await s.create({ user: "Grace" });
+        assert(await s.get()).equals({ user: "Grace" });
+      }
+      assert(s.id).equals(incoming);
+      assert(await s.get()).equals({ user: "Ada" });
+    });
+
+    assert(response.headers.getAll("set-cookie")).equals([]);
+    assert(db.client.session?.length).equals(1);
+  });
+
+test.case("rolled-back update and destruction restore database reads",
+  async assert => {
+    const db = new TransactionDB();
+    const store = new_store(db);
+    const incoming = crypto.randomUUID();
+    await store.insert({ session_id: incoming, user: "Ada" });
+
+    const response = await run(store, incoming, async () => {
+      const s = session<{ user: string }>();
+      {
+        await using _tx = await db.transaction();
+        await s.set({ user: "Grace" });
+        assert(await s.get()).equals({ user: "Grace" });
+        await s.destroy();
+        assert(await s.try()).equals(undefined);
+      }
+      assert(s.id).equals(incoming);
+      assert(await s.get()).equals({ user: "Ada" });
+    });
+
+    assert(response.headers.getAll("set-cookie")).equals([]);
+    assert(db.client.session?.[0].user).equals("Ada");
+  });
+
+test.case("create then destroy in one transaction emits no cookie",
+  async assert => {
+    const db = new TransactionDB();
+    const store = new_store(db);
+    const response = await run(store, undefined, async () => {
+      await using tx = await db.transaction();
+      const s = session();
+      await s.create({ user: "Ada" });
+      await s.destroy();
+      await tx.commit();
+    });
+
+    assert(response.headers.getAll("set-cookie")).equals([]);
+    assert(db.client.session?.length ?? 0).equals(0);
+  });
+
+test.case("failed commit rolls back creation and suppresses cookie",
+  async assert => {
+    const db = new TransactionDB();
+    db.fail_commit = true;
+    const store = new_store(db);
+    const response = await run(store, undefined, async () => {
+      await using tx = await db.transaction();
+      await session().create({ user: "Ada" });
+      await tx.commit();
+    }, { errorResponse: true });
+
+    assert(response.status).equals(500);
+    assert(response.headers.getAll("set-cookie")).equals([]);
+    assert(db.client.session?.length ?? 0).equals(0);
+  });

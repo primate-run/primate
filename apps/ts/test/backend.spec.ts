@@ -5,6 +5,22 @@ const browser = test.backend(import.meta.dirname);
 
 test.backend.async(browser);
 
+test.case("session cookies survive redirects and errors after autocommit",
+  async assert => {
+    await using tab = await browser.open();
+    const redirect = await tab.fetch("/session/redirect", {
+      redirect: "manual",
+    });
+    assert(redirect.status).equals(302);
+    assert(redirect.headers.get("set-cookie")?.includes("session_id="))
+      .true();
+
+    const failed = await tab.fetch("/session/error");
+    assert(failed.status).equals(500);
+    assert(failed.headers.get("set-cookie")?.includes("session_id="))
+      .true();
+  });
+
 test.case("/no-head", async assert => {
   await using tab = await browser.open();
   const get = await tab.fetch("/no-head");

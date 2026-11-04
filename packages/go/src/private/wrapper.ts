@@ -4,6 +4,7 @@ import type {
 import env from "@primate/go/env";
 import to_request from "@primate/go/to-request";
 import to_response from "@primate/go/to-response";
+import is from "@rcompat/is";
 
 declare global {
   var Go: {
@@ -13,7 +14,6 @@ declare global {
     };
   };
 
-  var PRMT_SESSION: any;
   var PRMT_I18N: any;
   var __primate_go_initialized: Set<string> | undefined;
 }
@@ -25,21 +25,6 @@ export default async function wrapper(
 ): Promise<Record<string, (request: any) => Promise<any>>> {
   if (!globalThis.__primate_go_initialized) {
     globalThis.__primate_go_initialized = new Set();
-  }
-
-  // eslint-disable-next-line no-restricted-syntax -- preserve any narrowing
-  if (context.session !== undefined) {
-    const session = context.session;
-    globalThis.PRMT_SESSION = {
-      get exists() { return session.exists; },
-      get id() { return session.id; },
-      get data() { return JSON.stringify(session.try()); },
-      create(data: string) { session.create(JSON.parse(data)); },
-      get() { return JSON.stringify(session.get()); },
-      try() { return JSON.stringify(session.try()); },
-      set(data: string) { session.set(JSON.parse(data)); },
-      destroy() { session.destroy(); },
-    };
   }
 
   // eslint-disable-next-line no-restricted-syntax -- preserve any narrowing
@@ -92,9 +77,23 @@ export default async function wrapper(
 
   return Object.fromEntries(
     routes.map(({ verb, contentType }) => [verb.toLowerCase(), async (request: any) => {
-      const requested = await to_request(request, contentType);
+      const session = is.undefined(context.session)
+        ? undefined
+        : context.session[Symbol.for("@primate/core/session/bind")]();
+      const requested = {
+        ...await to_request(request, contentType),
+        session: is.undefined(session) ? undefined : {
+          get id() { return session.id; },
+          get exists() { return session.exists; },
+          create(data: string) { return session.create(JSON.parse(data)); },
+          async get() { return JSON.stringify(await session.get()); },
+          async try() { return JSON.stringify(await session.try()); },
+          set(data: string) { return session.set(JSON.parse(data)); },
+          destroy() { return session.destroy(); },
+        },
+      };
       const callFn = (globalThis as any)[call_go];
-      const response = callFn(verb, requested);
+      const response = await callFn(verb, requested);
       return to_response(response);
     }]),
   );

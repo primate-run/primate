@@ -16,17 +16,17 @@ export default function session<S extends StoreSchema>(
     get exists() {
       return false;
     },
-    create() {
+    async create() {
     },
-    get() {
+    async get() {
       return {} as Readonly<T>;
     },
-    try() {
+    async try() {
       return {} as Readonly<T>;
     },
-    set() {
+    async set() {
     },
-    destroy() {
+    async destroy() {
     },
   };
 

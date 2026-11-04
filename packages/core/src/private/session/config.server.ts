@@ -1,4 +1,5 @@
 import E from "#errors";
+import bind from "#session/bind";
 import configSchema from "#session/schema";
 import type SessionFacade from "#session/SessionFacade";
 import local_storage from "#session/storage";
@@ -48,7 +49,7 @@ export default function session<S extends StoreSchema>(
       return current().exists;
     },
     create(initial) {
-      current().create(initial);
+      return current().create(initial);
     },
     get() {
       return current().get();
@@ -57,15 +58,20 @@ export default function session<S extends StoreSchema>(
       return current().try();
     },
     set(next) {
-      current().set(next);
+      return current().set(next);
     },
     destroy() {
-      current().destroy();
+      return current().destroy();
     },
     get [s_config]() {
       return { ...parsed, store };
     },
   };
+
+  // An internal invocation-bound capability for native WASM schedulers.
+  Object.defineProperty(facade, Symbol.for("@primate/core/session/bind"), {
+    value: bind,
+  });
 
   return facade;
 }

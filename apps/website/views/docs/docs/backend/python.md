@@ -290,21 +290,21 @@ Manage user sessions with the Session module:
 from primate import Route, Session
 
 @Route.get
-def get(request):
+async def get(request):
     # create a session
-    Session.create({"foo": "bar"})
+    await Session.create({"foo": "bar"})
 
     # get session data
-    return Session.get()
+    return await Session.get()
 ```
 
 ### Session Methods
 
-- `Session.create(data)` - creates a new session with data
-- `Session.get()` - gets session data (raises if no session)
-- `Session.try_get()` - gets session data (returns empty dict if no session)
-- `Session.set(data)` - updates session data
-- `Session.destroy()` - destroys the session
+- `await Session.create(data)` - creates a new session with data
+- `await Session.get()` - gets session data (raises if no session)
+- `await Session.try_get()` - gets session data (returns empty dict if none)
+- `await Session.set(data)` - updates session data
+- `await Session.destroy()` - destroys the session
 - `Session.exists()` - checks if session exists
 - `Session.id()` - gets the session ID
 

@@ -2,9 +2,9 @@ import session from "@/config/session";
 import route from "primate/route";
 
 export default route({
-  get() {
-    session.create({ foo: "bar" });
+  async get() {
+    await session.create({ foo: "bar" });
 
-    return session.get();
+    return await session.get();
   },
 });

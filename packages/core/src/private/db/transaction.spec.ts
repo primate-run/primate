@@ -24,6 +24,7 @@ class TransactionDB extends MemoryDB {
   override readonly capabilities = undefined;
   events: string[] = [];
   fail_open = false;
+  fail_commit = false;
   lock_found = true;
   rollback_wait?: Promise<void>;
 
@@ -63,6 +64,7 @@ class TransactionDB extends MemoryDB {
         executor,
         commit: () => {
           this.events.push("commit");
+          if (this.fail_commit) throw new Error("driver commit failed");
         },
         rollback: async () => {
           await this.rollback_wait;
@@ -185,6 +187,39 @@ test.case("committed disposal does not roll back", async assert => {
   }
   assert(db.events).equals(["open", "commit"]);
 });
+
+test.case("transaction observers track commit, rollback, and failed commit",
+  async assert => {
+    const { db } = transaction_fixture();
+    const outcomes: string[] = [];
+    assert(transaction.observe(db, outcome => outcomes.push(outcome))).false();
+
+    {
+      await using tx = await db.transaction();
+      assert(transaction.observe(db, outcome => outcomes.push(outcome))).true();
+      await tx.commit();
+    }
+    assert(outcomes).equals(["committed"]);
+
+    {
+      await using _tx = await db.transaction();
+      transaction.observe(db, outcome => outcomes.push(outcome));
+    }
+    assert(outcomes).equals(["committed", "rolled_back"]);
+
+    db.fail_commit = true;
+    {
+      await using tx = await db.transaction();
+      transaction.observe(db, outcome => outcomes.push(outcome));
+      try {
+        await tx.commit();
+      } catch (error) {
+        assert((error as Error).message).equals("driver commit failed");
+      }
+      assert(outcomes).equals(["committed", "rolled_back"]);
+    }
+    assert(outcomes).equals(["committed", "rolled_back", "rolled_back"]);
+  });
 
 test.case("end rolls back once and permits a later scope", async assert => {
   const { db } = transaction_fixture();

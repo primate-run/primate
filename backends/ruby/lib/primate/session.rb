@@ -3,14 +3,16 @@
 # Session management
 module Session
   class << self
-    attr_accessor :current
-
     # Set the current session instance (called by framework)
     #
     # @param session_instance [SessionInstance] Session instance from JavaScript runtime
     # @return [void]
     def set_current(session_instance)
-      self.current = session_instance
+      Fiber[:primate_session] = session_instance
+    end
+
+    def current
+      Fiber[:primate_session]
     end
 
     # Get the session ID
@@ -96,21 +98,21 @@ class SessionInstance
   # @param data [Hash] Initial session data
   # @return [void]
   def create(data)
-    @session.create(data)
+    @session.create(data).await
   end
 
   # Get session data (raises if no session)
   #
   # @return [Hash] Session data
   def get
-    @session.get
+    @session.get.await
   end
 
   # Try to get session data (returns empty if no session)
   #
   # @return [Hash] Session data or empty hash
   def try
-    @session.try
+    @session.try.await
   end
 
   # Set session data
@@ -118,13 +120,13 @@ class SessionInstance
   # @param data [Hash] Data to store in session
   # @return [void]
   def set(data)
-    @session.set(data)
+    @session.set(data).await
   end
 
   # Destroy the session
   #
   # @return [void]
   def destroy
-    @session.destroy
+    @session.destroy.await
   end
 end

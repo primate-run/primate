@@ -5,6 +5,67 @@ const browser = test.backend(import.meta.dirname);
 
 test.backend.async(browser);
 
+test.case("session Store joins the same SQLite transaction", async assert => {
+  await using tab = await browser.open();
+  const rolled_back = await tab.fetch("/session/tx-create");
+  assert(rolled_back.status).equals(200);
+  assert(rolled_back.headers.get("set-cookie")).equals(null);
+
+  const committed = await tab.fetch("/session/tx-create?commit=1");
+  assert(committed.status).equals(200);
+  assert(committed.headers.get("set-cookie")?.includes("session_id="))
+    .true();
+});
+
+test.case("SQLite session updates and lifecycle honor rollback and commit",
+  async assert => {
+    await using tab = await browser.open();
+    const created = await tab.fetch("/session/create");
+    const incoming = created.headers.get("set-cookie")!.split(";")[0];
+    const fetch = (operation: string, commit: boolean) => tab.fetch(
+      `/session/tx-lifecycle?operation=${operation}&commit=${Number(commit)}`,
+      { headers: { Cookie: incoming } },
+    );
+
+    const changed = await fetch("set", false);
+    assert(await changed.json()).equals({ foo: "bar" });
+    assert(changed.headers.get("set-cookie")).equals(null);
+
+    const deleted = await fetch("destroy", false);
+    assert(await deleted.json()).equals({ foo: "bar" });
+    assert(deleted.headers.get("set-cookie")).equals(null);
+
+    const replaced = await fetch("replace", false);
+    assert(await replaced.json()).equals({ foo: "bar" });
+    assert(replaced.headers.get("set-cookie")).equals(null);
+
+    const updated = await fetch("set", true);
+    assert(await updated.json()).equals({ foo: "updated" });
+    assert(updated.headers.get("set-cookie")).equals(null);
+
+    const committed = await fetch("replace", true);
+    assert(await committed.json()).equals({ foo: "replaced" });
+    assert(committed.headers.get("set-cookie")?.includes("session_id="))
+      .true();
+  });
+
+test.case("SQL commit or rollback determines error-response cookie",
+  async assert => {
+    await using tab = await browser.open();
+    const rolled_back = await tab.fetch("/session/tx-error");
+    assert(rolled_back.status).equals(500);
+    assert(rolled_back.headers.get("set-cookie")).equals(null);
+
+    const committed = await tab.fetch("/session/tx-error?commit=1");
+    assert(committed.status).equals(500);
+    const cookie = committed.headers.get("set-cookie");
+    assert(cookie?.includes("session_id=")).true();
+    const read = await tab.fetch("/session/get", {
+      headers: { Cookie: cookie!.split(";")[0] },
+    });
+    assert(await read.json()).equals({ foo: "committed" });
+  });
+
 test.case("/no-head", async assert => {
   await using tab = await browser.open();
   const get = await tab.fetch("/no-head");

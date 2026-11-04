@@ -312,6 +312,9 @@ end
 
 Manage user sessions with the session module:
 
+Session methods await database-backed JavaScript promises internally. Call
+them from route handlers as shown below; failed operations raise an error.
+
 ```ruby
 # routes/session.rb
 require 'primate/route'

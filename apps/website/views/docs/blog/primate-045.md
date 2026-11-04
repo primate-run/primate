@@ -98,6 +98,17 @@ Pema-specific `Parse` or `parse` methods. Before upgrading, remove imports of
 the backend SDK Pema modules and replace request-bag parsing with explicit value
 access plus the validation library appropriate for your application.
 
+Session reads and writes are now asynchronous Store operations. Await
+`session.create()`, `get()`, `try()`, `set()` and `destroy()` in TypeScript and
+JavaScript routes; Python session methods are coroutines, Go routes use
+`s := session.From(request)` and handle returned errors, and Ruby methods wait
+for their JS promises. The Go capability stays bound to its request even when
+the native scheduler resumes a goroutine after a timer. Operations join an active
+transaction on the same database instance. Rolled-back creation or destruction
+does not send a cookie; a committed change can still be attached to an error
+response. Outside a transaction, an awaited write commits independently, and
+HTTP delivery cannot be atomic with a SQL commit.
+
 The Python SDK now requires Python 3.14 or later, and the Ruby SDK requires Ruby
 4.0 or later. Upgrade those runtimes before installing the corresponding 0.45
 backend SDK releases.

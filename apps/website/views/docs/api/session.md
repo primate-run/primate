@@ -136,11 +136,11 @@ interface is exposed through the factory result but is not a named export from
 interface SessionFacade<T> {
   readonly id: string | undefined;
   readonly exists: boolean;
-  create(initial?: T): void;
-  get(): Readonly<T>;
-  try(): Readonly<T> | undefined;
-  set(next: T | ((previous: Readonly<T>) => T)): void;
-  destroy(): void;
+  create(initial?: T): Promise<void>;
+  get(): Promise<Readonly<T>>;
+  try(): Promise<Readonly<T> | undefined>;
+  set(next: T | ((previous: Readonly<T>) => T)): Promise<void>;
+  destroy(): Promise<void>;
 }
 ```
 
@@ -153,8 +153,9 @@ request session scope throws a session-handle-unavailable diagnostic.
 readonly id: string | undefined;
 ```
 
-Current UUID session identifier, or `undefined` before creation and after
-destruction.
+Current request-local UUID session identifier, or `undefined` before creation
+and after destruction. This accessor is not a separate database lookup; use
+`await session.try()` to check current database state.
 
 ## `session.exists`
 
@@ -162,44 +163,46 @@ destruction.
 readonly exists: boolean;
 ```
 
-Equivalent to checking whether `id` is defined.
+Equivalent to checking whether the request-local `id` is defined. It is not a
+separate database lookup.
 
 ## `session.create()`
 
 ```ts
-create(initial?: T): void;
+create(initial?: T): Promise<void>;
 ```
 
-Creates a UUID and validates `initial` with the session data schema. Omitted
+Validates `initial`, inserts a row and creates a UUID when awaited. Omitted
 input is parsed as `{}`. If a session already exists, the call is a no-op and
 does not validate or replace its data.
 
 ## `session.get()`
 
 ```ts
-get(): Readonly<T>;
+get(): Promise<Readonly<T>>;
 ```
 
-Returns the current request's session snapshot.
+Reads the current session data from its Store, including writes in an active
+transaction on the same database.
 
 **Throws:** `Error("session does not exist")` when no session exists.
 
 ## `session.try()`
 
 ```ts
-try(): Readonly<T> | undefined;
+try(): Promise<Readonly<T> | undefined>;
 ```
 
-Returns the current snapshot or `undefined` when no session exists.
+Reads current data or returns `undefined` when no session exists.
 
 ## `session.set()`
 
 ```ts
-set(next: T | ((previous: Readonly<T>) => T)): void;
+set(next: T | ((previous: Readonly<T>) => T)): Promise<void>;
 ```
 
-Replaces session data after schema validation. The callback form receives the
-current read-only snapshot and must return the complete next value.
+Updates the session row after schema validation. The callback form receives
+the current read-only database value and must return the complete next value.
 
 **Throws:** `Error("cannot set() on non-existent session")` when no session
 exists. Schema parse failures also propagate.
@@ -207,11 +210,19 @@ exists. Schema parse failures also propagate.
 ## `session.destroy()`
 
 ```ts
-destroy(): void;
+destroy(): Promise<void>;
 ```
 
-Marks the current session absent, so `id` becomes `undefined` and `exists`
-becomes `false`. Calling it without a session is a no-op.
+Deletes the current session row when awaited, so `id` becomes `undefined` and
+`exists` becomes `false`. Calling it without a session is a no-op.
+
+When the session Store shares the database instance of a scoped transaction,
+awaited operations join that transaction. A rollback restores the request-local
+session ID and discards its pending cookie change; a commit allows the final
+cookie state to be attached to the response, including an error response.
+Outside a transaction each awaited write is an ordinary autocommit operation:
+a later route error cannot undo it. HTTP cookie delivery itself cannot be
+atomic with a SQL commit.
 
 ## Browser availability
 

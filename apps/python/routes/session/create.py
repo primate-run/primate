@@ -2,7 +2,7 @@ from primate import Route, Session
 
 
 @Route.get
-def get(request):
-    Session.create({"foo": "bar"})
+async def get(request):
+    await Session.create({"foo": request.query.try_get("foo") or "bar"})
 
-    return Session.get()
+    return await Session.get()

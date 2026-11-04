@@ -56,11 +56,11 @@ function wrap_session(session: any) {
   return {
     get id() { return session.id; },
     get exists() { return session.exists; },
-    create(initial: any) { session.create(borrow(initial)); },
+    create(initial: any) { return session.create(borrow(initial)); },
     get() { return session.get(); },
     try_get() { return session.try(); },
-    set(data: any) { session.set(borrow(data)); },
-    destroy() { session.destroy(); },
+    set(data: any) { return session.set(borrow(data)); },
+    destroy() { return session.destroy(); },
   };
 }
 
@@ -121,26 +121,32 @@ export default async function wrapper(
       verb.toLowerCase(),
       async (request: any) => {
         const jsReq = await to_request(request, content_type);
-        python.globals.set("js_req", jsReq);
-        python.globals.set("helpers_obj", helpers);
-        python.globals.set("session_obj", wrapped_session);
-        python.globals.set("i18n_obj", wrapped_i18n);
+        const suffix = crypto.randomUUID().replaceAll("-", "_");
+        const bindings = {
+          js_req: jsReq,
+          helpers_obj: helpers,
+          session_obj: wrapped_session,
+          i18n_obj: wrapped_i18n,
+        };
+        const names = Object.keys(bindings).map(key => `${key}_${suffix}`);
+        for (const [key, value] of Object.entries(bindings)) {
+          python.globals.set(`${key}_${suffix}`, value);
+        }
 
         const verb_str = JSON.stringify(verb);
         try {
           const result = await python.runPythonAsync(`
             from primate import Route
-            await Route.call_js(${route_id}, ${verb_str}, js_req, helpers_obj, session_obj, i18n_obj)
+            await Route.call_js(${route_id}, ${verb_str},
+              js_req_${suffix}, helpers_obj_${suffix},
+              session_obj_${suffix}, i18n_obj_${suffix})
           `);
           return to_response(result);
         } catch (e: any) {
           console.error(`python error (${verb.toLowerCase()})`, e);
-          return { status: 500, body: "Python execution error: " + e.message };
+          throw e;
         } finally {
-          python.globals.delete("js_req");
-          python.globals.delete("helpers_obj");
-          python.globals.delete("session_obj");
-          python.globals.delete("i18n_obj");
+          for (const name of names) python.globals.delete(name);
         }
       },
     ]),

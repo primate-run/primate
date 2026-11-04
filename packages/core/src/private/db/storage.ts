@@ -17,6 +17,7 @@ export type TransactionState = {
   parent?: TransactionScopes;
   phase: TransactionPhase;
   driver?: DriverTransaction<TransactionExecutor>;
+  listeners?: Set<(outcome: "committed" | "rolled_back" | "failed") => void>;
 };
 
 export type TransactionScopes = ReadonlyMap<DB, TransactionState>;

@@ -4,6 +4,7 @@ package session
 
 import (
 	"encoding/json"
+	"fmt"
 	"syscall/js"
 
 	"primate.run/go/core"
@@ -12,76 +13,77 @@ import (
 type SessionData = core.Dict
 
 type SessionType struct {
-	Id      string
-	Exists  bool
-	Create  func(SessionData)
-	Get     func() SessionData
-	Try     func() SessionData
-	Set     func(SessionData)
-	Destroy func()
+	Id      func() string
+	Exists  func() bool
+	Create  func(SessionData) error
+	Get     func() (SessionData, error)
+	Try     func() (SessionData, error)
+	Set     func(SessionData) error
+	Destroy func() error
 }
 
-func Session() SessionType {
-	var session = js.Global().Get("PRMT_SESSION")
+func await(promise js.Value) (js.Value, error) {
+	type result struct {
+		value js.Value
+		err   error
+	}
+	completed := make(chan result, 1)
+	resolve := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		completed <- result{value: args[0]}
+		return nil
+	})
+	reject := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		completed <- result{err: fmt.Errorf("session operation failed: %s", args[0].String())}
+		return nil
+	})
+	defer resolve.Release()
+	defer reject.Release()
+	promise.Call("then", resolve, reject)
+	value := <-completed
+	return value.value, value.err
+}
+
+func From(request core.Request) SessionType {
+	s := request.Session
+	read := func(method string) (SessionData, error) {
+		value, err := await(s.Call(method))
+		if err != nil {
+			return nil, err
+		}
+		if value.IsNull() || value.IsUndefined() {
+			return nil, nil
+		}
+		data := make(core.Dict)
+		if err := json.Unmarshal([]byte(value.String()), &data); err != nil {
+			return nil, err
+		}
+		return data, nil
+	}
+	write := func(method string, data SessionData) error {
+		serialized, err := json.Marshal(data)
+		if err != nil {
+			return err
+		}
+		_, err = await(s.Call(method, string(serialized)))
+		return err
+	}
 
 	return SessionType{
-		Id:     session.Get("id").String(),
-		Exists: session.Get("exists").Bool(),
-
-		Create: func(data SessionData) {
-			serialized, _ := json.Marshal(data)
-			session.Get("create").Invoke(string(serialized))
+		Id: func() string {
+			value := s.Get("id")
+			if value.IsUndefined() || value.IsNull() {
+				return ""
+			}
+			return value.String()
 		},
-
-		Get: func() SessionData {
-			data := make(core.Dict)
-			raw := session.Get("get").Invoke().String()
-			_ = json.Unmarshal([]byte(raw), &data)
-			return data
-		},
-
-		Try: func() SessionData {
-			data := make(core.Dict)
-			raw := session.Get("try").Invoke().String()
-			_ = json.Unmarshal([]byte(raw), &data)
-			return data
-		},
-
-		Set: func(data SessionData) {
-			serialized, _ := json.Marshal(data)
-			session.Get("set").Invoke(string(serialized))
-		},
-
-		Destroy: func() {
-			session.Get("destroy").Invoke()
+		Exists: func() bool { return s.Get("exists").Bool() },
+		Create: func(data SessionData) error { return write("create", data) },
+		Get:    func() (SessionData, error) { return read("get") },
+		Try:    func() (SessionData, error) { return read("try") },
+		Set:    func(data SessionData) error { return write("set", data) },
+		Destroy: func() error {
+			_, err := await(s.Call("destroy"))
+			return err
 		},
 	}
-}
-
-func Id() string {
-	return Session().Id
-}
-
-func Exists() bool {
-	return Session().Exists
-}
-
-func Create(data SessionData) {
-	Session().Create(data)
-}
-
-func Get() SessionData {
-	return Session().Get()
-}
-
-func Try() SessionData {
-	return Session().Try()
-}
-
-func Set(data SessionData) {
-	Session().Set(data)
-}
-
-func Destroy() {
-	Session().Destroy()
 }

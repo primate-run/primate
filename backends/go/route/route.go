@@ -4,6 +4,7 @@ package route
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"sync"
 	"syscall/js"
@@ -108,6 +109,7 @@ func makeRequest(request js.Value, contentType string) core.Request {
 		Query:   makeRequestBag(request.Get("query").String(), "query"),
 		Headers: makeRequestBag(request.Get("headers").String(), "headers"),
 		Cookies: makeRequestBag(request.Get("cookies").String(), "cookies"),
+		Session: request.Get("session"),
 	}
 }
 
@@ -165,11 +167,25 @@ func Commit(scope_id string) {
 
 	js.Global().Set(call_go, js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) < 2 {
-			return `{"error":"insufficient arguments"}`
+			return js.Global().Get("Promise").Call("reject", "insufficient arguments")
 		}
 		verb := args[0].String()
 		request := args[1]
-		return CallJS(scope_id, verb, request)
+		executor := js.FuncOf(func(_ js.Value, callbacks []js.Value) any {
+			resolve, reject := callbacks[0], callbacks[1]
+			go func() {
+				defer func() {
+					if failure := recover(); failure != nil {
+						reject.Invoke(fmt.Sprint(failure))
+					}
+				}()
+				resolve.Invoke(CallJS(scope_id, verb, request))
+			}()
+			return nil
+		})
+		promise := js.Global().Get("Promise").New(executor)
+		executor.Release()
+		return promise
 	}))
 
 	js.Global().Set(registry_name, js.FuncOf(func(_ js.Value, args []js.Value) any {

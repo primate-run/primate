@@ -142,8 +142,8 @@ to create, read, update, and destroy sessions.
 
 | method / property | description |
 | ----------------- | ----------- |
-| `id`              | current session ID, if one exists |
-| `exists`          | whether a session is active |
+| `id`              | request-local session ID; not a database lookup |
+| `exists`          | whether the request-local ID is defined |
 | `create(initial)` | start a session with initial data; generates a new ID |
 | `get()`           | return current session data; throws if none |
 | `try()`           | return data if a session exists, otherwise `undefined` |
@@ -160,12 +160,12 @@ import session from "@/config/session";
 import route from "primate/route";
 
 export default route({
-  get() {
-    if (!session.exists) {
-      session.create({ user_id: 42 });
+  async get() {
+    if (await session.try() === undefined) {
+      await session.create({ user_id: 42 });
     }
 
-    const data = session.get();
+    const data = await session.get();
     return `User ${data.user_id} last active at ${data.last_active.toISOString()}`;
   },
 });
@@ -198,16 +198,15 @@ import session from "@/config/session";
 import route from "primate/route";
 
 export default route({
-  post() {
+  async post() {
       // throws if token is shorter than 10 characters
-      session.set({ token: "abc" });
+      await session.set({ token: "abc" });
   },
 });
 ```
 
 !!!
-Other operations like `get`, `try` or `destroy` don't take input and do not
-trigger validation.
+Reads validate stored data, while `destroy` does not take data to validate.
 !!!
 
 This ensures your session store never contains malformed data.
@@ -216,10 +215,12 @@ the structured issues produced by failed parsing.
 
 ## Concurrent requests
 
-Each request loads a snapshot of its session and persists changes after the
-request completes successfully. Concurrent requests for the same session do
-not observe one another's in-flight changes, and a later write can overwrite
-overlapping state written by an earlier request.
+Session reads and writes are awaited Store operations, not a snapshot saved
+after the route returns. On the same database instance, they participate in
+the active scoped transaction; rollback discards changes and the associated
+cookie. Outside a transaction, each awaited write commits independently, even
+if the route later fails. A committed database write cannot guarantee the
+client receives the HTTP cookie: delivery is not part of the SQL transaction.
 
 [Pema and Stores]: /docs/pema/stores
 [Pema errors]: /docs/pema/errors

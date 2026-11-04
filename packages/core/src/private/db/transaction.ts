@@ -48,8 +48,10 @@ async function rollback(state: TransactionState) {
   try {
     await driver.rollback();
     state.phase = "rolled_back";
+    for (const listener of state.listeners ?? []) listener("rolled_back");
   } catch (error) {
     state.phase = "failed";
+    for (const listener of state.listeners ?? []) listener("failed");
     throw error;
   }
 }
@@ -71,6 +73,7 @@ function handle(state: TransactionState): Transaction {
       try {
         await driver.commit();
         state.phase = "committed";
+        for (const listener of state.listeners ?? []) listener("committed");
       } catch (error) {
         state.phase = "active";
         throw error;
@@ -133,6 +136,18 @@ function resolve(db: DB): DB {
   return state.driver.executor;
 }
 
+/** Register a session lifecycle observer on this DB's active scope, if any. */
+function observe(
+  db: DB,
+  listener: (outcome: "committed" | "rolled_back" | "failed") => void,
+) {
+  const state = storage.getStore()?.get(db);
+  if (is.undefined(state)) return false;
+  if (state.phase !== "active") throw E.transaction_stale();
+  (state.listeners ??= new Set()).add(listener);
+  return true;
+}
+
 async function lock(db: DB, as: As, args: {
   where: DataDict;
   fields?: string[];
@@ -160,6 +175,6 @@ function unsupported(name: string): Promise<never> {
   return Promise.reject(E.transaction_unsupported(name));
 }
 
-const transaction = { lock, resolve, start, unsupported };
+const transaction = { lock, observe, resolve, start, unsupported };
 
 export default transaction;

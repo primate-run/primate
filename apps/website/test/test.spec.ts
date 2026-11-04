@@ -1060,6 +1060,8 @@ test.case("update endpoint identifies release lines", async assert => {
       "Upgrade Python backend environments to Python 3.14 or later and "
         + "Ruby backend environments to Ruby 4.0 or later.",
       "Upgrade Go backend environments to Go 1.27 or later.",
+      "Await session create/get/try/set/destroy calls in routes and hooks; "
+        + "update Go routes to use session.From(request) and handle errors.",
     ],
   });
 });

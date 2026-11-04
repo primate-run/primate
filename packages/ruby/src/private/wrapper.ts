@@ -80,11 +80,11 @@ function wrap_session(session: any) {
   return {
     get id() { return session.id; },
     get exists() { return session.exists; },
-    create(initial: any) { session.create(initial); },
+    create(initial: any) { return session.create(initial); },
     get() { return session.get(); },
     try() { return session.try(); },
-    set(data: any) { session.set(data); },
-    destroy() { session.destroy(); },
+    set(data: any) { return session.set(data); },
+    destroy() { return session.destroy(); },
   };
 }
 
@@ -149,7 +149,7 @@ async function wrapper(
             return to_response(js_result);
           } catch (e: any) {
             console.error(`ruby error (${verb.toLowerCase()})`, e);
-            return { status: 500, body: "Ruby execution error: " + e.message };
+            throw e;
           }
         },
       ]),

@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@primate/go": "workspace:^",
+    "@primate/sqlite": "workspace:^",
     "@primate/svelte": "workspace:^",
     "pema": "workspace:^",
     "primate": "workspace:^",

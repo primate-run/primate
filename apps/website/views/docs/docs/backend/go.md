@@ -363,22 +363,31 @@ import (
 
 var _ = route.Get(func(request route.Request) any {
     // create a session
-    session.Create(types.Dict{"foo": "bar"})
+    s := session.From(request)
+    if err := s.Create(types.Dict{"foo": "bar"}); err != nil {
+        panic(err)
+    }
 
     // get session data
-    return session.Get()
+    data, err := s.Get()
+    if err != nil {
+        panic(err)
+    }
+    return data
 })
 ```
 
 ### Session Methods
 
-- `session.Create(data)` - creates a new session with data
-- `session.Get()` - gets session data (throws if no session)
-- `session.Try()` - gets session data (returns empty if no session)
-- `session.Set(data)` - updates session data
-- `session.Destroy()` - destroys the session
-- `session.Exists()` - checks if session exists
-- `session.Id()` - gets the session ID
+- `s := session.From(request)` - bind the session to this request, including
+  after Go goroutine suspension; do not use a process-global session
+- `s.Create(data)` - creates a new session, returning an error on failure
+- `s.Get()` - returns data and an error if the session is absent
+- `s.Try()` - returns data (or nil) and an error
+- `s.Set(data)` - updates session data, returning an error on failure
+- `s.Destroy()` - destroys the session, returning an error on failure
+- `s.Exists()` - checks if a request-local session ID exists
+- `s.Id()` - reads the current request-local session ID
 
 ## Types
 

@@ -417,6 +417,10 @@
           "specifier": "workspace:^",
           "resolution": "workspace:packages/go"
         },
+        "@primate/sqlite": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/sqlite"
+        },
         "@primate/svelte": {
           "specifier": "workspace:^",
           "resolution": "workspace:packages/svelte"

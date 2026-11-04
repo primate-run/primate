@@ -26,19 +26,19 @@ export default interface SessionFacade<T> {
    * - If a session already exists, this is a no-op.
    * - Data is validated through the schema if one was provided.
    */
-  create(initial?: T): void;
+  create(initial?: T): Promise<void>;
 
   /**
    * Get the current session data.
    *
    * @throws if the session does not exist.
    */
-  get(): Readonly<T>;
+  get(): Promise<Readonly<T>>;
 
   /**
    * Get the current session data if it exists, otherwise return `undefined`.
    */
-  try(): Readonly<T> | undefined;
+  try(): Promise<Readonly<T> | undefined>;
 
   /**
    * Replace the current session data.
@@ -49,7 +49,7 @@ export default interface SessionFacade<T> {
    *
    * @throws if the session does not exist.
    */
-  set(next: ((previous: Readonly<T>) => T) | T): void;
+  set(next: ((previous: Readonly<T>) => T) | T): Promise<void>;
 
   /**
    * Destroy the current session.
@@ -57,5 +57,5 @@ export default interface SessionFacade<T> {
    * - If no session exists, this is a no-op.
    * - After destruction, `id` becomes `undefined` and `exists` returns `false`.
    */
-  destroy(): void;
+  destroy(): Promise<void>;
 }
