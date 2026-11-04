@@ -80,6 +80,7 @@ import "primate.run/go/route"
 Primate's Go fixture uses the in-tree module directly during development and
 tests. Released versions are delivered as immutable Go module proxy artifacts
 from `primate.run`, with each release tied to its exact monorepo revision.
+The Go SDK and application fixture now require Go 1.27 or later.
 
 The Ruby SDK is now maintained in the same source tree under `backends/ruby`.
 The public gem remains `primate-run`, and existing `require "primate/..."`

@@ -89,7 +89,7 @@ mkdir -p "$CONSUMER"
 cat > "$CONSUMER/go.mod" <<EOF
 module example.test/primate-go-consumer
 
-go 1.26
+go 1.27
 
 require $MODULE $VERSION
 EOF

@@ -1059,6 +1059,7 @@ test.case("update endpoint identifies release lines", async assert => {
         + "with explicit value access and application validation.",
       "Upgrade Python backend environments to Python 3.14 or later and "
         + "Ruby backend environments to Ruby 4.0 or later.",
+      "Upgrade Go backend environments to Go 1.27 or later.",
     ],
   });
 });

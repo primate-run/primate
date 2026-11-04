@@ -1,6 +1,6 @@
 module route
 
-go 1.26
+go 1.27
 
 require primate.run/go v0.6.3
 

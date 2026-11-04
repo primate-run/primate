@@ -11,7 +11,7 @@ validation, sessions, and server-side routing.
 
 ### Install Go
 
-First, install Go 1.26 or later from [go.dev](https://go.dev/dl/).
+First, install Go 1.27 or later from [go.dev](https://go.dev/dl/).
 
 ### Install Module
 
