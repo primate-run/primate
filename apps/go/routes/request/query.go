@@ -2,7 +2,7 @@
 
 package main
 
-import "github.com/primate-run/go/route"
+import "primate.run/go/route"
 
 var _ = route.Get(func(r route.Request) any {
 	if r.Query.Has("foo") {

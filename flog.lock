@@ -33,6 +33,7 @@
         "apps/voby": "apps/voby",
         "apps/vue": "apps/vue",
         "apps/website": "apps/website",
+        "backends/go": "backends/go",
         "packages/angular": "packages/angular",
         "packages/core": "packages/core",
         "packages/eta": "packages/eta",
@@ -94,6 +95,7 @@
         "apps/voby": "apps/voby",
         "apps/vue": "apps/vue",
         "apps/website": "apps/website",
+        "backends/go": "backends/go",
         "packages/angular": "packages/angular",
         "packages/core": "packages/core",
         "packages/eta": "packages/eta",
@@ -1183,6 +1185,7 @@
         }
       }
     },
+    "backends/go": {},
     "packages/angular": {
       "dependencies": {
         "@angular/common": {
@@ -2437,6 +2440,10 @@
     "apps/website": {
       "name": "@app/website",
       "path": "apps/website"
+    },
+    "backends/go": {
+      "name": "@primate/backend-go",
+      "path": "backends/go"
     },
     "packages/angular": {
       "name": "@primate/angular",

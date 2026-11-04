@@ -12,6 +12,7 @@
   },
   "workspaces": [
     "apps/*",
+    "backends/*",
     "packages/*",
     "scripts"
   ],
@@ -20,7 +21,8 @@
     "oracledb@7.0.1": true
   },
   "scripts": {
-    "build": "flog build --workspace='./{packages,apps}/**' --no-bail --jobs auto",
+    "build": "flog build --workspace='./{packages,apps,backends}/**' --no-bail --jobs auto",
+    "build:backends": "flog build --workspace='./backends/**' --no-bail --jobs auto",
     "build:packages": "flog build --workspace='./packages/**' --no-bail --jobs auto",
     "build:apps": "flog build --workspace='./apps/**' --no-bail --jobs auto",
     "eject": "node scripts/eject.js",
@@ -32,8 +34,9 @@
     "upgrade": "flog upgrade -r",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "flog run test:packages && flog run test:apps",
+    "test": "flog run test:packages && flog run test:backends && flog run test:apps",
     "test:apps": "flog run --workspace='./apps/**' --if-present --no-bail --jobs auto test",
+    "test:backends": "flog run --workspace='./backends/**' --if-present --no-bail --jobs auto test",
     "test:backend": "flog run --workspace='./apps/**' --if-present --no-bail --jobs auto test:backend",
     "test:frontend": "flog run --workspace='./apps/**' --if-present --no-bail --jobs auto test:frontend",
     "test:packages": "flog run --workspace='./packages/**' --if-present --no-bail --jobs 1 test",

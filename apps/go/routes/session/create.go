@@ -3,9 +3,9 @@
 package main
 
 import (
-	"github.com/primate-run/go/core"
-	"github.com/primate-run/go/route"
-	"github.com/primate-run/go/session"
+	"primate.run/go/core"
+	"primate.run/go/route"
+	"primate.run/go/session"
 )
 
 var _ = route.Get(func(_ route.Request) any {

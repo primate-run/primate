@@ -3,7 +3,7 @@
 package main
 
 import (
-	"github.com/primate-run/go/route"
+	"primate.run/go/route"
 	"strconv"
 )
 

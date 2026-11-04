@@ -2,7 +2,7 @@
 
 package main
 
-import "github.com/primate-run/go/route"
+import "primate.run/go/route"
 
 var _ = route.With{ContentType: route.Form}.Post(func(request route.Request) any {
 	form, err := request.Body.Form()

@@ -3,9 +3,9 @@
 package main
 
 import (
-	"github.com/primate-run/go/core"
-	"github.com/primate-run/go/response"
-	"github.com/primate-run/go/route"
+	"primate.run/go/core"
+	"primate.run/go/response"
+	"primate.run/go/route"
 )
 
 type dict = core.Dict

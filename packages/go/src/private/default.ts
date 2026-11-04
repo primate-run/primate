@@ -25,7 +25,7 @@ const ENV = {
   GOOS: "js",
   HOME: env.get("HOME"),
 };
-const REPO = "github.com/primate-run/go";
+const REPO = "primate.run/go";
 const [MAJOR, MINOR] = server.TAG.split(".").map(Number);
 
 async function staging(directory: FileRef): Promise<FileRef> {

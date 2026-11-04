@@ -2,9 +2,9 @@
 
 package main
 
-import "github.com/primate-run/go/route"
-import "github.com/primate-run/go/pema"
-import "github.com/primate-run/go/types"
+import "primate.run/go/route"
+import "primate.run/go/pema"
+import "primate.run/go/types"
 
 var schema = pema.Schema(types.Dict{
 	"baz": pema.Int(),

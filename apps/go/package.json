@@ -6,7 +6,7 @@
     "start": "primate",
     "build": "primate build",
     "serve": "primate serve",
-    "pretest": "go mod download github.com/primate-run/go",
+    "pretest": "go mod download primate.run/go",
     "test": "proby",
     "test:backend": "flog run test",
     "test:deno": "deno run -A npm:proby",

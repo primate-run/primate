@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/primate-run/go/route"
+	"primate.run/go/route"
 )
 
 var _ = route.Post(func(request route.Request) any {

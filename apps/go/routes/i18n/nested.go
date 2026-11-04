@@ -3,8 +3,8 @@
 package main
 
 import (
-	"github.com/primate-run/go/i18n"
-	"github.com/primate-run/go/route"
+	"primate.run/go/i18n"
+	"primate.run/go/route"
 )
 
 var _ = route.Get(func(request route.Request) any {

@@ -2,7 +2,7 @@
 
 package main
 
-import "github.com/primate-run/go/route"
+import "primate.run/go/route"
 
 var _ = route.With{ContentType: route.JSON}.Post(func(request route.Request) any {
 	json, err := request.Body.JSON()

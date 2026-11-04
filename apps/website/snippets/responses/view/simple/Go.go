@@ -1,8 +1,8 @@
 package main
 
 import (
-	"github.com/primate-run/go/response"
-	"github.com/primate-run/go/route"
+	"primate.run/go/response"
+	"primate.run/go/route"
 )
 
 var _ = route.Get(func(request route.Request) any {

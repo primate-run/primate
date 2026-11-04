@@ -41,7 +41,7 @@ go mod init your-project-name
 Add the Primate Go dependency:
 
 ```bash
-go get github.com/primate-run/go@latest
+go get primate.run/go@latest
 ```
 
 This creates `go.mod` and `go.sum` files that manage your Go dependencies.
@@ -55,7 +55,7 @@ WebAssembly and run in the JavaScript runtime.
 // routes/hello.go
 package main
 
-import "github.com/primate-run/go/route"
+import "primate.run/go/route"
 
 var _ = route.Get(func(request route.Request) any {
     return "Hello, world!"
@@ -69,7 +69,7 @@ All standard HTTP methods are supported:
 ```go
 package main
 
-import "github.com/primate-run/go/route"
+import "primate.run/go/route"
 
 var _ = route.Get(func(request route.Request) any {
     return "GET request"
@@ -98,7 +98,7 @@ Access query parameters through the `Query` request bag:
 // routes/query.go
 package main
 
-import "github.com/primate-run/go/route"
+import "primate.run/go/route"
 
 var _ = route.Get(func(request route.Request) any {
     if request.Query.Has("foo") {
@@ -120,8 +120,8 @@ Handle different body types based on content:
 package main
 
 import (
-    "github.com/primate-run/go/route"
-    "github.com/primate-run/go/types"
+    "primate.run/go/route"
+    "primate.run/go/types"
 )
 
 var _ = route.Post(func(request route.Request) any {
@@ -140,8 +140,8 @@ var _ = route.Post(func(request route.Request) any {
 package main
 
 import (
-    "github.com/primate-run/go/route"
-    "github.com/primate-run/go/types"
+    "primate.run/go/route"
+    "primate.run/go/types"
 )
 
 var _ = route.Post(func(request route.Request) any {
@@ -159,7 +159,7 @@ var _ = route.Post(func(request route.Request) any {
 // routes/text.go
 package main
 
-import "github.com/primate-run/go/route"
+import "primate.run/go/route"
 
 var _ = route.Post(func(request route.Request) any {
     text, _ := request.Body.Text()
@@ -174,8 +174,8 @@ var _ = route.Post(func(request route.Request) any {
 package main
 
 import (
-    "github.com/primate-run/go/route"
-    "github.com/primate-run/go/types"
+    "primate.run/go/route"
+    "primate.run/go/types"
 )
 
 var _ = route.Post(func(request route.Request) any {
@@ -206,8 +206,8 @@ Handle multipart file uploads:
 package main
 
 import (
-    "github.com/primate-run/go/route"
-    "github.com/primate-run/go/types"
+    "primate.run/go/route"
+    "primate.run/go/types"
 )
 
 var _ = route.Post(func(request route.Request) any {
@@ -252,9 +252,9 @@ parity.
 package main
 
 import (
-    "github.com/primate-run/go/route"
-    "github.com/primate-run/go/pema"
-    "github.com/primate-run/go/types"
+    "primate.run/go/route"
+    "primate.run/go/pema"
+    "primate.run/go/types"
 )
 
 var schema = pema.Schema(types.Dict{
@@ -326,9 +326,9 @@ Render views with props:
 package main
 
 import (
-    "github.com/primate-run/go/response"
-    "github.com/primate-run/go/route"
-    "github.com/primate-run/go/types"
+    "primate.run/go/response"
+    "primate.run/go/route"
+    "primate.run/go/types"
 )
 
 var _ = route.Get(func(request route.Request) any {
@@ -356,8 +356,8 @@ Redirect to another route:
 package main
 
 import (
-    "github.com/primate-run/go/response"
-    "github.com/primate-run/go/route"
+    "primate.run/go/response"
+    "primate.run/go/route"
 )
 
 var _ = route.Get(func(request route.Request) any {
@@ -382,8 +382,8 @@ Return error responses:
 package main
 
 import (
-    "github.com/primate-run/go/response"
-    "github.com/primate-run/go/route"
+    "primate.run/go/response"
+    "primate.run/go/route"
 )
 
 var _ = route.Get(func(request route.Request) any {
@@ -408,9 +408,9 @@ Manage user sessions with the session package:
 package main
 
 import (
-    "github.com/primate-run/go/route"
-    "github.com/primate-run/go/session"
-    "github.com/primate-run/go/types"
+    "primate.run/go/route"
+    "primate.run/go/session"
+    "primate.run/go/types"
 )
 
 var _ = route.Get(func(request route.Request) any {
@@ -438,7 +438,7 @@ Primate Go provides convenient type aliases in the `core` package for common
 data structures:
 
 ```go
-import "github.com/primate-run/go/core"
+import "primate.run/go/core"
 
 // dictionary (map[string]any)
 data := core.Dict{"key": "value", "count": 42}

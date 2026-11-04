@@ -77,7 +77,7 @@ Create a route handler:
 // routes/hello.go
 package main
 
-import "github.com/primate-run/go/route"
+import "primate.run/go/route"
 
 var _ = route.Get(func(request route.Request) any {
     return "Hello, World!"

@@ -1,0 +1,9 @@
+{
+  "name": "@primate/backend-go",
+  "private": true,
+  "scripts": {
+    "build": "GOOS=js GOARCH=wasm go build ./...",
+    "lint": "test -z \"$(gofmt -l .)\"",
+    "test": "GOOS=js GOARCH=wasm go test ./..."
+  }
+}
