@@ -5,13 +5,15 @@
   "type": "module",
   "scripts": {
     "start": "primate",
+    "prebuild": "./local.sh",
     "build": "primate build",
     "serve": "primate serve",
-    "pretest": "bundle install",
-    "test": "proby",
+    "pretest": "./local.sh",
+    "test": "flog run test:source-selection && proby",
     "test:backend": "flog run test",
     "test:deno": "deno run -A npm:proby",
-    "test:bun": "bunx --bun proby"
+    "test:bun": "bunx --bun proby",
+    "test:source-selection": "ruby test/source_selection.rb && bash test/global_source_selection.sh"
   },
   "dependencies": {
     "@primate/ruby": "workspace:^",

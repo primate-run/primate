@@ -11,6 +11,8 @@ else
   unset PRIMATE_RUN_VERSION
 fi
 
+export PRIMATE_RUN_PATH=""
+
 # Ensure we don't accidentally pick a cached local .gem
 rm -f vendor/cache/primate-run-*.gem
 

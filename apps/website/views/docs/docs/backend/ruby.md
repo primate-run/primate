@@ -44,7 +44,7 @@ Add the Primate Ruby dependency:
 # Gemfile
 source "https://rubygems.org"
 
-gem "primate-run", "~> 0.1.0"
+gem "primate-run", "~> 0.6.2"
 ```
 
 Install dependencies to vendor/bundle (required for WASM):
@@ -442,6 +442,10 @@ export default config({
 ```
 
 ## Resources
+
+The gem's canonical source is maintained in the Primate monorepo under
+`backends/ruby`. This does not change the `primate-run` gem name or its Ruby
+`require` paths.
 
 - [Documentation]
 - [Ruby Language Reference](https://ruby-doc.org/)

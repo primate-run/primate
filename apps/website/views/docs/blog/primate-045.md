@@ -56,7 +56,7 @@ details.
 
 [Store transaction reference]: /api/store#sql-transactions
 
-## Go SDK moves into the Primate monorepo
+## Backend SDKs move into the Primate monorepo
 
 The Go backend SDK is now maintained alongside Primate under `backends/go`.
 Its canonical module path changes from `github.com/primate-run/go` to
@@ -80,6 +80,11 @@ import "primate.run/go/route"
 Primate's Go fixture uses the in-tree module directly during development and
 tests. Released versions are delivered as immutable Go module proxy artifacts
 from `primate.run`, with each release tied to its exact monorepo revision.
+
+The Ruby SDK is now maintained in the same source tree under `backends/ruby`.
+The public gem remains `primate-run`, and existing `require "primate/..."`
+paths do not change. Monorepo development and backend tests use the in-tree gem
+directly, keeping Ruby bridge changes aligned with the framework release.
 
 ## In-process tests
 

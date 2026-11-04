@@ -1,0 +1,11 @@
+{
+  "name": "@primate/backend-ruby",
+  "private": true,
+  "scripts": {
+    "build": "gem build primate-run.gemspec",
+    "format:check": "bundle exec stree check 'lib/**/*.rb' primate-run.gemspec Rakefile",
+    "lint": "flog run format:check && find lib -name '*.rb' -print0 | xargs -0 -n1 ruby -cw",
+    "pretest": "bundle install",
+    "test": "ruby -Ilib -e 'require \"primate\"; abort unless Primate::VERSION == \"0.6.2\"' && bundle exec rbs -I sig validate"
+  }
+}
