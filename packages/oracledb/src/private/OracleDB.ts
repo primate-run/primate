@@ -115,6 +115,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
   #config: typeof schema.infer;
   #debug = false;
   #explain: Dict<{ query: string }> = {};
+  #scoped = false;
 
   constructor(config?: typeof schema.input, options?: { debug?: boolean }) {
     this.#config = schema.parse(config);
@@ -140,6 +141,10 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
     return this.#connection ??= await this.#open();
   }
 
+  #auto_commit(requested: boolean) {
+    return requested && !this.#scoped;
+  }
+
   async #sql<Out = unknown>(
     q: string,
     params: unknown[] = [],
@@ -159,7 +164,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
     };
     const result = await conn.execute(q, params, {
       ...EXECUTE_OPTIONS,
-      autoCommit,
+      autoCommit: this.#auto_commit(autoCommit),
     });
     // lowercase all keys
     return (result.rows ?? []).map((row: any) =>
@@ -271,6 +276,12 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
   async #read(as: As, args: ReadArgs) {
     const { query, params } = await this.#base_query(as, args);
     const rows = await this.#sql<Dict[]>(query, params);
+    return rows.map(r => unbind(as.types, r));
+  }
+
+  async #read_locked(as: As, args: ReadArgs) {
+    const { query, params } = await this.#base_query(as, args);
+    const rows = await this.#sql<Dict[]>(`${query} FOR UPDATE`, params);
     return rows.map(r => unbind(as.types, r));
   }
 
@@ -482,6 +493,56 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
     this.#connection = undefined;
   }
 
+  /**
+   * Pins one connection for Store data operations. Oracle schema operations
+   * remain outside this scope because its DDL can commit implicitly.
+   */
+  transaction() {
+    return base.transaction.start(this, async () => {
+      const connection = await this.#open();
+      const executor = new OracleDB(this.#config);
+      executor.#connection = connection;
+      executor.#scoped = true;
+      let closed = false;
+
+      const close = async () => {
+        if (closed) return;
+        await connection.close();
+        closed = true;
+      };
+
+      return {
+        executor,
+        commit: async () => {
+          await connection.commit();
+          await close();
+        },
+        rollback: async () => {
+          try {
+            await connection.rollback();
+          } finally {
+            await close();
+          }
+        },
+      };
+    });
+  }
+
+  async lock(as: As, args: ReadArgs) {
+    assert.dict(args.where);
+    this.#explain = {};
+
+    if (!base.withed(args)) return this.#read_locked(as, args);
+
+    const fields = base.expand(as, args.fields, args.with);
+    const rows = await this.#read_locked(as, { ...args, fields });
+    const out = rows.map(row => base.project(row, args.fields));
+    for (const [table, relation] of Object.entries(args.with)) {
+      await this.#attach_relation(as, { rows, out, table, relation });
+    }
+    return out;
+  }
+
   get explain() {
     return this.#explain;
   }
@@ -628,9 +689,10 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
 
   async sequence(as: As, records: readonly Dict[]): Promise<Dict[]> {
     if ((as.sequences?.length ?? 0) === 0) return records.map(r => ({ ...r }));
-    const connection = await this.#open();
+    const owned = !this.#scoped;
+    const connection = owned ? await this.#open() : await this.#connect();
     try {
-      await this.#ensure_sequences(connection);
+      if (owned) await this.#ensure_sequences(connection);
       await this.#sql(
         `LOCK TABLE ${quote("__primate_sequences")} IN EXCLUSIVE MODE`,
         [],
@@ -680,13 +742,13 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
         );
         prepared = allocated.prepared;
       }
-      await connection.commit();
+      if (owned) await connection.commit();
       return prepared;
     } catch (error) {
-      await connection.rollback();
+      if (owned) await connection.rollback();
       throw error;
     } finally {
-      await connection.close();
+      if (owned) await connection.close();
     }
   }
 
@@ -705,7 +767,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
       const fields = Object.keys(record);
       if (fields.length === 0) {
         await this.#sql(`INSERT INTO ${table} VALUES (DEFAULT)`, [], undefined,
-          autoCommit);
+          this.#auto_commit(autoCommit));
         return record as O;
       }
       const keys = fields.map(quote).join(", ");
@@ -715,7 +777,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
         `INSERT INTO ${table} (${keys}) VALUES (${values})`,
         params,
         undefined,
-        autoCommit,
+        this.#auto_commit(autoCommit),
       );
       return record as O;
     }
@@ -737,7 +799,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
         `INSERT INTO ${table} (${keys}) VALUES (${values})`,
         params,
         undefined,
-        autoCommit,
+        this.#auto_commit(autoCommit),
       );
       return to_insert as O;
     }
@@ -758,7 +820,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
         `INSERT INTO ${table} (${keys}) VALUES (${values})`,
         params,
         undefined,
-        autoCommit,
+        this.#auto_commit(autoCommit),
       );
       return to_insert as O;
     }
@@ -775,7 +837,9 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
       : `INSERT INTO ${table} VALUES (DEFAULT) RETURNING ${quote(pk)} INTO :out`;
 
     const conn = await this.#connect();
-    const result = await conn.execute(q, [...params, out_bind], { autoCommit });
+    const result = await conn.execute(q, [...params, out_bind], {
+      autoCommit: this.#auto_commit(autoCommit),
+    });
     const out = (result.outBinds as unknown[])[0];
     const pk_raw = is.array(out) ? out[0] : out;
     return { ...record, [pk]: unbind_value(type, pk_raw) } as O;
@@ -788,7 +852,8 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
     if (records.length === 0) return [];
     for (const record of records) assert.dict(record);
 
-    const conn = await this.#open();
+    const owned = !this.#scoped;
+    const conn = owned ? await this.#open() : await this.#connect();
     try {
       const pk = as.pk;
       const prepared: Dict[] = [];
@@ -849,13 +914,13 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
         autoCommit: false,
         batchErrors: false,
       });
-      await conn.commit();
+      if (owned) await conn.commit();
       return prepared as O[];
     } catch (error) {
-      await conn.rollback();
+      if (owned) await conn.rollback();
       throw error;
     } finally {
-      await conn.close();
+      if (owned) await conn.close();
     }
   }
 
@@ -885,7 +950,7 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
     const q = `UPDATE ${quote(as.table)} ${SET} ${WHERE}`;
     const conn = await this.#connect();
     const result = await conn.execute(q, [...set_params, ...params], {
-      autoCommit: true,
+      autoCommit: !this.#scoped,
     });
     return result.rowsAffected ?? 0;
   }
@@ -896,7 +961,9 @@ export default class OracleDB implements SQLDB<oracledb.Connection> {
     const { WHERE, params } = await this.#where(as, args.where);
     const q = `DELETE FROM ${quote(as.table)} ${WHERE}`;
     const conn = await this.#connect();
-    const result = await conn.execute(q, params, { autoCommit: true });
+    const result = await conn.execute(q, params, {
+      autoCommit: !this.#scoped,
+    });
     return result.rowsAffected ?? 0;
   }
 

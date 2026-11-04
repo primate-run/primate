@@ -1,8 +1,10 @@
 import OracleDB from "#OracleDB";
 import baseTest from "@primate/core/db/test";
 import testSQL from "@primate/core/db/testSQL";
+import store from "@primate/core/store";
 import is from "@rcompat/is";
 import tests from "@rcompat/test";
+import p from "pema";
 
 const config = {
   database: "FREEPDB1",
@@ -224,5 +226,185 @@ tests.case("migration conversion durably resumes an interrupted restore",
       }
     } finally {
       await interrupted.close();
+    }
+  });
+
+function transaction_stores(table: string, first: OracleDB, second: OracleDB) {
+  const schema = {
+    id: store.key.primary(p.string, { generate: false }),
+    position: p.u32.sequence(),
+    value: p.string,
+  };
+  return {
+    First: store({ table, db: first, schema }),
+    Second: store({ table, db: second, schema }),
+  };
+}
+
+tests.case("scoped writes commit or roll back without early visibility",
+  async assert => {
+    const table = `tx_${crypto.randomUUID().slice(0, 8)}`;
+    const first = new OracleDB(config);
+    const second = new OracleDB(config);
+    const { First, Second } = transaction_stores(table, first, second);
+    try {
+      await First.create();
+      {
+        await using _tx = await first.transaction();
+        let missing = "";
+        try {
+          await First.lock("missing");
+        } catch (error) {
+          missing = (error as Error).message;
+        }
+        assert(missing).includes("no record with id = missing");
+        await First.insert({ id: "rollback", value: "hidden" });
+        assert(await First.count()).equals(1);
+        assert(await Second.count()).equals(0);
+      }
+      assert(await Second.count()).equals(0);
+
+      {
+        await using tx = await first.transaction();
+        await First.insert({ id: "commit", value: "visible" });
+        const locked = await First.lock("commit", { select: ["value"] });
+        assert(locked).equals({ value: "visible" });
+        await tx.commit();
+      }
+      assert((await Second.get("commit")).value).equals("visible");
+    } finally {
+      await first.schema.delete(table);
+      await Promise.all([first.close(), second.close()]);
+    }
+  });
+
+tests.case("scoped batches and sequences share the pinned connection",
+  async assert => {
+    const table = `tx_seq_${crypto.randomUUID().slice(0, 8)}`;
+    const generated_table = `${table}_key`;
+    const first = new OracleDB(config);
+    const second = new OracleDB(config);
+    const { First, Second } = transaction_stores(table, first, second);
+    const Generated = store({
+      table: generated_table,
+      db: first,
+      schema: {
+        id: store.key.primary(p.u32),
+        value: p.string,
+      },
+    });
+    try {
+      await First.create();
+      await Generated.create();
+      {
+        await using _tx = await first.transaction();
+        const rows = await First.insert([
+          { id: "a", value: "first" },
+          { id: "b", value: "second" },
+        ]);
+        assert(rows.map(row => row.position)).equals([1, 2]);
+      }
+
+      const outside = await First.insert({ id: "c", value: "outside" });
+      assert(outside.position).equals(1);
+      assert(await Second.count()).equals(1);
+
+      {
+        await using _tx = await first.transaction();
+        const generated = await Generated.insert([
+          { value: "first" },
+          { value: "second" },
+        ]);
+        assert(generated.map(row => row.id)).equals([1, 2]);
+      }
+      assert((await Generated.insert({ value: "outside" })).id).equals(1);
+    } finally {
+      await first.schema.delete(table);
+      await first.schema.delete(generated_table);
+      await Promise.all([first.close(), second.close()]);
+    }
+  });
+
+tests.case("row locks remain held until transaction completion",
+  async assert => {
+    const table = `tx_lock_${crypto.randomUUID().slice(0, 8)}`;
+    const first = new OracleDB(config);
+    const second = new OracleDB(config);
+    const { First, Second } = transaction_stores(table, first, second);
+    try {
+      await First.create();
+      await First.insert({ id: "locked", value: "seed" });
+
+      await using first_tx = await first.transaction();
+      await First.lock("locked");
+      await using second_tx = await second.transaction();
+      let acquired = false;
+      const waiting = Second.lock("locked").then(() => {
+        acquired = true;
+      });
+      await Promise.resolve();
+      assert(acquired).false();
+
+      await first_tx.commit();
+      await waiting;
+      assert(acquired).true();
+      await second_tx.commit();
+      await second_tx.end();
+      await first_tx.end();
+    } finally {
+      await first.schema.delete(table);
+      await Promise.all([first.close(), second.close()]);
+    }
+  });
+
+tests.case("commit failure rolls back, releases, and permits retry",
+  async assert => {
+    const suffix = crypto.randomUUID().slice(0, 8);
+    const parent = `tx_parent_${suffix}`;
+    const child = `tx_child_${suffix}`;
+    const first = new OracleDB(config);
+    const second = new OracleDB(config);
+    const Child = store({
+      table: child,
+      db: first,
+      schema: {
+        id: store.key.primary(p.u32, { generate: false }),
+        parent_id: p.u32,
+      },
+    });
+    const Observed = store({
+      table: child,
+      db: second,
+      schema: {
+        id: store.key.primary(p.u32, { generate: false }),
+        parent_id: p.u32,
+      },
+    });
+    try {
+      await first.sql(`CREATE TABLE ${parent} (id NUMBER(10) PRIMARY KEY)`);
+      await first.sql(`CREATE TABLE ${child} (
+        id NUMBER(10) PRIMARY KEY,
+        parent_id NUMBER(10) NOT NULL,
+        CONSTRAINT fk_${suffix} FOREIGN KEY (parent_id)
+          REFERENCES ${parent}(id) DEFERRABLE INITIALLY DEFERRED
+      )`);
+
+      let failed = false;
+      try {
+        await using tx = await first.transaction();
+        await Child.insert({ id: 1, parent_id: 404 });
+        await tx.commit();
+      } catch {
+        failed = true;
+      }
+      assert(failed).true();
+      assert(await Observed.count()).equals(0);
+
+      await using retry = await first.transaction();
+      await retry.commit();
+    } finally {
+      await first.schema.delete(child);
+      await first.schema.delete(parent);
+      await Promise.all([first.close(), second.close()]);
     }
   });
