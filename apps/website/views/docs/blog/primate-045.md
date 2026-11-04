@@ -1,5 +1,5 @@
 ---
-title: "Primate 0.45: SQL transactions, in-process tests and clearer APIs"
+title: "Primate 0.45: SQL transactions, in-process tests and API references"
 epoch: 1793793600000
 author: terrablue
 ---
@@ -8,6 +8,13 @@ Primate 0.45 brings transactions to SQL Stores. Work across multiple Stores can
 commit together or roll back together, with locking reads for changes that
 depend on current data. This draft also introduces in-process request testing
 and a broader API reference.
+
+!!!
+If you're new to Primate, we recommend reading the [quickstart] page to get
+started.
+!!!
+
+[quickstart]: /docs/quickstart
 
 ## SQL transactions
 
@@ -49,7 +56,7 @@ details.
 
 [Store transaction reference]: /api/store#sql-transactions
 
-## Test requests without a network server
+## In-process tests
 
 The new `primate/test` harness builds and initializes the real application,
 then sends requests through its normal request-to-response pipeline without
@@ -71,7 +78,7 @@ See [Testing] and the [`primate/test` API reference] for details.
 [Testing]: /docs/testing
 [`primate/test` API reference]: /api/test
 
-## API reference
+## API references
 
 The [API overview] now leads to references for [Stores], [routes], [requests],
 and [responses], as well as [configuration], [module lifecycle], and the
@@ -79,6 +86,11 @@ and [responses], as well as [configuration], [module lifecycle], and the
 [events] make the rest of the framework easier to explore. The API area also
 includes the [`primate` changelog], starting with the verified 0.44.0 package
 release history.
+
+The website also has a refreshed design across the homepage, documentation,
+guides, and blog, with clearer navigation, more readable examples, and a more
+consistent light and dark appearance. On documentation pages, the sidebar now
+stops before the footer.
 
 Builds now reject `route.hook()` exports outside `+hook` files instead of
 silently omitting them. The application guide also uses `app.views.get()` in
@@ -98,10 +110,3 @@ operations; typed HTTP methods and route behavior are unchanged.
 [navigation]: /api/navigate
 [events]: /api/events
 [`primate` changelog]: /api/changelog
-
-## A clearer place to learn Primate
-
-The website now has a refreshed design across the homepage, documentation,
-guides and blog. More readable code examples, clearer navigation and a more
-consistent light and dark appearance make it easier to find your way around.
-On documentation pages, the sidebar now stops before the footer.

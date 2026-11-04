@@ -52,6 +52,9 @@ operator must authorize publication and deployment.
       internal-only maintenance. Verify examples, links and migration guidance
       against the code and current documentation. Set the post's `epoch` to the
       actual release date (draft posts may use the current date to sort first).
+      Replace all three skeleton placeholders with verified highlights; keep
+      their headings in the same order as the three highlights in the title and
+      retain the quickstart callout.
       Use the project's branch/task preview and review the actual rendered
       draft, not only its source.
 - [ ] Update affected documentation alongside the post.
@@ -160,9 +163,30 @@ rp task create --title "Start the Primate X.(Y+1) development cycle" \
       versions. Apply the exact reviewed transitive repairs with
       `flog bump --yes --json`, run `flog lock`, and verify all manifest,
       `workspace:` range and lockfile records. Do not publish anything.
-- [ ] Add a deliberately empty draft blog file for the next release: metadata
-      only, with no speculative announcement or feature list. Future
-      user-facing tasks populate it incrementally.
+- [ ] Create a draft blog file for the next release with an `epoch` set to the
+      current date so it sorts first and the usual author metadata. Use the title
+      `Primate VERSION: XXX, YYY and ZZZ` and this body skeleton, replacing
+      `VERSION` with the next version number but leaving the three highlights
+      as placeholders until user-facing work is merged:
+
+      ```md
+      !!!
+      If you're new to Primate, we recommend reading the [quickstart] page to get
+      started.
+      !!!
+
+      ## XXX
+
+      ## YYY
+
+      ## ZZZ
+
+      [quickstart]: /docs/quickstart
+      ```
+
+      Keep the three headings aligned with the title as features land. The
+      placeholders are not release claims; replace them with verified highlights
+      before publication.
 - [ ] Leave `apps/website/config/updates.ts` pointing to the latest **shipped**
       line. Do not add a speculative transition or advance `current` merely
       because workspace manifests now use `-pre` versions.
@@ -170,7 +194,7 @@ rp task create --title "Start the Primate X.(Y+1) development cycle" \
       appropriate to version/range changes. Submit through Repopack and record
       the exact Flog version and commands.
 - [ ] Do not publish, tag, modify the release branch, deploy the website, or
-      publish the empty draft in this task.
+      publish the placeholder draft in this task.
 
 These templates document the process only; task #297 does not execute a
 release or start another development cycle.
