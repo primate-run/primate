@@ -406,8 +406,8 @@ The key is validated against the Store schema. The promise resolves with the
 record when the backend's lock or write fence is held and rejects if the row
 does not exist.
 Calling `lock()` without a live transaction rejects with
-`transaction_required`; calling it after commit but before [`Transaction.end()`](#scoped-sql-transactions)
-rejects with `transaction_stale`. See [Scoped SQL transactions](#scoped-sql-transactions)
+`transaction_required`; calling it after commit but before [`Transaction.end()`](#sql-transactions)
+rejects with `transaction_stale`. See [SQL transactions](#sql-transactions)
 for backend differences.
 
 ## `Store.find()`
@@ -564,10 +564,10 @@ toJSON(): { type: "object"; properties: Dict<Serialized> };
 
 The result describes stored fields; relation descriptors are excluded.
 
-## Scoped SQL transactions
+## SQL transactions
 
-PostgreSQL, MySQL/MariaDB, OracleDB, and SQLite expose explicit scoped
-transactions on the database supplied to a Store:
+PostgreSQL, MySQL/MariaDB, OracleDB, and SQLite support transactions on the
+database supplied to a Store:
 
 ```ts api-types
 interface TransactionalDB extends DB {

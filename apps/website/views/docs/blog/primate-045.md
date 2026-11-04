@@ -1,40 +1,20 @@
 ---
-title: Primate 0.45
-epoch: 0
+title: "Primate 0.45: SQL transactions, in-process tests and clearer APIs"
+epoch: 1793793600000
 author: terrablue
 ---
 
-## Test requests without a network server
+Primate 0.45 brings transactions to SQL Stores. Work across multiple Stores can
+commit together or roll back together, with locking reads for changes that
+depend on current data. This draft also introduces in-process request testing
+and a broader API reference.
 
-Primate now provides an in-process request harness for application tests. It
-builds and initializes the real application, then constructs requests from a
-URL and optional `RequestInit` before using the same request-to-response
-pipeline as the HTTP server:
+## SQL transactions
 
-```ts
-import test from "primate/test";
-
-await using app = await test(import.meta.dirname);
-const response = await app.request("https://example.test/api/items");
-```
-
-The harness covers routing, hooks, request data and schemas, static assets,
-response conversion and error handling without binding a network port. Startup
-hooks still run and may have external side effects, so tests should use normal
-application configuration for test dependencies and dispose each harness.
-
-Use a served application or browser fixture when testing transport behavior,
-including WebSockets, TLS, timeouts, connection handling and backpressure. See
-[Testing] for the complete lifecycle and isolation contract, or use the
-[`primate/test` API reference] for exact factory and `TestApp` signatures.
-
-[Testing]: /docs/testing
-[`primate/test` API reference]: /api/test
-
-## Explicit SQL Store transactions
-
-PostgreSQL, MySQL/MariaDB, OracleDB, and SQLite Stores can now share an explicit
-transaction without changing imported Store modules:
+PostgreSQL, MySQL/MariaDB, OracleDB, and SQLite Stores can share a transaction
+when they use the same database instance. There is no need to change imported
+Store modules or pass a transaction to every call. For example, lock an account
+before checking its balance, then write the transfer and new balance together:
 
 ```ts
 await using tx = await db.transaction();
@@ -53,63 +33,70 @@ await Account.update(id, {
 await tx.commit();
 ```
 
-Only `db.transaction()` opens a transaction; Primate does not start one
-automatically for requests or Store calls. Leaving an uncommitted `await using`
-scope waits for rollback, while successful commits remain committed and
-disposal ends only the scope. Nested transactions on the same database are
-rejected, and stale asynchronous descendants fail instead of escaping into
-ordinary database work.
+`db.transaction()` starts the transaction; Primate does not start one around
+each request or Store call. `await tx.commit()` saves all its changes. If the
+scope ends without a commit, `await using` waits for rollback before the
+surrounding error handler runs. Nested transactions on the same database are
+rejected, and work that outlives the scope fails rather than silently running
+outside the transaction.
 
 PostgreSQL, MySQL/MariaDB, and OracleDB provide held row locks with their native
 lock strengths. SQLite uses a database-wide `BEGIN IMMEDIATE` fence, so its
 `Store.lock()` returns the requested row under that fence rather than claiming
-a row-level lock. MemoryDB,
-JSONDB, and MongoDB reject this public scoped API. See the updated
-[Store transaction reference] for signatures, lifecycle, errors, and backend
+a row-level lock. MemoryDB, JSONDB, and MongoDB do not support this transaction
+API. See the [Store transaction reference] for lifecycle, errors, and backend
 details.
 
-[Store transaction reference]: /api/store#scoped-sql-transactions
+[Store transaction reference]: /api/store#sql-transactions
+
+## Test requests without a network server
+
+The new `primate/test` harness builds and initializes the real application,
+then sends requests through its normal request-to-response pipeline without
+binding a network port:
+
+```ts
+import test from "primate/test";
+
+await using app = await test(import.meta.dirname);
+const response = await app.request("https://example.test/api/items");
+```
+
+Use it to test routing, hooks, request data and schemas, static assets,
+response conversion, and error handling. Startup hooks still run, so configure
+test dependencies and dispose each harness. For WebSockets, TLS, timeouts, and
+other transport behavior, use a served application or browser fixture instead.
+See [Testing] and the [`primate/test` API reference] for details.
+
+[Testing]: /docs/testing
+[`primate/test` API reference]: /api/test
 
 ## API reference
 
-The new [API overview] links the public references in one place. A dedicated
-[Store API reference] and [`primate/route`] reference cover signatures, query
-options, CRUD behavior, route handlers, validation options, browser endpoint
-clients, hooks, and examples. The [`primate/request` reference] inventories the
-route request facade, body readers, normalized value bags, forwarding, and
-request-scoped context. [Configuration], [module lifecycle], and
-[application facade] references cover the remaining framework setup contracts
-and correct the application guide's obsolete `app.view()` examples to use
-`app.views.get()`. The [`primate/response` reference] documents every shipped
-response helper, overload, option, exported type, and server/browser boundary.
-The [`primate/session` reference] covers factory inference, cookie defaults,
-custom-store constraints, request-scoped operations, and errors.
-The [`primate/i18n` reference] covers catalog declaration, configuration,
-typed translation, persistence, and the distinct server/browser operations.
-The [`primate/navigate` reference] documents programmatic navigation, refresh,
-entry state, completion events, and browser-only behavior. The
-[`primate/events` reference] covers typed keyed channels and their in-memory
-runtime scope.
+The [API overview] now leads to references for [Stores], [routes], [requests],
+and [responses], as well as [configuration], [module lifecycle], and the
+[application facade]. References for [sessions], [i18n], [navigation], and
+[events] make the rest of the framework easier to explore. The API area also
+includes the [`primate` changelog], starting with the verified 0.44.0 package
+release history.
+
 Builds now reject `route.hook()` exports outside `+hook` files instead of
-silently omitting them from the route registry.
-Application-facing route exports now contain only supported operations;
-generated browser clients and server route registration use private framework
-wiring without changing typed HTTP methods or route behavior.
-The API area also renders the package-owned [`primate` changelog], starting
-with the verified 0.44.0 package release history.
+silently omitting them. The application guide also uses `app.views.get()` in
+place of obsolete `app.view()` examples. Route exports now expose only supported
+operations; typed HTTP methods and route behavior are unchanged.
 
 [API overview]: /api
-[Store API reference]: /api/store
-[`primate/route`]: /api/route
-[`primate/request` reference]: /api/request
-[Configuration]: /api/config
+[Stores]: /api/store
+[routes]: /api/route
+[requests]: /api/request
+[responses]: /api/response
+[configuration]: /api/config
 [module lifecycle]: /api/module
 [application facade]: /api/app-facade
-[`primate/response` reference]: /api/response
-[`primate/session` reference]: /api/session
-[`primate/i18n` reference]: /api/i18n
-[`primate/navigate` reference]: /api/navigate
-[`primate/events` reference]: /api/events
+[sessions]: /api/session
+[i18n]: /api/i18n
+[navigation]: /api/navigate
+[events]: /api/events
 [`primate` changelog]: /api/changelog
 
 ## A clearer place to learn Primate

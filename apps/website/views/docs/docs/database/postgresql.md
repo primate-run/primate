@@ -105,4 +105,4 @@ wait until completion, while foreign-key inserts may acquire compatible
 key-share locks. See the [Store transaction contract] for lifecycle and error
 behavior.
 
-[Store transaction contract]: /api/store#scoped-sql-transactions
+[Store transaction contract]: /api/store#sql-transactions

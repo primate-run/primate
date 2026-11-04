@@ -50,4 +50,4 @@ write fence. SQLite has no row-level equivalent of `SELECT ... FOR UPDATE`;
 existing coarse fence, which is what excludes other writers. See the
 [Store transaction contract] for lifecycle and error behavior.
 
-[Store transaction contract]: /api/store#scoped-sql-transactions
+[Store transaction contract]: /api/store#sql-transactions

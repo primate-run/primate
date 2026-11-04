@@ -50,8 +50,10 @@ operator must authorize publication and deployment.
 - [ ] Finalize `apps/website/views/docs/blog/primate-0XY.md`. Cross-check every
       public feature and bug fix against the merged diff; omit or clearly label
       internal-only maintenance. Verify examples, links and migration guidance
-      against the code and current documentation. Use the project's branch/task
-      preview and review the actual rendered draft, not only its source.
+      against the code and current documentation. Set the post's `epoch` to the
+      actual release date (draft posts may use the current date to sort first).
+      Use the project's branch/task preview and review the actual rendered
+      draft, not only its source.
 - [ ] Update affected documentation alongside the post.
 - [ ] Review `apps/website/config/updates.ts` against the blog and code. A
       transition maps one shipped release line to its next line and contains

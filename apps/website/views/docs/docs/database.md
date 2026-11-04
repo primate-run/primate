@@ -189,7 +189,7 @@ await db.sql("CREATE INDEX idx_users_age ON users (age)");
 ```
 
 Each `db.sql` call is a standalone operation. Writes commit before the returned
-promise resolves; `db.sql` is not an explicit transaction API. If you manage a
+promise resolves; `db.sql` does not join a Store transaction. If you manage a
 driver transaction through `db.client`, use that client consistently for every
 statement in the transaction rather than mixing in `db.sql` calls.
 

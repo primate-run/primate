@@ -11,7 +11,8 @@ The most common store is the **`DatabaseStore`**, a collection of records with
 a schema and a common interface, backed by a relational or document database.
 This page focuses on database stores, the most widely used.
 
-For method signatures and argument shapes, see the [Store API reference].
+For method signatures and argument shapes, see the [Store API reference]. For
+work spanning multiple SQL Stores, see [Transactions](#transactions).
 
 [Store API reference]: /api/store
 
@@ -199,7 +200,7 @@ when higher, and allocation rejects at the integer type's upper bound. See
 
 ## Transactions
 
-SQL Stores can share an explicit transaction started from their configured
+SQL Stores can share a transaction started from their configured
 database. Imported Store modules participate automatically when they use the
 same database instance and run in the transaction's asynchronous context:
 
@@ -236,7 +237,7 @@ PostgreSQL, MySQL/MariaDB, and OracleDB hold database row locks for
 fence and returns the requested row under that fence. Relation options match
 `get()`, but only the requested base record is row-locked; related records are
 loaded normally. See the
-[Store API transaction contract](/api/store#scoped-sql-transactions) for
+[Store API transaction contract](/api/store#sql-transactions) for
 lifecycle, error, support, and backend details.
 
 ## Relations
