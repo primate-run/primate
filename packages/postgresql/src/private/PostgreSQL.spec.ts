@@ -4,6 +4,7 @@ import db_errors from "@primate/core/db/errors";
 import baseTest from "@primate/core/db/test";
 import testFork from "@primate/core/db/testFork";
 import testSQL from "@primate/core/db/testSQL";
+import store from "@primate/core/store";
 import test from "@rcompat/test";
 import type { JSONValue } from "@rcompat/type";
 import p from "pema";
@@ -215,6 +216,337 @@ test.case("JSONB unbind preserves driver-parsed values", assert => {
 
   for (const value of values) assert(json.unbind(value)).equals(value);
 });
+
+function transaction_stores(
+  table: string,
+  first: PostgreSQL,
+  second: PostgreSQL,
+) {
+  const schema = {
+    id: store.key.primary(p.string, { generate: false }),
+    position: p.u32.sequence(),
+    value: p.string,
+    data: p.json().optional(),
+  };
+  return {
+    First: store({ table, db: first, schema }),
+    Second: store({ table, db: second, schema }),
+  };
+}
+
+test.case("scoped writes commit or roll back without early visibility",
+  async assert => {
+    const table = `tx_${crypto.randomUUID().slice(0, 8)}`;
+    const first = new PostgreSQL(config);
+    const second = new PostgreSQL(config);
+    const { First, Second } = transaction_stores(table, first, second);
+    try {
+      await First.create();
+      {
+        await using _tx = await first.transaction();
+        let missing = "";
+        try {
+          await First.lock("missing");
+        } catch (error) {
+          missing = (error as Error).message;
+        }
+        assert(missing).includes("no record with id = missing");
+        await First.insert({
+          id: "rollback",
+          value: "hidden",
+          data: { nested: [1, true] },
+        });
+        assert(await First.count()).equals(1);
+        assert(await Second.count()).equals(0);
+      }
+      assert(await Second.count()).equals(0);
+
+      {
+        await using tx = await first.transaction();
+        await First.insert({
+          id: "commit",
+          value: "visible",
+          data: ["native", { jsonb: true }],
+        });
+        const locked = await First.lock("commit", { select: ["value"] });
+        assert(locked).equals({ value: "visible" });
+        await tx.commit();
+      }
+      const committed = await Second.get("commit");
+      assert(committed.value).equals("visible");
+      assert(committed.data).equals(["native", { jsonb: true }]);
+    } finally {
+      await first.schema.delete(table);
+      await Promise.all([first.close(), second.close()]);
+    }
+  });
+
+test.case("scoped batches, keys, and sequences use a pool of one",
+  async assert => {
+    const suffix = crypto.randomUUID().slice(0, 8);
+    const table = `tx_seq_${suffix}`;
+    const generated_table = `tx_key_${suffix}`;
+    const bigint_table = `tx_big_${suffix}`;
+    const first = new PostgreSQL({ ...config, pool: { max: 1 } });
+    const second = new PostgreSQL(config);
+    const { First, Second } = transaction_stores(table, first, second);
+    const Generated = store({
+      table: generated_table,
+      db: first,
+      schema: {
+        id: store.key.primary(p.u32),
+        value: p.string,
+      },
+    });
+    const Bigint = store({
+      table: bigint_table,
+      db: first,
+      schema: {
+        id: store.key.primary(p.u64),
+        value: p.string,
+      },
+    });
+    try {
+      await First.create();
+      await Generated.create();
+      await Bigint.create();
+      {
+        await using _tx = await first.transaction();
+        const rows = await First.insert([
+          { id: "a", value: "first" },
+          { id: "b", value: "second" },
+        ]);
+        assert(rows.map(row => row.position)).equals([1, 2]);
+        const generated = await Generated.insert([
+          { value: "first" },
+          { value: "second" },
+        ]);
+        assert(generated.map(row => row.id)).equals([1, 2]);
+        const bigint = await Bigint.insert([
+          { value: "first" },
+          { value: "second" },
+        ]);
+        assert(bigint.map(row => row.id)).equals([1n, 2n]);
+      }
+
+      assert((await First.insert({ id: "c", value: "outside" })).position)
+        .equals(1);
+      assert(await Second.count()).equals(1);
+      assert((await Generated.insert({ value: "outside" })).id > 2).true();
+      assert((await Bigint.insert({ value: "outside" })).id).equals(1n);
+    } finally {
+      await first.schema.delete(table);
+      await first.schema.delete(generated_table);
+      await first.schema.delete(bigint_table);
+      await Promise.all([first.close(), second.close()]);
+    }
+  });
+
+test.case("row writers contend in either pool order", async assert => {
+  const table = `tx_lock_${crypto.randomUUID().slice(0, 8)}`;
+  const first = new PostgreSQL(config);
+  const second = new PostgreSQL(config);
+  const { First, Second } = transaction_stores(table, first, second);
+  try {
+    await First.create();
+    await First.insert({ id: "locked", value: "seed" });
+
+    for (const [holder_db, holder, waiter_db, waiter] of [
+      [first, First, second, Second],
+      [second, Second, first, First],
+    ] as const) {
+      await using holder_tx = await holder_db.transaction();
+      await holder.lock("locked");
+      await using waiter_tx = await waiter_db.transaction();
+      let acquired = false;
+      const waiting = waiter.lock("locked").then(() => {
+        acquired = true;
+      });
+      await sleep(50);
+      assert(acquired).false();
+      await holder_tx.commit();
+      await waiting;
+      assert(acquired).true();
+      await waiter_tx.commit();
+      await waiter_tx.end();
+      await holder_tx.end();
+    }
+  } finally {
+    await first.schema.delete(table);
+    await Promise.all([first.close(), second.close()]);
+  }
+});
+
+test.case("NO KEY UPDATE permits concurrent foreign-key inserts",
+  async assert => {
+    const suffix = crypto.randomUUID().slice(0, 8);
+    const parent = `tx_parent_${suffix}`;
+    const child = `tx_child_${suffix}`;
+    const first = new PostgreSQL(config);
+    const second = new PostgreSQL(config);
+    const Parent = store({
+      table: parent,
+      db: first,
+      schema: { id: store.key.primary(p.u32, { generate: false }) },
+    });
+    try {
+      await Parent.create();
+      await first.sql(`CREATE TABLE ${child} (
+        id INTEGER PRIMARY KEY,
+        parent_id INTEGER NOT NULL REFERENCES ${parent}(id)
+      )`);
+      await Parent.insert({ id: 1 });
+      await using tx = await first.transaction();
+      await Parent.lock(1);
+
+      let inserted = false;
+      await second.sql(
+        `INSERT INTO ${child} (id, parent_id) VALUES (1, 1)`,
+      ).then(() => { inserted = true; });
+      assert(inserted).true();
+      await tx.commit();
+    } finally {
+      await first.schema.delete(child);
+      await first.schema.delete(parent);
+      await Promise.all([first.close(), second.close()]);
+    }
+  });
+
+test.case("failed commit releases the connection and permits retry",
+  async assert => {
+    const suffix = crypto.randomUUID().slice(0, 8);
+    const parent = `tx_fail_parent_${suffix}`;
+    const child = `tx_fail_child_${suffix}`;
+    const first = new PostgreSQL({ ...config, pool: { max: 1 } });
+    const observer = new PostgreSQL(config);
+    const Child = store({
+      table: child,
+      db: first,
+      schema: {
+        id: store.key.primary(p.u32, { generate: false }),
+        parent_id: p.u32,
+      },
+    });
+    const Observed = store({
+      table: child,
+      db: observer,
+      schema: {
+        id: store.key.primary(p.u32, { generate: false }),
+        parent_id: p.u32,
+      },
+    });
+    try {
+      await first.sql(`CREATE TABLE ${parent} (id INTEGER PRIMARY KEY)`);
+      await first.sql(`CREATE TABLE ${child} (
+        id INTEGER PRIMARY KEY,
+        parent_id INTEGER NOT NULL,
+        CONSTRAINT fk_${suffix} FOREIGN KEY (parent_id)
+          REFERENCES ${parent}(id) DEFERRABLE INITIALLY DEFERRED
+      )`);
+      await first.sql(`INSERT INTO ${parent} (id) VALUES (1)`);
+      const tx = await first.transaction();
+      await Child.insert({ id: 1, parent_id: 404 });
+      let failed = false;
+      try {
+        await tx.commit();
+      } catch {
+        failed = true;
+      }
+      assert(failed).true();
+      let escaped = false;
+      try {
+        await Child.insert({ id: 2, parent_id: 1 });
+        escaped = true;
+      } catch {
+        // The terminal scoped executor must reject this write.
+      }
+      assert(escaped).false();
+      assert(await Observed.count()).equals(0);
+      const [borrowed] = await first.client.unsafe<{ value: number }[]>(
+        "SELECT 1::int AS value",
+      );
+      assert(borrowed.value).equals(1);
+      await tx.end();
+
+      await using retry = await first.transaction();
+      await retry.commit();
+    } finally {
+      await first.schema.delete(child);
+      await first.schema.delete(parent);
+      await Promise.all([first.close(), observer.close()]);
+    }
+  });
+
+test.case("connection loss rejects commit and replaces the pinned connection",
+  async assert => {
+    const table = `tx_loss_${crypto.randomUUID().slice(0, 8)}`;
+    const first = new PostgreSQL({ ...config, pool: { max: 1 } });
+    const controller = new PostgreSQL(config);
+    const Items = store({
+      table,
+      db: first,
+      schema: {
+        id: store.key.primary(p.u32, { generate: false }),
+        value: p.string,
+      },
+    });
+    const Observed = store({
+      table,
+      db: controller,
+      schema: {
+        id: store.key.primary(p.u32, { generate: false }),
+        value: p.string,
+      },
+    });
+    try {
+      await Items.create();
+      const tx = await first.transaction();
+      await Items.insert({ id: 1, value: "lost" });
+      const [session] = await controller.client.unsafe<{ pid: number }[]>(
+        `SELECT pid FROM pg_stat_activity
+         WHERE datname = current_database()
+           AND state = 'idle in transaction'
+           AND query LIKE $1
+         ORDER BY query_start DESC LIMIT 1`,
+        [`%${table}%`],
+      );
+      assert(is.defined(session)).true();
+      const [terminated] = await controller.client
+        .unsafe<{ terminated: boolean }[]>(
+        "SELECT pg_terminate_backend($1) AS terminated",
+        [session.pid],
+      );
+      assert(terminated.terminated).true();
+      // Let postgres.js publish connection loss before asking the callback to
+      // finish; writing COMMIT to its already-closed socket is invalid.
+      await sleep(100);
+
+      let failed = false;
+      try {
+        await tx.commit();
+      } catch {
+        failed = true;
+      }
+      assert(failed).true();
+      let escaped = false;
+      try {
+        await Items.insert({ id: 2, value: "escaped" });
+        escaped = true;
+      } catch {
+        // Connection loss makes the scoped executor terminal.
+      }
+      assert(escaped).false();
+      assert(await Observed.count()).equals(0);
+      await tx.end();
+
+      await using retry = await first.transaction();
+      await Items.insert({ id: 2, value: "retry" });
+      await retry.commit();
+    } finally {
+      await controller.schema.delete(table);
+      await Promise.all([first.close(), controller.close()]);
+    }
+  });
 
 const base_db = new PostgreSQL(config);
 baseTest(base_db);

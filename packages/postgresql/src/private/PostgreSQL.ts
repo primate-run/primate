@@ -197,6 +197,8 @@ export default class PostgreSQL
 
   #factory: () => Sql;
   #client?: Sql;
+  #transaction_client?: TransactionSql;
+  #terminal?: unknown;
   #config: ParsedConfig;
   #debug = false;
   #explain: Dict<{ query: string; plans: string[] }> = {};
@@ -211,6 +213,11 @@ export default class PostgreSQL
 
   get #db() {
     return (this.#client ??= this.#factory());
+  }
+
+  get #query_client(): Sql | TransactionSql {
+    if (is.defined(this.#terminal)) throw this.#terminal;
+    return this.#transaction_client ?? this.#db;
   }
 
   /**
@@ -231,7 +238,7 @@ export default class PostgreSQL
       return;
     }
     if (key === "json") {
-      params.push(this.#db.json(value as JSONValue));
+      params.push(this.#query_client.json(value as JSONValue));
       return;
     }
     // typemap.bind may be sync or async; allow both
@@ -256,8 +263,9 @@ export default class PostgreSQL
   async #sql<Out = unknown>(
     q: string,
     params?: unknown[],
-    client: Sql | TransactionSql = this.#db,
+    client: Sql | TransactionSql = this.#query_client,
   ) {
+    if (is.defined(this.#terminal)) throw this.#terminal;
     return await client.unsafe(q, params as UnsafeParams) as Out;
   }
 
@@ -281,6 +289,97 @@ export default class PostgreSQL
   /** Closes only this instance's pool after its pending queries finish. */
   async close() {
     await this.#db.end();
+  }
+
+  /**
+   * Keeps a postgres.js transaction callback and its pinned connection alive
+   * until explicit commit or rollback. `lock()` uses `FOR NO KEY UPDATE`, which
+   * blocks competing row writers while permitting foreign-key key-share locks.
+   */
+  transaction() {
+    return base.transaction.start(this, async () => {
+      let finish!: () => void;
+      let cancel!: (reason: unknown) => void;
+      const completion = new Promise<void>((resolve, reject) => {
+        finish = resolve;
+        cancel = reject;
+      });
+      let opened!: (client: TransactionSql) => void;
+      let failed!: (reason: unknown) => void;
+      const opening = new Promise<TransactionSql>((resolve, reject) => {
+        opened = resolve;
+        failed = reject;
+      });
+      const rollback = Symbol("rollback");
+      const executor = new PostgreSQL(this.#config, { debug: this.#debug });
+      executor.#client = this.#db;
+      const running = this.#db.begin(async client => {
+        opened(client);
+        await completion;
+      });
+      const outcome = running.then(
+        () => ({ ok: true as const }),
+        error => ({ error, ok: false as const }),
+      );
+      let terminal: Awaited<typeof outcome> | undefined;
+      void outcome.then(result => {
+        terminal = result;
+        if (!result.ok) {
+          failed(result.error);
+          executor.#terminal = result.error;
+        }
+      });
+      const client = await opening;
+      executor.#transaction_client = client;
+      if (is.defined(terminal) && !terminal.ok) {
+        executor.#terminal = terminal.error;
+      }
+      let settled = false;
+
+      return {
+        executor,
+        commit: async () => {
+          if (is.defined(terminal) && !terminal.ok) {
+            settled = true;
+            throw terminal.error;
+          }
+          if (!settled) {
+            settled = true;
+            finish();
+          }
+          const result = await outcome;
+          if (!result.ok) throw result.error;
+        },
+        rollback: async () => {
+          if (!settled) {
+            settled = true;
+            if (is.defined(terminal)) return;
+            cancel(rollback);
+            const result = await outcome;
+            if (!result.ok && result.error !== rollback) throw result.error;
+            return;
+          }
+          // A failed commit has already ended postgres.js's transaction and
+          // released its connection. Core still invokes rollback for cleanup.
+          await outcome;
+        },
+      };
+    });
+  }
+
+  async lock(as: As, args: ReadArgs) {
+    assert.dict(args.where);
+    this.#explain = {};
+
+    if (!base.withed(args)) return this.#read_locked(as, args);
+
+    const fields = base.expand(as, args.fields, args.with);
+    const rows = await this.#read_locked(as, { ...args, fields });
+    const out = rows.map(row => base.project(row, args.fields));
+    for (const [table, relation] of Object.entries(args.with)) {
+      await this.#attach_relation(as, { rows, out, table, relation });
+    }
+    return out;
   }
 
   get explain() {
@@ -471,7 +570,7 @@ export default class PostgreSQL
   async #generate_pk(
     pk: NonNullable<PK>,
     as: As,
-    client: Sql | TransactionSql = this.#db,
+    client: Sql | TransactionSql = this.#query_client,
   ) {
     const type = as.types[pk];
 
@@ -503,7 +602,7 @@ export default class PostgreSQL
     return params;
   }
 
-  async #ensure_sequences(client: Sql | TransactionSql = this.#db) {
+  async #ensure_sequences(client: Sql | TransactionSql = this.#query_client) {
     await this.#sql(`CREATE TABLE IF NOT EXISTS "__primate_sequences" (
       "id" TEXT PRIMARY KEY, "value" NUMERIC(39, 0) NOT NULL
     )`, undefined, client);
@@ -511,7 +610,7 @@ export default class PostgreSQL
 
   async sequence(as: As, records: readonly Dict[]): Promise<Dict[]> {
     if ((as.sequences?.length ?? 0) === 0) return records.map(r => ({ ...r }));
-    return await this.#db.begin(async transaction => {
+    const allocate = async (transaction: Sql | TransactionSql) => {
       await this.#ensure_sequences(transaction);
       let prepared = records.map(record => ({ ...record }));
       for (const field of as.sequences!) {
@@ -534,7 +633,11 @@ export default class PostgreSQL
         prepared = allocated.prepared;
       }
       return prepared;
-    }) as Dict[];
+    };
+    if (is.defined(this.#transaction_client)) {
+      return await allocate(this.#query_client);
+    }
+    return await this.#db.begin(allocate) as Dict[];
   }
 
   async create<O extends Dict>(as: As, record: Dict): Promise<O> {
@@ -612,6 +715,15 @@ export default class PostgreSQL
     }
 
     if (generated_bigint) {
+      if (is.defined(this.#transaction_client)) {
+        const transaction = this.#query_client as TransactionSql;
+        await transaction.unsafe(
+          `LOCK TABLE ${quote(as.table)} IN EXCLUSIVE MODE`,
+        );
+        return await this.#create_many<O>(
+          as, records, transaction,
+        );
+      }
       return await this.#db.begin(async transaction => {
         await transaction.unsafe(
           `LOCK TABLE ${quote(as.table)} IN EXCLUSIVE MODE`,
@@ -619,7 +731,7 @@ export default class PostgreSQL
         return await this.#create_many<O>(as, records, transaction);
       }) as O[];
     }
-    return await this.#create_many<O>(as, records, this.#db);
+    return await this.#create_many<O>(as, records, this.#query_client);
   }
 
   async #create_many<O extends Dict>(
@@ -789,6 +901,14 @@ export default class PostgreSQL
     const { query, params } = await this.#base_query(as, args);
     const rows = await this.#sql<Dict[]>(query, params);
     await this.#capture(as.table, query, params);
+    return rows.map(r => unbind(as.types, r));
+  }
+
+  async #read_locked(as: As, args: ReadArgs) {
+    const { query, params } = await this.#base_query(as, args);
+    const locked = `${query} FOR NO KEY UPDATE`;
+    const rows = await this.#sql<Dict[]>(locked, params);
+    await this.#capture(as.table, locked, params);
     return rows.map(r => unbind(as.types, r));
   }
 
