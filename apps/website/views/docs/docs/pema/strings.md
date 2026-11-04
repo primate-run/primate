@@ -78,7 +78,7 @@ const OrderedId = p.uuid.v7();
 
 The corresponding public types are `UUIDType`, `UUIDV4Type` and `UUIDV7Type`.
 All three parse to strings and are Storable with distinct `uuid`, `uuid_v4` and
-`uuid_v7` datatypes. Primate Stores use the datatype when generating keys; the
+`uuid_v7` datatypes. Primate stores use the datatype when generating keys; the
 generic `uuid` form generates UUIDv7 keys. See [Store identifiers].
 
 [Storable]: /docs/pema/stores

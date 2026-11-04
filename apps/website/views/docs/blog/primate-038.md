@@ -462,7 +462,7 @@ Routes that only define non-GET verbs correctly return 404 on HEAD.
 Sometimes you need to step outside the structured query API and write raw SQL
 — for complex joins, database-specific functions, or queries that don't map
 cleanly to a store operation. In 0.38, all four SQL drivers (SQLite, MySQL,
-PostgreSQL, and OracleDB) expose `db.sql` for exactly this purpose.
+PostgreSQL, and Oracle) expose `db.sql` for exactly this purpose.
 
 ```ts
 const findByAge = db.sql({
@@ -622,7 +622,7 @@ pass the bag directly to `p.loose` instead.
 
 ## Unified store API
 
-Store-related imports are now consolidated under a single `primate/store` entry
+Imports for stores are now consolidated under a single `primate/store` entry
 point. The separate `primate/orm/store`, `primate/orm/key`, and
 `primate/orm/relation` imports are gone.
 

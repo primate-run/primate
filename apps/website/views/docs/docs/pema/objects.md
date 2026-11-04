@@ -113,7 +113,7 @@ const account = await Account.parse({ id: "ada" });
 
 Async schemas expose `parse()`, `derive()`, `infer`, `input`, `schema` and
 `properties`. They are useful as Primate route body and path schemas, but are
-validation-only and not direct Store fields.
+validation-only and not direct store fields.
 
 See [Errors] for object issue paths and [Input validation] for route integration.
 

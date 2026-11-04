@@ -12,7 +12,7 @@ a schema and a common interface, backed by a relational or document database.
 This page focuses on database stores, the most widely used.
 
 For method signatures and argument shapes, see the [Store API reference]. For
-work spanning multiple SQL Stores, see [Transactions](#transactions).
+work spanning multiple SQL stores, see [Transactions](#transactions).
 
 [Store API reference]: /api/store
 
@@ -200,8 +200,8 @@ when higher, and allocation rejects at the integer type's upper bound. See
 
 ## Transactions
 
-SQL Stores can share a transaction started from their configured
-database. Imported Store modules participate automatically when they use the
+SQL stores can share a transaction started from their configured
+database. Imported store modules participate automatically when they use the
 same database instance and run in the transaction's asynchronous context:
 
 ```ts
@@ -226,13 +226,13 @@ await Account.update(account.id, {
 await tx.commit();
 ```
 
-There is no automatic transaction around a request or individual Store call.
+There is no automatic transaction around a request or individual store call.
 If control leaves the `await using` block without a successful `commit()`,
 async disposal waits for rollback before the surrounding error handler runs.
 After a successful commit, disposal only ends the scope; it does not roll the
 committed work back.
 
-PostgreSQL, MySQL/MariaDB, and OracleDB hold database row locks for
+PostgreSQL, MySQL/MariaDB, and Oracle hold database row locks for
 `Store.lock()`. SQLite instead takes a database-wide `BEGIN IMMEDIATE` write
 fence and returns the requested row under that fence. Relation options match
 `get()`, but only the requested base record is row-locked; related records are
@@ -495,7 +495,7 @@ migration code can do. JSONDB cannot be used as `migrations.db` because it
 cannot atomically prevent concurrent processes from executing the same body.
 Migration create, status, apply, upgrade and production startup reject that
 configuration before creating or reading a ledger or running a body. JSONDB
-remains available for ordinary Stores. If `migrations` is not configured,
+remains available for ordinary stores. If `migrations` is not configured,
 migrations are disabled.
 
 Once enabled, the workflow is:
@@ -838,7 +838,7 @@ export default Base.extend(User => {
 
 ## Bespoke SQL
 
-Use `db.sql` when an operation is clearer as raw SQL than as a Store query:
+Use `db.sql` when an operation is clearer as raw SQL than as a store query:
 
 ```ts
 import db from "@/config/db";

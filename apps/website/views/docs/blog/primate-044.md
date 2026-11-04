@@ -5,7 +5,7 @@ author: terrablue
 ---
 
 Today we're announcing Primate 0.44. This release makes upgrades easier, catches
-route mistakes during builds, and adds more flexible schemas, Store sequences
+route mistakes during builds, and adds more flexible schemas, store sequences
 and client navigation state.
 
 !!!
@@ -147,7 +147,7 @@ state][navigation-state].
 ## Resolve application aliases in config and migration builds
 
 Aliases from `compilerOptions.paths` now work when Primate loads configuration,
-Stores and migration inputs.
+stores and migration inputs.
 
 ```json
 {

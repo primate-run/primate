@@ -74,7 +74,7 @@ const Preferences = p({
 });
 ```
 
-These produce `OptionalType` and `DefaultType` wrappers. For Stores, a wrapper
+These produce `OptionalType` and `DefaultType` wrappers. For stores, a wrapper
 is persistent only when its inner schema is [Storable].
 
 ## Derived values
@@ -88,7 +88,7 @@ const FullName = p({
 }).derive(({ first, last }) => `${first} ${last}`);
 ```
 
-Derived schemas are validation-only and are not direct Store fields. Use
+Derived schemas are validation-only and are not direct store fields. Use
 [`p.async()`] for asynchronous object derivation.
 
 ## Strict and loose parsing

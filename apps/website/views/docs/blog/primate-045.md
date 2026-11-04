@@ -4,7 +4,7 @@ epoch: 1793793600000
 author: terrablue
 ---
 
-Primate 0.45 brings transactions to SQL Stores. Work across multiple Stores can
+Primate 0.45 brings transactions to SQL stores. Work across multiple stores can
 commit together or roll back together, with locking reads for changes that
 depend on current data. This draft also introduces in-process request testing
 and a broader API reference.
@@ -18,9 +18,9 @@ started.
 
 ## SQL transactions
 
-PostgreSQL, MySQL/MariaDB, OracleDB, and SQLite Stores can share a transaction
+PostgreSQL, MySQL/MariaDB, Oracle, and SQLite stores can share a transaction
 when they use the same database instance. There is no need to change imported
-Store modules or pass a transaction to every call. For example, lock an account
+store modules or pass a transaction to every call. For example, lock an account
 before checking its balance, then write the transfer and new balance together:
 
 ```ts
@@ -41,13 +41,13 @@ await tx.commit();
 ```
 
 `db.transaction()` starts the transaction; Primate does not start one around
-each request or Store call. `await tx.commit()` saves all its changes. If the
+each request or store call. `await tx.commit()` saves all its changes. If the
 scope ends without a commit, `await using` waits for rollback before the
 surrounding error handler runs. Nested transactions on the same database are
 rejected, and work that outlives the scope fails rather than silently running
 outside the transaction.
 
-PostgreSQL, MySQL/MariaDB, and OracleDB provide held row locks with their native
+PostgreSQL, MySQL/MariaDB, and Oracle provide held row locks with their native
 lock strengths. SQLite uses a database-wide `BEGIN IMMEDIATE` fence, so its
 `Store.lock()` returns the requested row under that fence rather than claiming
 a row-level lock. MemoryDB, JSONDB, and MongoDB do not support this transaction

@@ -44,6 +44,14 @@ export default oracledb({
 });
 ```
 
+## Transactions
+
+`db.transaction()` pins one Oracle connection for imported store operations,
+and `Store.lock()` holds `SELECT ... FOR UPDATE` until completion. Schema and
+DDL operations are outside the scoped store contract because Oracle DDL may
+commit implicitly. See the [Store transaction contract] for lifecycle and
+error behavior.
+
 ## Options
 
 | option   | type     | default       | description          |
@@ -59,13 +67,5 @@ export default oracledb({
 Primate connects using Oracle Easy Connect syntax in the form
 `host:port/service`, so the `database` option should be the service name exposed
 by your Oracle instance.
-
-## Scoped Store transactions
-
-`db.transaction()` pins one Oracle connection for imported Store operations,
-and `Store.lock()` holds `SELECT ... FOR UPDATE` until completion. Schema and
-DDL operations are outside the scoped Store contract because Oracle DDL may
-commit implicitly. See the [Store transaction contract] for lifecycle and
-error behavior.
 
 [Store transaction contract]: /api/store#sql-transactions

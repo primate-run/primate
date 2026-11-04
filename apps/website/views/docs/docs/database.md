@@ -14,7 +14,7 @@ Databases back stores. Define one in your project, map it to a path alias in
 | [SQLite](/docs/database/sqlite)         | in-memory/file | relational  |
 | [MySQL](/docs/database/mysql)           | DBMS           | relational  |
 | [PostgreSQL](/docs/database/postgresql) | DBMS           | relational  |
-| [OracleDB](/docs/database/oracle)       | DBMS           | relational  |
+| [Oracle](/docs/database/oracle)         | DBMS           | relational  |
 | [JSONDB](/docs/database/jsondb)         | JSON files     | document    |
 | [MongoDB](/docs/database/mongodb)       | DBMS           | document    |
 
@@ -122,14 +122,14 @@ network connection; it does not limit how long a query can wait for pool
 capacity. Omitted values preserve each driver's defaults. See the driver page
 for exact defaults and `idleTimeout: 0` behavior.
 
-Use `fork()` when work needs capacity and lifecycle independent from the Store
+Use `fork()` when work needs capacity and lifecycle independent from the store
 pool, such as a long transaction:
 
 ```ts
 const dedicated = db.fork({ pool: { max: 2 } });
 
 try {
-  // dedicated.client, dedicated.sql(), and Store operations use another pool
+  // dedicated.client, dedicated.sql(), and store operations use another pool
 } finally {
   await dedicated.close();
 }
@@ -143,7 +143,7 @@ close the fork. Call `close()` on every fork you create.
 
 For queries that don't fit the store API — complex joins, aggregates,
 database-specific functions, or raw DDL — all four SQL drivers (SQLite, MySQL,
-PostgreSQL, and OracleDB) expose `db.sql` for immediate execution:
+PostgreSQL, and Oracle) expose `db.sql` for immediate execution:
 
 ```ts
 import db from "@/config/db";
@@ -189,12 +189,12 @@ await db.sql("CREATE INDEX idx_users_age ON users (age)");
 ```
 
 Each `db.sql` call is a standalone operation. Writes commit before the returned
-promise resolves; `db.sql` does not join a Store transaction. If you manage a
+promise resolves; `db.sql` does not join a store transaction. If you manage a
 driver transaction through `db.client`, use that client consistently for every
 statement in the transaction rather than mixing in `db.sql` calls.
 
 Placeholder translation is handled automatically per driver — SQLite uses
-`$name`, while MySQL, PostgreSQL, and OracleDB use positional parameters. You
+`$name`, while MySQL, PostgreSQL, and Oracle use positional parameters. You
 always write `:name` and the driver does the rest. Parameter values are raw
 driver values; use explicit SQL conversion functions or `db.client` for
 driver-specific representations and behavior.

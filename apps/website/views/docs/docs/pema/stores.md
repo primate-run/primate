@@ -4,7 +4,7 @@ title: Pema and Stores
 
 # Pema and Stores
 
-A Primate Store schema needs both validation behavior and a persistent datatype.
+A Primate store schema needs both validation behavior and a persistent datatype.
 Pema calls a schema with that contract **Storable**.
 
 ```ts
@@ -24,12 +24,12 @@ export default store({
 });
 ```
 
-Pema parses and validates each value before a Store write. The database adapter
+Pema parses and validates each value before a store write. The database adapter
 uses each field's `datatype` to map it to its own storage representation.
 
 ## Compatibility
 
-| Schema family | Direct Store field? | Datatype |
+| Schema family | Direct store field? | Datatype |
 | --- | --- | --- |
 | `p.string` | Yes | `string` |
 | `p.boolean` | Yes | `boolean` |
@@ -47,10 +47,10 @@ uses each field's `datatype` to map it to its own storage representation.
 | Pure, unknown, null, undefined, function, symbol | No | Validation-only |
 | `derive()` result | No | Validation-only |
 
-Do not infer Store suitability merely because a schema has `parse()` or a useful
+Do not infer store suitability merely because a schema has `parse()` or a useful
 TypeScript type. `OptionalType` and `DefaultType` forward the inner datatype; a
 wrapper around a validation-only schema is still unsuitable and can fail when a
-Store asks for its datatype.
+store asks for its datatype.
 
 ## Structured JSON
 
@@ -68,7 +68,7 @@ The parsed output must be JSON-compatible. `p.json` does not turn `Date`, `URL`,
 
 ## Identifiers
 
-Primate Store keys support unsigned integers, UUIDs and manually supplied
+Primate store keys support unsigned integers, UUIDs and manually supplied
 strings:
 
 ```ts
@@ -84,7 +84,7 @@ key rules.
 
 ## Integer sequences
 
-Use `.sequence()` when a Store field needs a persistent, increasing unsigned
+Use `.sequence()` when a store field needs a persistent, increasing unsigned
 integer:
 
 ```ts
@@ -100,7 +100,7 @@ const Event = store({
 
 Sequences are available on `p.u8`, `p.u16`, `p.u32`, `p.u64` and `p.u128`.
 The field is optional when inserting but required on the returned and stored
-record. Ordinary Pema parsing still requires a value: `.sequence()` is Store
+record. Ordinary Pema parsing still requires a value: `.sequence()` is store
 metadata, not a context-free default.
 
 Generated values begin at `1`. The Store keeps a persistent high-water mark,
@@ -117,7 +117,7 @@ wrapping. `u64` and `u128` sequence values remain exact `bigint` values.
 
 ## Store-facing types
 
-Pema exports lower-level types used by Store implementations and generic code:
+Pema exports lower-level types used by store implementations and generic code:
 
 | Type | Purpose |
 | --- | --- |
@@ -126,13 +126,13 @@ Pema exports lower-level types used by Store implementations and generic code:
 | `DataType` | Datatype-to-JavaScript-value map |
 | `StoreSchema` | Property map whose values are Storable |
 | `StoreId<S>` | Parsed non-nullable `id` type |
-| `InferStore<S>` | Parsed Store shape with undefined fields optional |
+| `InferStore<S>` | Parsed store shape with undefined fields optional |
 | `InferStoreOut<S>` | Store output with required parsed `id` |
 | `Id` | String identifier helper |
 
-`pema/StoreType` is the public Store-schema class entrypoint used by Primate. It
+`pema/StoreType` is the public store-schema class entrypoint used by Primate. It
 parses complete records and exposes `partial()` for partial record parsing;
-applications normally receive Store types through `primate/store` rather than
+applications normally receive store types through `primate/store` rather than
 constructing `StoreType` directly. Its module also exports the `Serialized`
 type.
 

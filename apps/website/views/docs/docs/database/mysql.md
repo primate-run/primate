@@ -32,6 +32,14 @@ export default mysql({
 });
 ```
 
+## Transactions
+
+`db.transaction()` pins one pool connection for imported store operations.
+`Store.lock()` uses `SELECT ... FOR UPDATE`, so held row locks require a
+transactional storage engine such as InnoDB. MariaDB follows the same Primate
+contract. See the [Store transaction contract] for lifecycle and error
+behavior.
+
 ## Options
 
 | option   | type     | default       | description                     |
@@ -53,13 +61,5 @@ next cleanup pass. Omitted values preserve mysql2 defaults.
 Use `db.fork({ pool: { max: 2 } })` to create another pool that privately
 inherits the connection configuration. Close the fork when finished; its
 `close()` does not affect the parent pool.
-
-## Scoped Store transactions
-
-`db.transaction()` pins one pool connection for imported Store operations.
-`Store.lock()` uses `SELECT ... FOR UPDATE`, so held row locks require a
-transactional storage engine such as InnoDB. MariaDB follows the same Primate
-contract. See the [Store transaction contract] for lifecycle and error
-behavior.
 
 [Store transaction contract]: /api/store#sql-transactions

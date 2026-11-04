@@ -49,7 +49,7 @@ export default app.migrate({
 The ID is the migration's identity; its descriptive filename no longer controls
 ordering. `parents` records the heads that existed when the migration was
 authored. Migration bodies remain general application upgrade code even though
-generated migrations commonly update Store schemas.
+generated migrations commonly update store schemas.
 
 Migration configuration consequently moves out of the database namespace and
 into the application configuration:
@@ -66,7 +66,7 @@ export default config({
 The database stores the durable execution ledger but does not restrict what a
 migration may do. JSONDB is no longer accepted as the migration-ledger database
 because it cannot atomically exclude concurrent migration processes; it remains
-available for ordinary Stores. The CLI commands now share the `migration`
+available for ordinary stores. The CLI commands now share the `migration`
 namespace:
 
 ```bash
@@ -78,7 +78,7 @@ npx primate migration apply
 Creation uses every current graph head as a parent. When merged branches leave
 multiple heads but there is no schema difference, it automatically writes a
 merge-only declaration without a `run` function. This also works for
-applications without Store files.
+applications without store files.
 
 Before anything runs, Primate validates the complete graph and ledger. It
 rejects malformed or duplicate IDs, missing parents, cycles, multiple or
@@ -204,7 +204,7 @@ It is a creation-time default, not a timestamp that updates after parsing or
 persistence. See [Built-in values][pema-values].
 
 The website now has a dedicated [Pema reference][pema] for schema families,
-composition, structured errors and Store persistence compatibility.
+composition, structured errors and store persistence compatibility.
 
 ## Insert records in one atomic batch
 
@@ -226,7 +226,7 @@ input records are not mutated. Passing an empty array returns `[]` without
 contacting the database.
 
 Bulk insertion has one portable all-or-nothing contract across MemoryDB,
-JSONDB, SQLite, PostgreSQL, MySQL, OracleDB and MongoDB. A validation error,
+JSONDB, SQLite, PostgreSQL, MySQL, Oracle and MongoDB. A validation error,
 duplicate key or other database constraint failure leaves the batch
 uninserted. Concurrent batches also receive distinct generated keys, although
 failed and concurrent writes may leave gaps in a generated sequence.
@@ -244,7 +244,7 @@ deployment requirement. See [Stores][store-insertion].
 
 ## PostgreSQL stores native JSONB values
 
-PostgreSQL Store fields declared with `p.json()` now preserve their native
+PostgreSQL store fields declared with `p.json()` now preserve their native
 `JSONB` shape. Primate delegates serialization to the PostgreSQL driver instead
 of serializing a value before the driver sees it. Objects, arrays and string,
 number and boolean scalars are consequently encoded exactly once, so JSONB
@@ -275,7 +275,7 @@ const users = await db.sql({
 ```
 
 Named placeholders remain portable across SQLite, MySQL, PostgreSQL and
-OracleDB. Primate checks that parameter keys and placeholders match, then hands
+Oracle. Primate checks that parameter keys and placeholders match, then hands
 the values to the driver's binding mechanism. PostgreSQL parsing also accounts
 for quoted strings, escaped quotes and dollar-quoted bodies when finding
 placeholders.
@@ -395,7 +395,7 @@ without requiring a separate package build first.
 
 ### Inspect PostgreSQL JSONB strings
 
-Primate 0.42 double-serialized `p.json()` Store values in PostgreSQL. Reads
+Primate 0.42 double-serialized `p.json()` store values in PostgreSQL. Reads
 parsed the extra layer and could hide that objects and arrays were physically
 stored as JSONB strings. In 0.43, new writes use native JSONB shapes and reads
 preserve genuine JSON strings.

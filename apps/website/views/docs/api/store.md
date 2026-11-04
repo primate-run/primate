@@ -402,7 +402,7 @@ followed by a separate read. Relations requested with `with` are returned but
 are not implicitly row-locked. SQLite is the exception at the storage level:
 its existing transaction fence excludes writes across the database.
 
-The key is validated against the Store schema. The promise resolves with the
+The key is validated against the store schema. The promise resolves with the
 record when the backend's lock or write fence is held and rejects if the row
 does not exist.
 Calling `lock()` without a live transaction rejects with
@@ -544,7 +544,7 @@ extend<A extends Dict>(extensor: (This: this) => A): this & A;
 
 `extensor` receives the current store. The new instance keeps its schema,
 database, table, migration setting, and identity. An extension key cannot
-replace an existing Store member.
+replace an existing store member.
 
 ```ts
 const PublishedPost = Post.extend(This => ({
@@ -566,8 +566,8 @@ The result describes stored fields; relation descriptors are excluded.
 
 ## SQL transactions
 
-PostgreSQL, MySQL/MariaDB, OracleDB, and SQLite support transactions on the
-database supplied to a Store:
+PostgreSQL, MySQL/MariaDB, Oracle, and SQLite support transactions on the
+database supplied to a store:
 
 ```ts api-types
 interface TransactionalDB extends DB {
@@ -602,7 +602,7 @@ await tx.commit();
 ```
 
 Only `db.transaction()` starts a transaction. Primate does not automatically
-start one for a request or Store operation. Every Store using that exact
+start one for a request or store operation. Every store using that exact
 database instance in the current asynchronous context routes its reads,
 relations, writes, batches, generated keys, and sequences through the pinned
 transaction executor. Schema creation, deletion, introspection, and alteration
@@ -627,8 +627,8 @@ Locking differs by backend:
   foreign-key insert may take a compatible key-share lock.
 - MySQL and MariaDB use `SELECT ... FOR UPDATE`; held row locks require a
   transactional storage engine such as InnoDB.
-- OracleDB uses `SELECT ... FOR UPDATE`. Oracle DDL may commit implicitly and is
-  not part of the scoped Store contract.
+- Oracle uses `SELECT ... FOR UPDATE`. Oracle DDL may commit implicitly and is
+  not part of the scoped store contract.
 - SQLite begins with `BEGIN IMMEDIATE`. Its fence is database-wide; `lock()`
   reads and returns the row under that existing fence rather than adding a
   row-level lock.

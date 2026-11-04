@@ -48,7 +48,7 @@ const Point = p.is((value): value is Point => {
 ```
 
 The predicate is the validation contract. `IsType` supports `optional()` and
-`default()` but does not define a Store datatype.
+`default()` but does not define a store datatype.
 
 Primitive schemas offer `check()` when a type has already been parsed and only
 an additional boolean condition is needed.
@@ -78,13 +78,13 @@ External.parse(42); // accepted and typed as { id: string }
 ```
 
 Use these only at a boundary that is already trusted. `PureType` and
-`UnknownType` are not Store fields.
+`UnknownType` are not store fields.
 
 ## Functions and symbols
 
 `p.function` accepts functions and returns `FunctionType`; `p.symbol` accepts
 symbols. These schemas are useful for configuration and in-memory contracts,
-but cannot be persisted directly by a Store.
+but cannot be persisted directly by a store.
 
 Most schemas on this page are validation-only. For structured persistent data,
 use [`p.json(inner)`] when the parsed value is JSON-compatible.

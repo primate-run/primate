@@ -27,7 +27,7 @@ their names and capabilities are not guaranteed to match TypeScript Pema.
 ## Validation and persistence
 
 Every Pema schema describes parsing behavior. A smaller set is also
-**Storable**: it exposes a database datatype that a Primate Store can map to a
+**Storable**: it exposes a database datatype that a Primate store can map to a
 column or document field.
 
 ```ts
@@ -39,7 +39,7 @@ schema: {
 ```
 
 Ordinary objects, arrays, unions and derived schemas are useful validation
-schemas, but they are not direct Store fields. Wrap JSON-compatible structured
+schemas, but they are not direct store fields. Wrap JSON-compatible structured
 data in `p.json(inner)` when it should occupy one persistent JSON field. See
 [Pema and Stores] for the complete compatibility table and [Stores] for keys,
 CRUD, relations and migrations.
@@ -56,7 +56,7 @@ CRUD, relations and migrations.
 | Arrays, tuples, records and JSON | [Collections] |
 | Unions and custom predicates | [Composition] |
 | Issues and JSON Pointer paths | [Errors] |
-| Persistent Store fields | [Pema and Stores] |
+| Persistent store fields | [Pema and Stores] |
 
 For framework integration, [Input validation] explains request bodies, query
 parameters, headers and route schemas. Pema itself only requires a value and a

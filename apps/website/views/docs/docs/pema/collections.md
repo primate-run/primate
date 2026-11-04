@@ -77,7 +77,7 @@ Storable with datatype `json`. It removes object properties whose value is
 
 Use `p.json().dict()` when the top-level value must be an object rather than an
 array or primitive, while keeping the same nested JSON validation, omission of
-`undefined` object properties and `json` Store datatype:
+`undefined` object properties and `json` store datatype:
 
 ```ts
 const Permissions = p.json().dict(); // Record<string, JSONValue>
