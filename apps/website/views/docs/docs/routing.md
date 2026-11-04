@@ -121,6 +121,17 @@ This ensures static > required > optional. If nothing matches, it's a 404.
 
 ### Rules for clean setups
 Primate checks for ambiguities at startup and errors out if found.
+- **Lowercase URL identity** — Route filenames and directory names can use any
+  case, but their URL paths are always lowercase: `Route.ts` maps to `/route`,
+  `ExtendedRoute.kt` to `/extendedroute`, and
+  `extended-route/Index.kt` to `/extended-route`. No hyphens are inserted or
+  removed, so `/extendedroute` and `/extended-route` remain different paths.
+  Static request segments match regardless of case; captured dynamic values
+  and declared parameter names retain their original case.
+- **No canonical duplicates** — `Route.ts` and `route.js`, or `Route.ts` and
+  `route/index.ts`, cannot coexist even if they declare different HTTP methods.
+  Build errors show the lowercase conflicting route and original source names;
+  source filenames/import paths are never changed.
 - **One of each dynamic kind per level** — A single-segment route (`[id]`)
   may sit beside one rest route (`[...rest]`), but two single-segment routes or
   two rest routes at the same level are ambiguous.

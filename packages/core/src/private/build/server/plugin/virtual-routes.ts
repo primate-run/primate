@@ -1,9 +1,13 @@
 import type BuildApp from "#build/App";
+import canonical from "#route/canonical";
+import FileRouter from "#route/FileRouter";
+import E from "#route/file-router-errors";
+import group from "#route/group";
 import type { FileInfo } from "@rcompat/fs";
 import type { Plugin } from "esbuild";
 
 function is_hook_file(p: string) {
-  const basename = p.split("/").at(-1) ?? p;
+  const basename = canonical(p.split("/").at(-1) ?? p);
   return basename === "+hook" || basename.startsWith("+hook.");
 }
 
@@ -37,6 +41,33 @@ function plugin_server_virtual_routes(app: BuildApp): Plugin {
           recursive: true,
         });
 
+        const entries = route_files.map(file => ({
+          path: app.basename(file, routes_path),
+          source: file.relativeTo(routes_path).replaceAll("\\", "/"),
+        }));
+        // Scoped specials are not URL endpoints: retain their group directory
+        // in the identity, so root/group/sibling bindings can coexist.
+        const identities = Map.groupBy(entries, entry =>
+          entry.path.split("/").at(-1)?.startsWith("+") === true
+            ? group.special_id(entry.path)
+            : group.route_id(entry.path));
+        for (const [route, duplicates] of [...identities].toSorted()) {
+          if (duplicates.length > 1) {
+            throw E.route_collision(route,
+              duplicates.map(({ source }) => source).toSorted());
+          }
+        }
+        // Validate before imports select the first matching extension.
+        FileRouter.init({
+          extensions: route_extensions,
+          specials: {
+            error: { recursive: false },
+            layout: { recursive: true },
+            hook: { recursive: true },
+          },
+        }, entries.map(entry => entry.path),
+        entries.map(entry => entry.source));
+
         const contents = `
           ${route_files.map((file, i) => {
           const path = app.basename(file, app.path.routes);
@@ -53,7 +84,8 @@ function plugin_server_virtual_routes(app: BuildApp): Plugin {
                  );
                }`;
           return `${validate}
-            routes.push(["${path}", route${i}]);`;
+            routes.push([${JSON.stringify(path)}, route${i},
+              ${JSON.stringify(file.relativeTo(app.path.routes))}]);`;
         }).join("\n")}
           export default routes;
         `;

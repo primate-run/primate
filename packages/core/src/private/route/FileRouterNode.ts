@@ -1,4 +1,5 @@
 import E from "#route/file-router-errors";
+import canonical from "#route/canonical";
 import group from "#route/group";
 import type MatchedRoute from "#route/MatchedRoute";
 import type { Dict } from "@rcompat/type";
@@ -45,6 +46,7 @@ export default class FileRouterNode {
   #segment: string;
   #type: symbol;
   #path?: string;
+  #source?: string;
   static #config: NodeConfig;
   #statics: FileRouterNode[] = [];
   #dynamics: FileRouterNode[] = [];
@@ -59,11 +61,23 @@ export default class FileRouterNode {
     return this.#config;
   }
 
-  constructor(parent: FileRouterNode | null, segment: string, path?: string) {
+  constructor(
+    parent: FileRouterNode | null,
+    segment: string,
+    path?: string,
+    source?: string,
+  ) {
     this.#parent = parent;
     this.#type = to_type(segment);
-    this.#segment = segment.startsWith("[[") ? segment.slice(1, -1) : segment;
+    const value = segment.startsWith("[[") ? segment.slice(1, -1) : segment;
+    // Preserve dynamic identifiers; fold static paths, special names, and
+    // group scope identifiers independently of physical source paths.
+    this.#segment = this.#type === STATIC || this.#type === SPECIAL
+      || this.#type === GROUP
+      ? canonical(value)
+      : value;
     this.#path = path;
+    this.#source = source;
   }
 
   get parent() {
@@ -76,6 +90,31 @@ export default class FileRouterNode {
 
   get path() {
     return this.#path;
+  }
+
+  get source() {
+    return this.#source ?? this.#path;
+  }
+
+  get route() {
+    const parts: string[] = [];
+    let parent = this.#parent;
+    if (is.null(parent)) return "/";
+    parts.unshift(this.#segment);
+    while (!is.null(parent.#parent)) {
+      parts.unshift(parent.#segment);
+      parent = parent.#parent;
+    }
+    return this.#type === SPECIAL
+      ? group.special_id(parts.join("/"))
+      : group.route_id(parts.join("/"));
+  }
+
+  sources(): string[] {
+    return [
+      ...(is.defined(this.source) ? [this.source] : []),
+      ...this.#children.flatMap(child => child.sources()),
+    ];
   }
 
   get type() {
@@ -174,8 +213,8 @@ export default class FileRouterNode {
     return parent.collect(collected, recursed);
   }
 
-  filed(segment: string, path: string) {
-    const child = new FileRouterNode(this, segment, path);
+  filed(segment: string, path: string, source = path) {
+    const child = new FileRouterNode(this, segment, path, source);
     if (child.type === SPECIAL) this.#specials.push(child);
     else if (child.type === GROUP) this.#groups.push(child);
     else if (child.dynamic) this.#dynamics.push(child);
@@ -189,7 +228,10 @@ export default class FileRouterNode {
       : type === GROUP
       ? this.#groups
       : this.#dynamics;
-    const existing = children.find(child => child.#segment === segment);
+    const key = type === STATIC || type === GROUP
+      ? canonical(segment)
+      : segment;
+    const existing = children.find(child => child.#segment === key);
     if (is.defined(existing)) return existing;
     const interim = new FileRouterNode(this, segment);
     if (interim.type === STATIC) this.#statics.push(interim);
@@ -201,7 +243,8 @@ export default class FileRouterNode {
   next(parts: string[], params: Params, allow_index = true): Match {
     if (parts.length === 0) return undefined;
     const [first] = parts;
-    const static_child = this.#statics.find(child => child.#segment === first);
+    const static_child = this.#statics.find(child =>
+      child.#segment === canonical(first));
     const candidates = is.undefined(static_child) ? [] : [static_child];
     candidates.push(...this.#groups, ...this.#ranked_dynamics());
     for (const child of candidates) {
@@ -218,7 +261,7 @@ export default class FileRouterNode {
   return(parts: string[], params: Params, path = this.#path): Match {
     const segment = this.#segment;
     const specials = this.collect();
-    if (parts.length > 0 && segment === parts[0]) {
+    if (parts.length > 0 && segment === canonical(parts[0])) {
       return { params, path: path as string, segment, specials };
     }
     if (parts.length === 0) {
@@ -267,7 +310,9 @@ export default class FileRouterNode {
   #match_recurse(parts: string[], params: Params, allow_index: boolean) {
     if (parts.length === 0) return undefined;
     const [first, ...rest] = parts;
-    if (this.#segment === first) return this.next(rest, params, allow_index);
+    if (this.#segment === canonical(first)) {
+      return this.next(rest, params, allow_index);
+    }
     if (this.catch) {
       const key = this.#segment.slice(1, -1);
       const next = { ...params, [key]: decode_param(first) };
@@ -308,22 +353,33 @@ export default class FileRouterNode {
   }
 
   unique() {
-    const counts = this.#children.reduce((acc, child) => {
-      const key = `${child.#segment}::${child.#type.toString()}`;
-      acc[key] = (acc[key] ?? 0) + 1;
-      return acc;
-    }, {} as Dict<number>);
-    for (const [key, count] of Object.entries(counts)) {
-      if (count > 1) throw E.double_route(key.split("::")[0]);
+    const children = this.#children;
+    for (const child of children) {
+      const duplicates = children.filter(candidate =>
+        candidate.#segment === child.#segment
+        && candidate.#type === child.#type);
+      if (duplicates.length > 1) {
+        throw E.double_route(child.route,
+          duplicates.flatMap(node => node.sources()).toSorted());
+      }
     }
     const has_optionals = this.optionals().length > 0;
-    if (has_optionals && this.has_path) throw E.double_route(this.#segment);
+    if (has_optionals && this.has_path) {
+      throw E.double_route(group.route_id(this.#path!),
+        [this.source!, ...this.optionals().map(node => node.source!)]
+          .toSorted());
+    }
     for (const child of this.statics()) {
       if (child.#segment === "index" && is.defined(child.#path)) {
         if (this.#type === STATIC && this.has_path) {
-          throw E.double_route(this.#segment);
+          throw E.double_route(group.route_id(this.#path!),
+            [this.source!, child.source!].toSorted());
         }
-        if (has_optionals) throw E.double_route(this.#segment);
+        if (has_optionals) {
+          throw E.double_route(group.route_id(child.#path!),
+            [child.source!, ...this.optionals().map(node => node.source!)]
+              .toSorted());
+        }
       }
     }
   }

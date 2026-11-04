@@ -2,6 +2,12 @@ import test from "@primate/test";
 
 const browser = test.backend(import.meta.dirname);
 
+test.case("Go source casing yields lowercase routes", async assert => {
+  await using tab = await browser.open();
+  assert(await tab.text("/casepath/route")).equals("go-case");
+  assert(await tab.text("/CasePath/Route")).equals("go-case");
+});
+
 test.case("Go session errors propagate through async routes", async assert => {
   await using tab = await browser.open();
   const response = await tab.fetch("/session/invalid");

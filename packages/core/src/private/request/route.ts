@@ -1,4 +1,5 @@
 import E from "#errors";
+import canonical from "#route/canonical";
 import type { RequestErrorPhase } from "#module/RequestError";
 import type RequestHook from "#module/RequestHook";
 import handle_error from "#request/error";
@@ -97,14 +98,18 @@ export default async function (app: ServeApp, partial_request: RequestFacade) {
     }
 
     if (is.undefined(route)) {
-      app.log.trace`no route for pathname ${partial_request.url.pathname}`;
+      const pathname = canonical(partial_request.url.pathname);
+      app.log.trace`no route for pathname ${pathname}`;
       return response_error()(app, {}, partial_request) as Response;
     }
 
-    const { errors, hooks = [], layouts, handler, is_head, path } = route;
+    const {
+      errors, hooks = [], layouts, handler, is_head, path,
+      canonical: route_id,
+    } = route;
 
     errorRoute = errors[0];
-    route_path = path;
+    route_path = route_id;
 
     const internal_hooks = app.route_hooks.map(wrap_hook);
     const route_hooks = hooks.map(wrap_hook);

@@ -73,13 +73,13 @@ function connect<R>(handlers: RouteMetadata, path: string): R {
   ) as R;
 }
 
-function hydrate<R>(path: string): R {
+function hydrate<R>(route: string, path = route): R {
   const hydration = document.getElementById("hydration")?.textContent;
   if (is.undefined(hydration)) return connect({}, path);
   const data = JSON.parse(hydration) as {
     routes?: Record<string, RouteMetadata>;
   };
-  return connect(data.routes?.[path] ?? {}, path);
+  return connect(data.routes?.[route] ?? {}, path);
 }
 
 const client = { connect, hydrate };

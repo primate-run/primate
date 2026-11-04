@@ -58,6 +58,7 @@ function matched(overrides: Record<string, unknown> = {}) {
     hooks: [],
     is_head: false,
     layouts: [],
+    canonical: "/users/[id]",
     path: "/users/[id]",
     request: request(),
     ...overrides,
@@ -100,6 +101,17 @@ for (const phase of ["match", "handler", "layout", "render"] as const) {
     assert(events[0].route).equals("/users/[id]");
   });
 }
+
+test.case("observed errors report canonical routes", async assert => {
+  const events: RequestError[] = [];
+  const app = fake(async () => matched({
+    path: "Users/[UserID]",
+    canonical: "/users/[userid]",
+    handler: () => { throw new Error("failed"); },
+  }), events);
+  await route(app as any, request());
+  assert(events[0].route).equals("/users/[userid]");
+});
 
 test.case("does not run layouts for plain responses", async assert => {
   let calls = 0;

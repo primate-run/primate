@@ -109,6 +109,15 @@ does not send a cookie; a committed change can still be attached to an error
 response. Outside a transaction, an awaited write commits independently, and
 HTTP delivery cannot be atomic with a SQL commit.
 
+Route paths now have one lowercase identity across backends. Source files keep
+their exact names: `Route.js` maps to `/route`, `ExtendedRoute.kt` maps to
+`/extendedroute` (not `/extended-route`), and `extended-route/Index.kt` maps to
+`/extended-route`. Static matching is case-insensitive, while dynamic values
+retain their spelling. A build now rejects files that resolve to the same
+lowercase route, even across extensions or HTTP methods. Before upgrading,
+rename or remove case-only duplicates and route/index conflicts; filenames in
+collision diagnostics preserve their original case.
+
 The Python SDK now requires Python 3.14 or later, and the Ruby SDK requires Ruby
 4.0 or later. Upgrade those runtimes before installing the corresponding 0.45
 backend SDK releases.

@@ -2,8 +2,12 @@ import error from "@rcompat/error";
 
 const t = error.template;
 
-function double_route(route: string) {
-  return t`double route ${route}`;
+function double_route(route: string, files: string[] = []) {
+  return t`double route ${route}: ${files.join(", ")}`;
+}
+
+function route_collision(route: string, files: string[]) {
+  return t`route collision at ${route}: ${files.join(", ")}`;
 }
 
 function optional_route(route: string) {
@@ -28,6 +32,7 @@ function group_collision(path: string, files: string[]) {
 
 const errors = error.coded({
   double_route,
+  route_collision,
   optional_route,
   rest_route,
   double_param,

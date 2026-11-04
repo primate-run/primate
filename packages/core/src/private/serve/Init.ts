@@ -27,7 +27,7 @@ type ServeInit = {
   views?: [string, Import][];
   pages?: [string, string][];
   facade: AppFacade;
-  routes: [string, Route | RequestHook][];
+  routes: [string, Route | RequestHook, string?][];
   mode: Mode;
   target: string;
   log: typeof logger.Schema.infer;

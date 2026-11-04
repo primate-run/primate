@@ -20,6 +20,7 @@ import RequestBag from "#request/RequestBag";
 import body_patch from "#request/body-patch";
 import type RequestFacade from "#request/RequestFacade";
 import FileRouter from "#route/FileRouter";
+import canonical from "#route/canonical";
 import group from "#route/group";
 import RouteFailure from "#request/RouteFailure";
 import route from "#request/route";
@@ -157,6 +158,16 @@ export default class ServeApp extends App {
     this.#serve_assets = init.assets;
     this.#templates = init.templates;
 
+    this.#router = FileRouter.init({
+      extensions: [".js"],
+      specials: {
+        error: { recursive: false },
+        layout: { recursive: true },
+        hook: { recursive: true },
+      },
+    }, init.routes.map(s => s[0]),
+    init.routes.map(([path, , source]) => source ?? path));
+
     for (const [path, registered] of init.routes) {
       if (is_request_hook(registered)) {
         router.setHook(path, registered);
@@ -178,17 +189,9 @@ export default class ServeApp extends App {
       } : {},
     });
 
-    this.#router = FileRouter.init({
-      extensions: [".js"],
-      specials: {
-        error: { recursive: false },
-        layout: { recursive: true },
-        hook: { recursive: true },
-      },
-    }, init.routes.map(s => s[0]));
     this.#route_metadata = Object.fromEntries(
       init.routes.map(([path, routes]) => [
-        `/${group.route_path(path)}`,
+        group.route_id(path),
         Object.fromEntries(Object.entries(routes).map(([method, value]) => {
           return [method, { contentType: value.options.contentType }];
         })),
@@ -575,7 +578,7 @@ export default class ServeApp extends App {
   }
 
   async route(request: RequestFacade) {
-    const pathname = normalize(request.url.pathname);
+    const pathname = canonical(normalize(request.url.pathname));
     const matched = this.router.match(request.original);
     if (is.undefined(matched)) {
       this.log.trace`no ${request.method} route to ${pathname}`;
@@ -611,7 +614,7 @@ export default class ServeApp extends App {
       const route_path = methods[actual_method];
 
       if (is.undefined(route_path)) {
-        this.log.trace`${matched.path} has no method ${method}`;
+        this.log.trace`${matched.route} has no method ${method}`;
         return undefined;
       }
       const handler = route_path.handler;
@@ -660,9 +663,10 @@ export default class ServeApp extends App {
       return {
         errors, hooks, layouts, handler, request: refined, is_head,
         path: matched.path,
+        canonical: matched.route,
       };
     } catch (cause) {
-      throw new RouteFailure(cause, matched.path);
+      throw new RouteFailure(cause, matched.route);
     }
   }
 

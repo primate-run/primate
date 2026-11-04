@@ -1,4 +1,5 @@
 import E from "#route/file-router-errors";
+import canonical from "#route/canonical";
 import FileRouterNode from "#route/FileRouterNode";
 import group from "#route/group";
 import dict from "@rcompat/dict";
@@ -25,6 +26,7 @@ type RoutePattern = {
 type RouteCandidate = {
   grouped: boolean;
   path: string;
+  source: string;
   pattern: RoutePattern;
 };
 
@@ -92,17 +94,18 @@ export default class FileRouter {
     this.#root = new FileRouterNode(null, "$");
   }
 
-  #add(node: FileRouterNode, parts: string[], path: string) {
+  #add(node: FileRouterNode, parts: string[], path: string, source: string) {
     const names = parts.filter(part => part.startsWith("["))
       .map(part => part.replace(/\[|\]|\.{3}/gu, ""));
     const seen = new Set<string>();
     for (const name of names) {
-      if (seen.has(name)) throw E.double_param(name);
-      seen.add(name);
+      const key = canonical(name);
+      if (seen.has(key)) throw E.double_param(key);
+      seen.add(key);
     }
     const [first, ...rest] = parts;
-    if (parts.length === 1) node.filed(first, path);
-    else this.#add(node.interim(first), rest, path);
+    if (parts.length === 1) node.filed(first, path, source);
+    else this.#add(node.interim(first), rest, path, source);
   }
 
   #normalize(pathname: string) {
@@ -111,22 +114,33 @@ export default class FileRouter {
       ? deslashed.slice(0, -1)
       : deslashed;
     const segments = detrailed.split("/").filter(Boolean);
-    return segments.at(-1) === "index" && segments.at(-2) !== "index"
-      ? segments.slice(0, -1)
-      : segments;
+    return segments;
   }
 
   match(request: Request) {
     const segments = this.#normalize(new URL(request.url).pathname);
     const exact = this.#root.match(segments);
-    if (is.defined(exact)) return exact;
+    if (is.defined(exact)) {
+      return { ...exact, route: group.route_id(exact.path) };
+    }
+    // Resolve a trailing index as an alias only after giving dynamic routes
+    // the original segment (and its original casing) a chance to match.
+    if (canonical(segments.at(-1) ?? "") === "index"
+      && canonical(segments.at(-2) ?? "") !== "index") {
+      const alias = this.#root.match(segments.slice(0, -1));
+      if (is.defined(alias)) {
+        return { ...alias, route: group.route_id(alias.path) };
+      }
+    }
     const index = this.#root.match([...segments, "index"], {}, false);
-    if (index?.segment === "index") return index;
+    if (index?.segment === "index") {
+      return { ...index, route: group.route_id(index.path) };
+    }
   }
 
-  init(objects: string[]) {
+  init(objects: string[], sources: string[] = objects) {
     const routes: RouteCandidate[] = [];
-    for (const path of objects) {
+    for (const [index, path] of objects.entries()) {
       const parts = fs.webpath(path).split("/");
       for (const part of parts) {
         if (group.resembles_route_group(part) && !group.is_route_group(part)) {
@@ -139,10 +153,13 @@ export default class FileRouter {
         routes.push({
           grouped: is.defined(group.route_group(path)),
           path,
+          source: sources[index],
           pattern,
         });
       }
     }
+    routes.sort((a, b) => a.source < b.source ? -1
+      : a.source > b.source ? 1 : 0);
     for (let index = 0; index < routes.length; index++) {
       const route = routes[index];
       const conflicts = routes.filter((candidate, candidate_index) =>
@@ -150,26 +167,36 @@ export default class FileRouter {
         && (route.grouped || candidate.grouped)
         && patterns_overlap(route.pattern, candidate.pattern));
       if (conflicts.length > 0) {
-        const files = [route.path, ...conflicts.map(({ path }) => path)];
+        const files = [route.source, ...conflicts.map(({ source }) => source)]
+          .toSorted();
         throw E.group_collision(group.route_key(route.path), files);
       }
     }
-    for (const path of objects.toSorted((a, b) => a.localeCompare(b))) {
-      this.#add(this.#root, fs.webpath(path).split("/"), path);
+    for (const { path, source } of objects.map((object, index) => ({
+      path: object, source: sources[index],
+    })).toSorted((a, b) => a.source < b.source ? -1
+      : a.source > b.source ? 1 : 0)) {
+      this.#add(this.#root, fs.webpath(path).split("/"), path, source);
     }
     this.#root.check(node => {
       node.unique();
       const dynamics = node.dynamics();
       const catches = dynamics.filter(dynamic => dynamic.catch);
       const rests = dynamics.filter(dynamic => dynamic.rest);
-      if (catches.length > 1) throw E.double_route(catches[1].segment);
-      if (rests.length > 1) throw E.double_route(rests[1].segment);
+      if (catches.length > 1) {
+        throw E.double_route(catches[1].route,
+          catches.flatMap(child => child.sources()).toSorted());
+      }
+      if (rests.length > 1) {
+        throw E.double_route(rests[1].route,
+          rests.flatMap(child => child.sources()).toSorted());
+      }
       for (const dynamic of dynamics) {
         if (dynamic.optional && !dynamic.leaf) {
-          throw E.optional_route(dynamic.segment);
+          throw E.optional_route(dynamic.route);
         }
         if (dynamic.rest && !dynamic.leaf) {
-          throw E.rest_route(dynamic.segment);
+          throw E.rest_route(dynamic.route);
         }
       }
       return true;
@@ -197,8 +224,8 @@ export default class FileRouter {
       .some(({ segment }) => segment.slice(1) === special));
   }
 
-  static init(config: Partial<Config>, objects: string[]) {
-    return new FileRouter(config).init(objects);
+  static init(config: Partial<Config>, objects: string[], sources?: string[]) {
+    return new FileRouter(config).init(objects, sources);
   }
 
   static load(config: Partial<Config>) {

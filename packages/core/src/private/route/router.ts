@@ -1,4 +1,6 @@
 import E from "#errors";
+import canonical from "#route/canonical";
+import group from "#route/group";
 import type RequestHook from "#module/RequestHook";
 import type RouteHandler from "#route/Handler";
 import type RouteOptions from "#route/Options";
@@ -9,7 +11,7 @@ import type { Dict } from "@rcompat/type";
 import is from "@rcompat/is";
 
 function is_hook_file(p: string) {
-  const basename = p.split("/").at(-1) ?? p;
+  const basename = canonical(p.split("/").at(-1) ?? p);
   return basename === "+hook" || basename.startsWith("+hook.");
 }
 
@@ -37,7 +39,8 @@ class Router {
       const missing = expected.filter(k => !declared.includes(k));
       const extra = declared.filter(k => !expected.includes(k));
       if (missing.length > 0 || extra.length > 0) {
-        throw E.build_path_schema_mismatch(path, method, expected, declared);
+        throw E.build_path_schema_mismatch(
+          group.route_id(path), method, expected, declared);
       }
     }
 
@@ -45,10 +48,10 @@ class Router {
       const keys = Object.keys(options.query.properties);
       const by_case = Map.groupBy(keys, key => key.toLowerCase());
       const collisions = [...by_case.values()]
-        .filter(group => group.length > 1);
+        .filter(colliding => colliding.length > 1);
       if (collisions.length > 0) {
         throw E.build_query_schema_key_collision(
-          path,
+          group.route_id(path),
           method,
           collisions.flat(),
         );

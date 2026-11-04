@@ -2,6 +2,13 @@ import test from "@primate/test";
 
 const browser = test.backend(import.meta.dirname);
 
+test.case("Python source casing does not change the canonical route",
+  async assert => {
+    await using tab = await browser.open();
+    assert(await tab.text("/casepath/route")).equals("python-case");
+    assert(await tab.text("/CasePath/Route")).equals("python-case");
+  });
+
 test.case("Python session errors propagate through the async route",
   async assert => {
     await using tab = await browser.open();

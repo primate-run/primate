@@ -5,6 +5,19 @@ const browser = test.backend(import.meta.dirname);
 
 test.backend.async(browser);
 
+test.case("PascalCase sources use lowercase routes, not kebab aliases",
+  async assert => {
+    await using tab = await browser.open();
+    assert(await tab.text("/pascaldir")).equals("index");
+    assert(await tab.text("/PascalDir/INDEX")).equals("index");
+    assert(await tab.text("/pascaldir/extendedroute"))
+      .equals("extendedroute");
+    assert(await tab.text("/pascaldir/extended-route"))
+      .equals("extended-route");
+    assert(await tab.json("/PASCALDIR/MiXeD"))
+      .equals({ value: "MiXeD" });
+  });
+
 test.case("session Store joins the same SQLite transaction", async assert => {
   await using tab = await browser.open();
   const rolled_back = await tab.fetch("/session/tx-create");

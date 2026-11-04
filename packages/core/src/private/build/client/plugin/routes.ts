@@ -56,11 +56,13 @@ export default function plugin_client_routes(app: BuildApp): Plugin {
       }, async args => {
         const file = fs.ref(args.path);
         const rel = (args.pluginData as { rel: string }).rel;
-        const pathname = group.route_path(rel);
+        const pathname = group.route_id(rel);
+        const pattern = group.route_pattern(rel);
         return {
           contents: `
             import client from "${internal_client}";
-            export default client.hydrate(${JSON.stringify(`/${pathname}`)});
+            export default client.hydrate(${JSON.stringify(pathname)},
+              ${JSON.stringify(`/${pattern}`)});
           `,
           loader: "js",
           resolveDir: app.root.path,

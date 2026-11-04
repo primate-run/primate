@@ -21,6 +21,8 @@ const updates: Updates = {
         "Upgrade Go backend environments to Go 1.27 or later.",
         "Await session create/get/try/set/destroy calls in routes and hooks; "
           + "update Go routes to use session.From(request) and handle errors.",
+        "Resolve route files that collide after lowercasing their URL paths, "
+          + "including case-only and route/index duplicates.",
       ],
     },
   },
