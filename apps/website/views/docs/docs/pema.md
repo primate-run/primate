@@ -20,9 +20,8 @@ const user = User.parse({ name: "Ada", age: 37 });
 // { name: string; age: number }
 ```
 
-Pema is the TypeScript package documented in this section. Primate's [Go],
-[Python] and [Ruby] backends have separate language-specific validation APIs;
-their names and capabilities are not guaranteed to match TypeScript Pema.
+Pema is the TypeScript package documented in this section. The Go, Python and
+Ruby backend SDKs do not bundle separate Pema implementations.
 
 ## Validation and persistence
 
@@ -62,9 +61,6 @@ For framework integration, [Input validation] explains request bodies, query
 parameters, headers and route schemas. Pema itself only requires a value and a
 schema with `parse()`.
 
-[Go]: /docs/backend/go#validation
-[Python]: /docs/backend/python#validation
-[Ruby]: /docs/backend/ruby#validation
 [Schemas]: /docs/pema/schemas
 [Strings]: /docs/pema/strings
 [Numbers and enums]: /docs/pema/numbers

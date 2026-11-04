@@ -5,8 +5,6 @@ package core
 import (
 	"fmt"
 	"maps"
-
-	"primate.run/go/pema"
 )
 
 type RequestBag struct {
@@ -49,14 +47,6 @@ func (rb *RequestBag) Try(key string) string {
 func (rb *RequestBag) Has(key string) bool {
 	_, exists := rb.contents[key]
 	return exists
-}
-
-func (rb *RequestBag) Parse(schema *pema.SchemaBuilder, coerce ...bool) (Dict, error) {
-	data := make(Dict)
-	for k, v := range rb.contents {
-		data[k] = v
-	}
-	return schema.Parse(data, coerce...)
 }
 
 func (rb *RequestBag) ToJSON() map[string]string {

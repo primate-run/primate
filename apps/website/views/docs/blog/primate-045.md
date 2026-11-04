@@ -91,6 +91,16 @@ package remains `primate-run`, and applications continue to import `primate`.
 Primate's Python fixture builds and installs the in-tree package for development
 and tests, while releases remain normal immutable Python package artifacts.
 
+The Go, Python, and Ruby SDKs no longer bundle their separate Pema
+implementations. Their request bags retain direct value access, but remove the
+Pema-specific `Parse` or `parse` methods. Before upgrading, remove imports of
+the backend SDK Pema modules and replace request-bag parsing with explicit value
+access plus the validation library appropriate for your application.
+
+The Python SDK now requires Python 3.14 or later, and the Ruby SDK requires Ruby
+4.0 or later. Upgrade those runtimes before installing the corresponding 0.45
+backend SDK releases.
+
 ## In-process tests
 
 The new `primate/test` harness builds and initializes the real application,

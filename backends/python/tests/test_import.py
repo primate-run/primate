@@ -24,6 +24,5 @@ class ImportTest(unittest.TestCase):
         "Session",
         "URL",
         "UploadedFile",
-        "pema",
       },
     )

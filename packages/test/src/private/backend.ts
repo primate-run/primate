@@ -38,10 +38,6 @@ function backend(dirname: string) {
     await using tab = await browser.open();
     assert(await tab.text("/request/query?foo=bar")).equals("bar");
     assert(await tab.text("/request/query?bar=foo")).equals("foo missing");
-    assert(await tab.json("/request/validate-query?foo=bar&baz=1"))
-      .equals({ foo: "bar", baz: 1 });
-    assert(await tab.text("/request/validate-query?foo=bar&baz=foo"))
-      .throws(Error);
   });
 
   test.case("redirected", async assert => {

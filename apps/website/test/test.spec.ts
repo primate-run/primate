@@ -1053,8 +1053,13 @@ test.case("update endpoint identifies release lines", async assert => {
   assert(current.status).equals(200);
   assert(await current.json()).equals({
     current: "0.44",
-    to: null,
-    todos: [],
+    to: "0.45",
+    todos: [
+      "Remove backend SDK Pema imports and replace request-bag parsing "
+        + "with explicit value access and application validation.",
+      "Upgrade Python backend environments to Python 3.14 or later and "
+        + "Ruby backend environments to Ruby 4.0 or later.",
+    ],
   });
 });
 

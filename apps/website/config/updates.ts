@@ -10,7 +10,17 @@ type Updates = {
 
 const updates: Updates = {
   current: "0.44",
-  transitions: {},
+  transitions: {
+    "0.44": {
+      to: "0.45",
+      todos: [
+        "Remove backend SDK Pema imports and replace request-bag parsing "
+          + "with explicit value access and application validation.",
+        "Upgrade Python backend environments to Python 3.14 or later and "
+          + "Ruby backend environments to Ruby 4.0 or later.",
+      ],
+    },
+  },
 };
 
 export type { Transition, Updates };

@@ -1,5 +1,4 @@
 from .i18n import I18N
-from .pema import pema
 from .readable import Readable
 from .request import Request
 from .response import Response
@@ -15,7 +14,6 @@ __all__ = [
   "Request",
   "Response",
   "Session",
-  "pema",
   "Readable",
   "UploadedFile",
   "URL",

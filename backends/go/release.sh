@@ -60,7 +60,7 @@ for file in LICENSE README.md go.mod; do
   cp "$ROOT/$file" "$STAGING/$PREFIX/$file"
 done
 
-for directory in core i18n pema response route session types; do
+for directory in core i18n response route session types; do
   mkdir -p "$STAGING/$PREFIX/$directory"
   find "$ROOT/$directory" -type f -name '*.go' -exec \
     cp {} "$STAGING/$PREFIX/$directory"/ \;

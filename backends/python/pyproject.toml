@@ -16,12 +16,9 @@ classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.14"
 dependencies = []
 
 [project.urls]
@@ -39,7 +36,7 @@ exclude = ["/node_modules", "/package.json", "/tests", "/UPSTREAM.md"]
 [tool.ruff]
 indent-width = 2
 line-length = 80
-target-version = "py313"
+target-version = "py314"
 lint.select = ["E", "F", "I", "UP", "B", "W"]
 
 [tool.ruff.format]

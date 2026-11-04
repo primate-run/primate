@@ -242,61 +242,6 @@ var _ = route.Post(func(request route.Request) any {
 })
 ```
 
-## Validation
-
-Use Primate's strongly-typed validation system with the `pema` package:
-
-This is the Go backend's validation package. It is distinct from the
-[TypeScript Pema](/docs/pema) package and does not imply factory or method
-parity.
-
-```go
-// routes/validate.go
-package main
-
-import (
-    "primate.run/go/route"
-    "primate.run/go/pema"
-    "primate.run/go/types"
-)
-
-var schema = pema.Schema(types.Dict{
-    "baz": pema.Int(),
-    "foo": pema.String(),
-})
-
-var _ = route.Get(func(request route.Request) any {
-    parsed, err := request.Query.Parse(schema, true)
-    if err != nil {
-        return err.Error()
-    }
-    return parsed
-})
-```
-
-### Field Types
-
-The validation system supports multiple strongly-typed field types:
-
-- `pema.String()` - validates string values
-- `pema.Int()` - validates integer values
-- `pema.Int64()` - validates 64-bit integer values
-- `pema.Float()` - validates float64 values
-- `pema.Boolean()` - validates boolean values
-
-### Coercion
-
-Enable automatic type coercion by passing `true` as the second parameter:
-
-```go
-parsed, err := r.Query.Parse(schema, true) // enables coercion
-```
-
-With coercion enabled:
-- Strings are converted to numbers when possible
-- Empty strings become `false` for booleans, `0` for numbers
-- Numbers are converted between types as needed
-
 ## Responses
 
 ### Plain Data

@@ -60,7 +60,6 @@ class RequestBag
   def []: (String key) -> String
   def try: (String key) -> String?
   def has?: (String key) -> bool
-  def parse: (untyped schema, ?bool coerce) -> untyped
   def to_h: () -> Hash[String, untyped]
   def size: () -> Integer
 end
@@ -119,42 +118,6 @@ module Route
   def self.trace: () { (Request) -> untyped } -> void
   def self.call_js: (String scope_id, String verb, untyped js_req, untyped helpers, untyped session) -> untyped
   def self.call_route: (String method, Request request) -> untyped
-end
-
-module Pema
-  class ValidationError < StandardError
-  end
-
-  class Field
-    def parse: (untyped value, ?bool coerce) -> untyped
-  end
-
-  class StringType < Field
-    def parse: (untyped value, ?bool coerce) -> String
-  end
-
-  class BooleanType < Field
-    def parse: (untyped value, ?bool coerce) -> bool
-  end
-
-  class IntType < Field
-    def parse: (untyped value, ?bool coerce) -> Integer
-  end
-
-  class FloatType < Field
-    def parse: (untyped value, ?bool coerce) -> Float
-  end
-
-  class Schema
-    def initialize: (Hash[String, Field] fields) -> void
-    def parse: (Hash[String, untyped] data, ?bool coerce) -> Hash[String, untyped]
-  end
-
-  def self.string: () -> StringType
-  def self.boolean: () -> BooleanType
-  def self.int: () -> IntType
-  def self.float: () -> FloatType
-  def self.schema: (Hash[String, Field] fields) -> Schema
 end
 
 module PrimateInternal

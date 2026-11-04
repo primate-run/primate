@@ -41,15 +41,6 @@ class RequestBag
     @data.key?(key) && !@data[key].nil?
   end
 
-  # Parse the entire bag with a schema
-  #
-  # @param schema [Object] Object with parse method
-  # @param coerce [Boolean] Whether to coerce types
-  # @return [Object] Parsed result
-  def parse(schema, coerce = false)
-    schema.parse(@data, coerce)
-  end
-
   # Convert to hash (Ruby standard conversion)
   #
   # @return [Hash] The underlying data

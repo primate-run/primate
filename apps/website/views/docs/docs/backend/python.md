@@ -11,7 +11,7 @@ strongly-typed validation, sessions, and server-side routing.
 
 ### Install Python
 
-First, install Python 3.10 or later from the [official website][Python].
+First, install Python 3.14 or later from the [official website][Python].
 
 ### Install Module
 
@@ -189,54 +189,6 @@ def post(request):
         "files": file_info
     }
 ```
-
-## Validation
-
-Use Primate's strongly-typed validation system with the `pema` module:
-
-This is the Python backend's validation module. It is distinct from the
-[TypeScript Pema](/docs/pema) package and does not imply factory or method
-parity.
-
-```python
-# routes/validate.py
-from primate import Route, pema
-
-schema = pema.schema({
-    "baz": pema.int(),
-    "foo": pema.string()
-})
-
-@Route.get
-def get(request):
-    try:
-        parsed = request.query.parse(schema, True)
-        return parsed
-    except pema.ValidationError as e:
-        return str(e)
-```
-
-### Field Types
-
-The validation system supports multiple strongly-typed field types:
-
-- `pema.string()` - validates string values
-- `pema.int()` - validates integer values
-- `pema.float()` - validates float values
-- `pema.boolean()` - validates boolean values
-
-### Coercion
-
-Enable automatic type coercion by passing `True` as the second parameter:
-
-```python
-parsed = request.query.parse(schema, True)  # enables coercion
-```
-
-With coercion enabled:
-- Strings are converted to numbers when possible
-- Empty strings become `False` for booleans, `0` for numbers
-- Numbers are converted between types as needed
 
 ## Responses
 

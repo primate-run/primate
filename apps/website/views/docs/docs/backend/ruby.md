@@ -11,7 +11,7 @@ strongly-typed validation, sessions, and server-side routing.
 
 ### Install Ruby
 
-First, install Ruby 3.0 or later from the [official website][Ruby].
+First, install Ruby 4.0 or later from the [official website][Ruby].
 
 ### Install Module
 
@@ -212,55 +212,6 @@ Route.post(content_type: "multipart/form-data") do |request|
   end
 end
 ```
-
-## Validation
-
-Use Primate's strongly-typed validation system with the `pema` module:
-
-This is the Ruby backend's validation module. It is distinct from the
-[TypeScript Pema](/docs/pema) package and does not imply factory or method
-parity.
-
-```ruby
-# routes/validate.rb
-require 'primate/route'
-require 'primate/pema'
-
-schema = Pema.schema({
-  'baz' => Pema.int,
-  'foo' => Pema.string
-})
-
-Route.get do |request|
-  begin
-    request.query.parse(schema, true)
-  rescue Pema::ValidationError => e
-    e.message
-  end
-end
-```
-
-### Field Types
-
-The validation system supports multiple strongly-typed field types:
-
-- `Pema.string` - validates string values
-- `Pema.int` - validates integer values
-- `Pema.float` - validates float values
-- `Pema.boolean` - validates boolean values
-
-### Coercion
-
-Enable automatic type coercion by passing `true` as the second parameter:
-
-```ruby
-request.query.parse(schema, true) # enables coercion
-```
-
-With coercion enabled:
-- Strings are converted to numbers when possible
-- Empty strings become `false` for booleans, `0` for numbers
-- Numbers are converted between types as needed
 
 ## Responses
 

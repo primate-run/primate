@@ -27,9 +27,6 @@ class RequestBag:
       and self.data[key] is not None
     )
 
-  def parse(self, schema, coerce=False):
-    return schema.parse(self.data, coerce)
-
   def to_dict(self):
     if isinstance(self.data, dict):
       return self.data.copy()
