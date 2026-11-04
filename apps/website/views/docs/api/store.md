@@ -566,7 +566,7 @@ The result describes stored fields; relation descriptors are excluded.
 
 ## SQL transactions
 
-PostgreSQL, MySQL/MariaDB, Oracle, and SQLite support transactions on the
+PostgreSQL, MySQL, Oracle, and SQLite support transactions on the
 database supplied to a store:
 
 ```ts api-types
@@ -625,7 +625,7 @@ Locking differs by backend:
 
 - PostgreSQL uses `FOR NO KEY UPDATE`. Competing row writers wait, while a
   foreign-key insert may take a compatible key-share lock.
-- MySQL and MariaDB use `SELECT ... FOR UPDATE`; held row locks require a
+- MySQL uses `SELECT ... FOR UPDATE`; held row locks require a
   transactional storage engine such as InnoDB.
 - Oracle uses `SELECT ... FOR UPDATE`. Oracle DDL may commit implicitly and is
   not part of the scoped store contract.

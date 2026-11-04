@@ -232,7 +232,7 @@ async disposal waits for rollback before the surrounding error handler runs.
 After a successful commit, disposal only ends the scope; it does not roll the
 committed work back.
 
-PostgreSQL, MySQL/MariaDB, and Oracle hold database row locks for
+PostgreSQL, MySQL, and Oracle hold database row locks for
 `Store.lock()`. SQLite instead takes a database-wide `BEGIN IMMEDIATE` write
 fence and returns the requested row under that fence. Relation options match
 `get()`, but only the requested base record is row-locked; related records are

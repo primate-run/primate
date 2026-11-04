@@ -4,7 +4,8 @@ title: MySQL database
 
 # MySQL
 
-MySQL is a relational DBMS. Use it for durable, multi-connection workloads.
+MySQL is a relational DBMS. Use it for durable, multi-connection workloads. The
+`@primate/mysql` adapter also supports MariaDB.
 
 ## Setup
 
@@ -14,7 +15,7 @@ MySQL is a relational DBMS. Use it for durable, multi-connection workloads.
 npm install @primate/mysql
 ```
 
-You need a running MySQL server. Create a database and user with access.
+You need a running database server. Create a database and user with access.
 
 ### Configure
 
@@ -36,9 +37,8 @@ export default mysql({
 
 `db.transaction()` pins one pool connection for imported store operations.
 `Store.lock()` uses `SELECT ... FOR UPDATE`, so held row locks require a
-transactional storage engine such as InnoDB. MariaDB follows the same Primate
-contract. See the [Store transaction contract] for lifecycle and error
-behavior.
+transactional storage engine such as InnoDB. See the
+[Store transaction contract] for lifecycle and error behavior.
 
 ## Options
 

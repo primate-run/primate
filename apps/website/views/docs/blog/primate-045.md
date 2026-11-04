@@ -18,7 +18,7 @@ started.
 
 ## SQL transactions
 
-PostgreSQL, MySQL/MariaDB, Oracle, and SQLite stores can share a transaction
+PostgreSQL, MySQL, Oracle, and SQLite stores can share a transaction
 when they use the same database instance. There is no need to change imported
 store modules or pass a transaction to every call. For example, lock an account
 before checking its balance, then write the transfer and new balance together:
@@ -47,7 +47,7 @@ surrounding error handler runs. Nested transactions on the same database are
 rejected, and work that outlives the scope fails rather than silently running
 outside the transaction.
 
-PostgreSQL, MySQL/MariaDB, and Oracle provide held row locks with their native
+PostgreSQL, MySQL, and Oracle provide held row locks with their native
 lock strengths. SQLite uses a database-wide `BEGIN IMMEDIATE` fence, so its
 `Store.lock()` returns the requested row under that fence rather than claiming
 a row-level lock. MemoryDB, JSONDB, and MongoDB do not support this transaction
