@@ -10,6 +10,7 @@
   },
   "include": [
     "${configDir}/config",
-    "${configDir}/routes"
+    "${configDir}/routes",
+    "${configDir}/stores"
   ]
 }

@@ -96,3 +96,13 @@ If a transaction connection is lost, `client.begin()` rejects, including after
 an advisory lock was acquired. Rejection reports the loss but cannot cancel
 application work already running in the callback. Use application-level
 cancellation or fencing when work must stop after lock loss.
+
+## Scoped Store transactions
+
+`db.transaction()` pins one postgres.js transaction connection for imported
+Store operations. `Store.lock()` uses `FOR NO KEY UPDATE`: competing writers
+wait until completion, while foreign-key inserts may acquire compatible
+key-share locks. See the [Store transaction contract] for lifecycle and error
+behavior.
+
+[Store transaction contract]: /api/store#scoped-sql-transactions

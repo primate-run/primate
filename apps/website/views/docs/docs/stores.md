@@ -197,6 +197,48 @@ when numbering must be gapless. Explicit values advance the high-water mark only
 when higher, and allocation rejects at the integer type's upper bound. See
 [Pema integer sequences] for the complete contract.
 
+## Transactions
+
+SQL Stores can share an explicit transaction started from their configured
+database. Imported Store modules participate automatically when they use the
+same database instance and run in the transaction's asynchronous context:
+
+```ts
+import db from "@/config/db";
+import Account from "@/stores/Account";
+import Transfer from "@/stores/Transfer";
+
+await using tx = await db.transaction();
+
+const amount = 100;
+const account = await Account.lock("primary");
+
+if (account.balance < amount) {
+  throw new Error("Insufficient funds");
+}
+
+await Transfer.insert({ accountId: account.id, amount });
+await Account.update(account.id, {
+  set: { balance: account.balance - amount },
+});
+
+await tx.commit();
+```
+
+There is no automatic transaction around a request or individual Store call.
+If control leaves the `await using` block without a successful `commit()`,
+async disposal waits for rollback before the surrounding error handler runs.
+After a successful commit, disposal only ends the scope; it does not roll the
+committed work back.
+
+PostgreSQL, MySQL/MariaDB, and OracleDB hold database row locks for
+`Store.lock()`. SQLite instead takes a database-wide `BEGIN IMMEDIATE` write
+fence and returns the requested row under that fence. Relation options match
+`get()`, but only the requested base record is row-locked; related records are
+loaded normally. See the
+[Store API transaction contract](/api/store#scoped-sql-transactions) for
+lifecycle, error, support, and backend details.
+
 ## Relations
 
 Define relationships between stores inline in the schema using `store.relation`.

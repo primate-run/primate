@@ -82,6 +82,19 @@ test.case("public test app runs the request pipeline without a listener",
       );
       assert(failed.status).equals(500);
     }
+
+    const rolled_back = await app.request(
+      "https://example.test/transaction/fail",
+    );
+    assert(rolled_back.status).equals(500);
+    const after_rollback = await app.request(
+      "https://example.test/transaction/count",
+    );
+    assert(after_rollback.status).equals(200);
+    assert(await after_rollback.json()).equals({
+      count: 0,
+      errorPathCount: 0,
+    });
   });
 
 test.case("test apps isolate concurrent requests and lifecycle", async (

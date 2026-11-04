@@ -3,6 +3,7 @@ import type { As } from "@primate/core/db";
 import baseTest from "@primate/core/db/test";
 import testFork from "@primate/core/db/testFork";
 import testSQL from "@primate/core/db/testSQL";
+import testTransaction from "@primate/core/db/testTransaction";
 import store from "@primate/core/store";
 import is from "@rcompat/is";
 import suite from "@rcompat/test";
@@ -27,6 +28,11 @@ type PoolInternals = {
 };
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+testTransaction(() => ({
+  first: new MySQL(config),
+  second: new MySQL(config),
+}));
 
 suite.case("sequences lock fresh and existing counters across pools",
   async assert => {
@@ -579,22 +585,25 @@ suite.case("InnoDB row locks remain held until transaction completion",
       await First.create();
       await First.insert({ id: "locked", value: "seed" });
 
-      await using first_tx = await first.transaction();
-      await First.lock("locked");
-      await using second_tx = await second.transaction();
-      let acquired = false;
-      const waiting = Second.lock("locked").then(() => {
-        acquired = true;
-      });
-      await sleep(50);
-      assert(acquired).false();
+      for (const completion of ["commit", "rollback"] as const) {
+        await using first_tx = await first.transaction();
+        await First.lock("locked");
+        await using second_tx = await second.transaction();
+        let acquired = false;
+        const waiting = Second.lock("locked").then(() => {
+          acquired = true;
+        });
+        await sleep(50);
+        assert(acquired).false();
 
-      await first_tx.commit();
-      await waiting;
-      assert(acquired).true();
-      await second_tx.commit();
-      await second_tx.end();
-      await first_tx.end();
+        if (completion === "commit") await first_tx.commit();
+        else await first_tx.end();
+        await waiting;
+        assert(acquired).true();
+        await second_tx.commit();
+        await second_tx.end();
+        await first_tx.end();
+      }
     } finally {
       await first.schema.delete(table);
       await Promise.all([first.close(), second.close()]);

@@ -1849,9 +1849,23 @@
         }
       },
       "devDependencies": {
+        "@primate/sqlite": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/sqlite"
+        },
         "@rcompat/type": {
           "specifier": "^0.19.0",
           "resolution": "@rcompat/type@0.19.0"
+        },
+        "pema": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/pema"
+        }
+      },
+      "peerProviders": {
+        "primate": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/primate"
         }
       }
     },

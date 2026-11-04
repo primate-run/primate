@@ -2,6 +2,7 @@ import SQLite from "#SQLite";
 import type { As } from "@primate/core/db";
 import baseTest from "@primate/core/db/test";
 import testSQL from "@primate/core/db/testSQL";
+import testTransaction from "@primate/core/db/testTransaction";
 import store from "@primate/core/store";
 import fs from "@rcompat/fs";
 import is from "@rcompat/is";
@@ -13,6 +14,15 @@ async function remove_file(path: string) {
   const file = fs.ref(path);
   if (await file.exists()) await file.remove();
 }
+
+testTransaction(() => {
+  const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+  return {
+    first: new SQLite({ database }),
+    second: new SQLite({ database }),
+    cleanup: () => remove_file(database),
+  };
+});
 
 function transaction_stores(table: string, first: SQLite, second: SQLite) {
   const schema = {
@@ -185,22 +195,25 @@ test.case("BEGIN IMMEDIATE fences unrelated work across file instances",
     try {
       await First.create();
       await Second.create();
-      await using first_tx = await first.transaction();
-      await First.insert({ id: "held" });
+      for (const completion of ["commit", "rollback"] as const) {
+        await using first_tx = await first.transaction();
+        await First.insert({ id: `held-${completion}` });
 
-      let blocked = false;
-      try {
-        await second.transaction();
-      } catch (error) {
-        blocked = (error as Error).message.toLowerCase().includes("locked");
+        let blocked = false;
+        try {
+          await second.transaction();
+        } catch (error) {
+          blocked = (error as Error).message.toLowerCase().includes("locked");
+        }
+        assert(blocked).true();
+
+        if (completion === "commit") await first_tx.commit();
+        else await first_tx.end();
+        await first_tx.end();
+        await using retry = await second.transaction();
+        await Second.insert({ id: `retry-${completion}` });
+        await retry.commit();
       }
-      assert(blocked).true();
-
-      await first_tx.commit();
-      await first_tx.end();
-      await using retry = await second.transaction();
-      await Second.insert({ id: "retry" });
-      await retry.commit();
     } finally {
       first.close();
       second.close();

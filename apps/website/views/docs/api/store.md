@@ -153,6 +153,7 @@ declare class Store<
   drop(): Promise<void>;
   count(options?: { where?: Where<T> }): Promise<number>;
   has(pkv: PKV<T>): Promise<boolean>;
+  lock(/* overloads below */): Promise<unknown>;
   get(/* overloads below */): Promise<unknown>;
   try(/* overloads below */): Promise<unknown>;
   insert(/* overloads below */): Promise<unknown>;
@@ -374,6 +375,41 @@ try<
 
 Validation, adapter, and relation errors still reject the promise.
 
+## `Store.lock()`
+
+Returns one primary-key record and locks it for the active SQL transaction.
+
+```ts api-types
+lock(pkv: PKV<T>): Promise<Schema<T>>;
+
+lock<
+  const S extends Select<Schema<T>> | undefined = undefined,
+  const W extends WithInput<ExtractRelations<T>> | undefined = undefined,
+>(
+  pkv: PKV<T>,
+  options: { select?: S; with?: W },
+): Promise<WithRelations<
+  Projected<Schema<T>, S>,
+  ExtractRelations<T>,
+  W
+>>;
+```
+
+The return type, `select` and `with` options, decoding, and missing-record
+behavior match [`Store.get()`](#storeget). The base record is returned by the
+same backend query that acquires its lock; this is not an existence check
+followed by a separate read. Relations requested with `with` are returned but
+are not implicitly row-locked. SQLite is the exception at the storage level:
+its existing transaction fence excludes writes across the database.
+
+The key is validated against the Store schema. The promise resolves with the
+record when the backend's lock or write fence is held and rejects if the row
+does not exist.
+Calling `lock()` without a live transaction rejects with
+`transaction_required`; calling it after commit but before [`Transaction.end()`](#scoped-sql-transactions)
+rejects with `transaction_stale`. See [Scoped SQL transactions](#scoped-sql-transactions)
+for backend differences.
+
 ## `Store.find()`
 
 Returns all records matching a query.
@@ -527,6 +563,79 @@ toJSON(): { type: "object"; properties: Dict<Serialized> };
 ```
 
 The result describes stored fields; relation descriptors are excluded.
+
+## Scoped SQL transactions
+
+PostgreSQL, MySQL/MariaDB, OracleDB, and SQLite expose explicit scoped
+transactions on the database supplied to a Store:
+
+```ts api-types
+interface TransactionalDB extends DB {
+  transaction(): Promise<Transaction>;
+}
+
+interface Transaction extends AsyncDisposable {
+  commit(): Promise<void>;
+  end(): Promise<void>;
+  [Symbol.asyncDispose](): Promise<void>;
+}
+```
+
+```ts
+import Account from "@/stores/Account";
+import Transfer from "@/stores/Transfer";
+import db from "@/config/db";
+
+await using tx = await db.transaction();
+const amount = 100;
+const account = await Account.lock("primary");
+
+if (account.balance < amount) {
+  throw new Error("Insufficient funds");
+}
+
+await Transfer.insert({ accountId: account.id, amount });
+await Account.update(account.id, {
+  set: { balance: account.balance - amount },
+});
+await tx.commit();
+```
+
+Only `db.transaction()` starts a transaction. Primate does not automatically
+start one for a request or Store operation. Every Store using that exact
+database instance in the current asynchronous context routes its reads,
+relations, writes, batches, generated keys, and sequences through the pinned
+transaction executor. Schema creation, deletion, introspection, and alteration
+are outside this contract.
+
+`commit()` persists the work but deliberately leaves the ambient scope in a
+stale state. `end()` clears it. The `await using` declaration invokes `end()`
+automatically: uncommitted work is rolled back and that rollback is awaited;
+committed work is never rolled back. `end()` is idempotent, so calling it
+explicitly before async disposal is safe.
+
+Nested transactions for the same database instance reject with
+`transaction_nested`, including sibling work inherited through the same
+asynchronous parent. Independently rooted requests and different database
+instances may transact concurrently. Work that outlives its disposed scope
+rejects with `transaction_stale` rather than silently running outside the
+transaction.
+
+Locking differs by backend:
+
+- PostgreSQL uses `FOR NO KEY UPDATE`. Competing row writers wait, while a
+  foreign-key insert may take a compatible key-share lock.
+- MySQL and MariaDB use `SELECT ... FOR UPDATE`; held row locks require a
+  transactional storage engine such as InnoDB.
+- OracleDB uses `SELECT ... FOR UPDATE`. Oracle DDL may commit implicitly and is
+  not part of the scoped Store contract.
+- SQLite begins with `BEGIN IMMEDIATE`. Its fence is database-wide; `lock()`
+  reads and returns the row under that existing fence rather than adding a
+  row-level lock.
+
+MemoryDB, JSONDB, and MongoDB reject `transaction()` with
+`transaction_unsupported`. MongoDB may still use an internal transaction to
+make a batch insert atomic; that does not expose a public scoped transaction.
 
 ## Types
 

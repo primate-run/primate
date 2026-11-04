@@ -31,6 +31,45 @@ including WebSockets, TLS, timeouts, connection handling and backpressure. See
 [Testing]: /docs/testing
 [`primate/test` API reference]: /api/test
 
+## Explicit SQL Store transactions
+
+PostgreSQL, MySQL/MariaDB, OracleDB, and SQLite Stores can now share an explicit
+transaction without changing imported Store modules:
+
+```ts
+await using tx = await db.transaction();
+
+const account = await Account.lock(id);
+
+if (account.balance < amount) {
+  throw new Error("Insufficient funds");
+}
+
+await Transfer.insert({ accountId: id, amount });
+await Account.update(id, {
+  set: { balance: account.balance - amount },
+});
+
+await tx.commit();
+```
+
+Only `db.transaction()` opens a transaction; Primate does not start one
+automatically for requests or Store calls. Leaving an uncommitted `await using`
+scope waits for rollback, while successful commits remain committed and
+disposal ends only the scope. Nested transactions on the same database are
+rejected, and stale asynchronous descendants fail instead of escaping into
+ordinary database work.
+
+PostgreSQL, MySQL/MariaDB, and OracleDB provide held row locks with their native
+lock strengths. SQLite uses a database-wide `BEGIN IMMEDIATE` fence, so its
+`Store.lock()` returns the requested row under that fence rather than claiming
+a row-level lock. MemoryDB,
+JSONDB, and MongoDB reject this public scoped API. See the updated
+[Store transaction reference] for signatures, lifecycle, errors, and backend
+details.
+
+[Store transaction reference]: /api/store#scoped-sql-transactions
+
 ## API reference
 
 The new [API overview] links the public references in one place. A dedicated

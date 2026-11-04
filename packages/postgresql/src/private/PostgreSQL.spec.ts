@@ -4,6 +4,7 @@ import db_errors from "@primate/core/db/errors";
 import baseTest from "@primate/core/db/test";
 import testFork from "@primate/core/db/testFork";
 import testSQL from "@primate/core/db/testSQL";
+import testTransaction from "@primate/core/db/testTransaction";
 import store from "@primate/core/store";
 import test from "@rcompat/test";
 import type { JSONValue } from "@rcompat/type";
@@ -355,21 +356,24 @@ test.case("row writers contend in either pool order", async assert => {
       [first, First, second, Second],
       [second, Second, first, First],
     ] as const) {
-      await using holder_tx = await holder_db.transaction();
-      await holder.lock("locked");
-      await using waiter_tx = await waiter_db.transaction();
-      let acquired = false;
-      const waiting = waiter.lock("locked").then(() => {
-        acquired = true;
-      });
-      await sleep(50);
-      assert(acquired).false();
-      await holder_tx.commit();
-      await waiting;
-      assert(acquired).true();
-      await waiter_tx.commit();
-      await waiter_tx.end();
-      await holder_tx.end();
+      for (const completion of ["commit", "rollback"] as const) {
+        await using holder_tx = await holder_db.transaction();
+        await holder.lock("locked");
+        await using waiter_tx = await waiter_db.transaction();
+        let acquired = false;
+        const waiting = waiter.lock("locked").then(() => {
+          acquired = true;
+        });
+        await sleep(50);
+        assert(acquired).false();
+        if (completion === "commit") await holder_tx.commit();
+        else await holder_tx.end();
+        await waiting;
+        assert(acquired).true();
+        await waiter_tx.commit();
+        await waiter_tx.end();
+        await holder_tx.end();
+      }
     }
   } finally {
     await first.schema.delete(table);
@@ -551,6 +555,10 @@ test.case("connection loss rejects commit and replaces the pinned connection",
 const base_db = new PostgreSQL(config);
 baseTest(base_db);
 testFork(base_db);
+testTransaction(() => ({
+  first: new PostgreSQL(config),
+  second: new PostgreSQL(config),
+}));
 
 const db = new PostgreSQL(config, { debug: true });
 
