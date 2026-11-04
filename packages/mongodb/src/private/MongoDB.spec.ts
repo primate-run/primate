@@ -13,6 +13,16 @@ const config = {
   password: "primate",
 };
 
+test.case("explicitly rejects transactions", async assert => {
+  const db = new MongoDB(config);
+  try {
+    await db.transaction();
+    assert(false).true();
+  } catch (error) {
+    assert((error as Error).message).includes("MongoDB does not support");
+  }
+});
+
 test.case("maps, inherits, and overrides pool controls", async assert => {
   const parent = new MongoDB({
     ...config,

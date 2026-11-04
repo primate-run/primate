@@ -9,6 +9,16 @@ core_test(new JSONDB());
 
 // Custom tests for JSON-specific behavior
 
+test.case("explicitly rejects transactions", async assert => {
+  const db = new JSONDB();
+  try {
+    await db.transaction();
+    assert(false).true();
+  } catch (error) {
+    assert((error as Error).message).includes("JSONDB does not support");
+  }
+});
+
 test.case("rejects migrations across instances before reading the ledger",
   async assert => {
     const directory = `/tmp/opencode/primate-jsondb-migration-${

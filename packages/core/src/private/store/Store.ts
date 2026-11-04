@@ -4,6 +4,7 @@ import E from "#db/errors";
 import type PK from "#db/PK";
 import type Types from "#db/Types";
 import type With from "#db/With";
+import transaction from "#db/transaction";
 import type ExtractRelations from "#store/ExtractRelation";
 import type ExtractSchema from "#store/ExtractSchema";
 import type Init from "#store/Init";
@@ -371,6 +372,10 @@ export default class Store<
     return this.#db;
   }
 
+  get #operation_db() {
+    return transaction.resolve(this.#db);
+  }
+
   get types() {
     return this.#types;
   }
@@ -634,7 +639,7 @@ export default class Store<
 
     if (is.defined(options) && "with" in options) throw E.count_with_invalid();
 
-    return await this.db.read(this.#as, {
+    return await this.#operation_db.read(this.#as, {
       count: true,
       where: (options?.where ?? {}),
     });
@@ -649,29 +654,19 @@ export default class Store<
   }
 
   /**
-   * Get a record by primary key.
+   * Get or lock a record by primary key.
    *
    * - Without options: returns the full base record.
    * - With `select`: returns a projected record.
    * - With `with`: augments the record with relations.
    */
-  get(pkv: PKV<T>): Promise<Schema<T>>;
-  get<
-    const S extends Select<Schema<T>> | undefined = undefined,
-    const W extends WithInput<ExtractRelations<T>> | undefined = undefined,
-  >(
+  async #get(
     pkv: PKV<T>,
     options: {
-      select?: S;
-      with?: W;
-    },
-  ): Promise<WithRelations<Projected<Schema<T>, S>, ExtractRelations<T>, W>>;
-  async get(
-    pkv: PKV<T>,
-    options?: {
       select?: readonly string[];
       with?: WithInput<ExtractRelations<T>>;
-    },
+    } | undefined,
+    locked: boolean,
   ) {
     const pk = this.#parse_pk(pkv);
 
@@ -679,14 +674,17 @@ export default class Store<
     this.#parse_query(options ?? {}, this.#types);
 
     const $with = this.#with(options?.with);
-    const records = await this.db.read(this.#as, {
+    const args = {
       where: { [pk]: pkv },
       fields: is.array(options?.select) ? [...options.select] : undefined,
       with: $with,
-    });
+    };
+    const records = locked
+      ? await transaction.lock(this.#db, this.#as, args)
+      : await this.#operation_db.read(this.#as, args);
 
     const n = records.length;
-    assert.true(n <= 1, E.record_number_invalid(n, "get"));
+    assert.true(n <= 1, E.record_number_invalid(n, locked ? "lock" : "get"));
 
     if (n === 0) {
       const err = E.record_not_found(pk, pkv);
@@ -710,6 +708,54 @@ export default class Store<
       ...parsed,
       ...Object.fromEntries(Object.keys($with).map(k => [k, raw[k]])),
     };
+  }
+
+  get(pkv: PKV<T>): Promise<Schema<T>>;
+  get<
+    const S extends Select<Schema<T>> | undefined = undefined,
+    const W extends WithInput<ExtractRelations<T>> | undefined = undefined,
+  >(
+    pkv: PKV<T>,
+    options: {
+      select?: S;
+      with?: W;
+    },
+  ): Promise<WithRelations<Projected<Schema<T>, S>, ExtractRelations<T>, W>>;
+  async get(
+    pkv: PKV<T>,
+    options?: {
+      select?: readonly string[];
+      with?: WithInput<ExtractRelations<T>>;
+    },
+  ) {
+    return await this.#get(pkv, options, false);
+  }
+
+  /**
+   * Get a record by primary key and hold its transaction lock.
+   *
+   * Relations are returned using the same options as `get()`, but only the
+   * requested base record is locked.
+   */
+  lock(pkv: PKV<T>): Promise<Schema<T>>;
+  lock<
+    const S extends Select<Schema<T>> | undefined = undefined,
+    const W extends WithInput<ExtractRelations<T>> | undefined = undefined,
+  >(
+    pkv: PKV<T>,
+    options: {
+      select?: S;
+      with?: W;
+    },
+  ): Promise<WithRelations<Projected<Schema<T>, S>, ExtractRelations<T>, W>>;
+  async lock(
+    pkv: PKV<T>,
+    options?: {
+      select?: readonly string[];
+      with?: WithInput<ExtractRelations<T>>;
+    },
+  ) {
+    return await this.#get(pkv, options, true);
   }
 
   /**
@@ -755,10 +801,10 @@ export default class Store<
   ): Promise<Schema<T> | Schema<T>[]> {
     const sequence = async (records: readonly Dict[]) => {
       if (this.#sequences.length === 0) return records as Dict[];
-      if (is.undefined(this.db.sequence)) {
+      if (is.undefined(this.#operation_db.sequence)) {
         throw new Error("database does not support Store sequences");
       }
-      return await this.db.sequence(this.#as, records);
+      return await this.#operation_db.sequence(this.#as, records);
     };
     if (is.array(record_or_records)) {
       const input_records = record_or_records as readonly Insertable<T>[];
@@ -768,7 +814,7 @@ export default class Store<
         const prepared = this.#prepare_insert(strip_undefined(record));
         return this.#schema.parse(prepared);
       });
-      return await this.db.createMany(
+      return await this.#operation_db.createMany(
         this.#as,
         await sequence(records),
       );
@@ -780,7 +826,7 @@ export default class Store<
     const prepared = this.#prepare_insert(strip_undefined(record));
 
     const [sequenced] = await sequence([this.#schema.parse(prepared)]);
-    return this.db.create(this.#as, sequenced);
+    return this.#operation_db.create(this.#as, sequenced);
   }
 
   /**
@@ -837,13 +883,16 @@ export default class Store<
 
   async #update_1(pkv: PKV<T>, set: $Set<T>) {
     const pk = this.#parse_pk(pkv);
-    const n = await this.db.update(this.#as, { set, where: { [pk]: pkv } });
+    const n = await this.#operation_db.update(
+      this.#as,
+      { set, where: { [pk]: pkv } },
+    );
 
     assert.true(n === 1, E.record_number_invalid(n, "update"));
   }
 
   async #update_n(where: Where<T>, set: $Set<T>) {
-    return await this.db.update(this.#as, { set, where });
+    return await this.#operation_db.update(this.#as, { set, where });
   }
 
   /**
@@ -869,12 +918,15 @@ export default class Store<
 
   async #delete_1(pkv: PKV<T>) {
     const pk = this.#parse_pk(pkv);
-    const n = await this.db.delete(this.#as, { where: { [pk]: pkv } });
+    const n = await this.#operation_db.delete(
+      this.#as,
+      { where: { [pk]: pkv } },
+    );
     assert.true(n === 1, E.record_number_invalid(n, "delete"));
   }
 
   async #delete_n(where: Where<T>) {
-    return await this.db.delete(this.#as, { where: where });
+    return await this.#operation_db.delete(this.#as, { where: where });
   }
 
   /**
@@ -900,7 +952,7 @@ export default class Store<
 
     this.#parse_query(options ?? {}, this.#types);
 
-    const result = await this.db.read(this.#as, {
+    const result = await this.#operation_db.read(this.#as, {
       where: options?.where ?? {},
       // eslint-disable-next-line no-restricted-syntax -- preserve generic S
       fields: options?.select !== undefined ? [...options.select] : undefined,

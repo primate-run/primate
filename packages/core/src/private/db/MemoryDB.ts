@@ -1,12 +1,13 @@
 import type As from "#db/As";
 import type DB from "#db/DB";
-import type { Schema } from "#db/DB";
+import type { DBCapabilities, Schema, Transaction } from "#db/DB";
 import type DataDict from "#db/DataDict";
 import type Sort from "#db/Sort";
 import type Types from "#db/Types";
 import type With from "#db/With";
 import base from "#db/common";
 import E from "#db/errors";
+import transaction from "#db/transaction";
 import assert from "@rcompat/assert";
 import dict from "@rcompat/dict";
 import is from "@rcompat/is";
@@ -152,6 +153,10 @@ export default class MemoryDB implements DB<Tables> {
   #types: PartialDict<Types> = {};
   #sequences = new Map<string, bigint>();
 
+  readonly capabilities?: DBCapabilities = {
+    transactions: { supported: false, name: "MemoryDB" },
+  };
+
   #use(name: string) {
     this.#tables[name] ??= [];
     return this.#tables[name];
@@ -209,6 +214,10 @@ export default class MemoryDB implements DB<Tables> {
 
   // noop
   close() { }
+
+  transaction(): Promise<Transaction> {
+    return transaction.unsupported("MemoryDB");
+  }
 
   sequence(as: As, records: readonly Dict[]) {
     let prepared = records.map(record => ({ ...record }));

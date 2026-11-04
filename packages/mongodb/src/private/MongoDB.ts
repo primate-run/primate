@@ -219,6 +219,10 @@ function columns_to_types(row: FieldRow): DataKey[] {
 export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
   static config: typeof schema.input;
 
+  readonly capabilities = {
+    transactions: { supported: false, name: "MongoDB" },
+  } as const;
+
   #factory: () => Promise<MongoClient>;
   #database: string;
   #client?: MongoClient;
@@ -258,6 +262,10 @@ export default class MongoDB implements ForkableDB<MongoClient, MongoDB> {
     const client = this.#client;
     this.#client = undefined;
     await client?.close();
+  }
+
+  transaction() {
+    return base.transaction.unsupported("MongoDB");
   }
 
   get schema(): Schema {

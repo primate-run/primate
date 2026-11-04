@@ -36,7 +36,8 @@ function key_duplicate(key: string) {
 function table_not_found(table: string) {
   return t`table ${table} not found`;
 }
-type RecordCountInvalidContext = "get" | "update" | "delete" | "count";
+type RecordCountInvalidContext =
+  "get" | "lock" | "update" | "delete" | "count";
 function record_number_invalid(n: number, context: RecordCountInvalidContext) {
   return t`${context}: record number invalid (${n} instead of 1)`;
 }
@@ -388,6 +389,18 @@ function batch_parameters_exceeded(limit: number, count: number) {
 function sequence_exhausted(table: string, field: string) {
   return t`sequence ${table}.${field} is exhausted`;
 }
+function transaction_unsupported(name: string) {
+  return t`${name} does not support transactions`;
+}
+function transaction_required() {
+  return t`store lock requires an active transaction`;
+}
+function transaction_nested() {
+  return t`nested transactions on the same database are not supported`;
+}
+function transaction_stale() {
+  return t`transaction scope is no longer active`;
+}
 
 const MISC = error.coded({
   option_unknown,
@@ -430,6 +443,10 @@ const MISC = error.coded({
   sql_input_missing,
   batch_parameters_exceeded,
   sequence_exhausted,
+  transaction_unsupported,
+  transaction_required,
+  transaction_nested,
+  transaction_stale,
 });
 
 const errors = {

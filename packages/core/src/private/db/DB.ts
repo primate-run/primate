@@ -1,4 +1,5 @@
 import type As from "#db/As";
+import type DataDict from "#db/DataDict";
 import type PK from "#db/PK";
 import type Sort from "#db/Sort";
 import type Types from "#db/Types";
@@ -51,7 +52,39 @@ export type DBCapabilities = {
     supported: false;
     name: string;
   };
+  transactions?: {
+    supported: false;
+    name: string;
+  };
 };
+
+/** A transaction whose uncommitted async disposal rolls it back. */
+export interface Transaction extends AsyncDisposable {
+  commit(): Promise<void>;
+  end(): Promise<void>;
+}
+
+/** Store executor pinned to a driver-owned transaction resource. */
+export interface TransactionExecutor extends DB {
+  lock(as: As, args: {
+    where: DataDict;
+    fields?: string[];
+    with?: With;
+  }): MaybePromise<Dict[]>;
+}
+
+/** Driver-owned transaction lifecycle used by the Core scope manager. */
+export type DriverTransaction<Executor extends TransactionExecutor =
+  TransactionExecutor> = {
+    executor: Executor;
+    commit(): MaybePromise<void>;
+    rollback(): MaybePromise<void>;
+  };
+
+/** Database exposing explicit scoped transactions. */
+export interface TransactionalDB<Client = unknown> extends DB<Client> {
+  transaction(): Promise<Transaction>;
+}
 
 export default interface DB<Client = unknown> {
   schema: Schema;

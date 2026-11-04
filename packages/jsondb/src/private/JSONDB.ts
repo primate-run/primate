@@ -207,6 +207,7 @@ export default class JSONDB implements DB<Tables> {
   static config: typeof config_schema.input;
   readonly capabilities = {
     migrations: { supported: false, name: "JSONDB" },
+    transactions: { supported: false, name: "JSONDB" },
   } as const;
   #directory: FileRef;
   #tables: Tables = {};
@@ -296,6 +297,10 @@ export default class JSONDB implements DB<Tables> {
   }
 
   close() { }
+
+  transaction() {
+    return base.transaction.unsupported("JSONDB");
+  }
 
   async #exclusive<O>(operation: () => Promise<O>): Promise<O> {
     const previous = this.#write;
