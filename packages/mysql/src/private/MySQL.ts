@@ -152,6 +152,9 @@ export default class MySQL
   #config: ParsedConfig;
   #debug = false;
   #explain: Dict<{ query: string; plans: string[] }> = {};
+  #scoped_connection?: PoolConnection;
+  #scoped_lock_acquisitions = new Map<string, Promise<void>>();
+  #scoped_locks = new Set<string>();
 
   constructor(config: MySQLConfig, options?: { debug?: boolean }) {
     const parsed = schema.parse(config);
@@ -168,6 +171,10 @@ export default class MySQL
     return this.#db;
   }
 
+  get #query_client() {
+    return this.#scoped_connection ?? this.#db;
+  }
+
   /** Creates a separate pool using the same endpoint and credentials. */
   fork(options: ForkOptions = {}) {
     const parsed = fork_schema.parse(options);
@@ -180,7 +187,7 @@ export default class MySQL
   async #sql<T = RowDataPacket[]>(
     query: string,
     params?: unknown,
-    client: Pool | PoolConnection = this.#db,
+    client: Pool | PoolConnection = this.#query_client,
   ) {
     const [rows] = await client.query(query, params as any);
     return rows as T;
@@ -189,7 +196,7 @@ export default class MySQL
   async #execute<T = ResultSetHeader>(
     query: string,
     params?: Dict,
-    client: Pool | PoolConnection = this.#db,
+    client: Pool | PoolConnection = this.#query_client,
   ) {
     const [result] = await client.execute(query, params as any);
     return result as T;
@@ -207,6 +214,117 @@ export default class MySQL
 
   async close() {
     await this.#db.end();
+  }
+
+  /**
+   * Pins one connection for Store operations. Row locking requires a
+   * transactional storage engine such as InnoDB.
+   */
+  transaction() {
+    return base.transaction.start(this, async () => {
+      const connection = await this.#db.getConnection();
+      try {
+        await connection.beginTransaction();
+      } catch (error) {
+        connection.release();
+        throw error;
+      }
+      const executor = new MySQL(this.#config, { debug: this.#debug });
+      executor.#client = this.#db;
+      executor.#scoped_connection = connection;
+      let released = false;
+
+      const discard = () => {
+        if (released) return;
+        released = true;
+        try {
+          connection.destroy();
+        } catch {
+          // The original lifecycle failure remains authoritative.
+        }
+      };
+
+      const release = async () => {
+        if (released) return;
+        try {
+          await executor.#release_scoped_locks();
+        } catch (error) {
+          discard();
+          throw error;
+        }
+        released = true;
+        connection.release();
+      };
+
+      return {
+        executor,
+        commit: async () => {
+          await connection.commit();
+          await release();
+        },
+        rollback: async () => {
+          if (released) return;
+          try {
+            await connection.rollback();
+          } catch (error) {
+            discard();
+            throw error;
+          }
+          await release();
+        },
+      };
+    });
+  }
+
+  async #release_scoped_locks() {
+    const connection = this.#scoped_connection;
+    if (is.undefined(connection)) return;
+    await Promise.all(this.#scoped_lock_acquisitions.values());
+    for (const lock of this.#scoped_locks) {
+      await this.#sql("SELECT RELEASE_LOCK(:lock)", { lock }, connection);
+    }
+    this.#scoped_locks.clear();
+  }
+
+  async #acquire_scoped_lock(lock: string, connection: PoolConnection) {
+    if (this.#scoped_locks.has(lock)) return;
+    const existing = this.#scoped_lock_acquisitions.get(lock);
+    if (is.defined(existing)) return await existing;
+
+    const acquisition = (async () => {
+      const rows = await this.#sql<RowDataPacket[]>(
+        "SELECT GET_LOCK(:lock, 30) AS acquired",
+        { lock },
+        connection,
+      );
+      if (Number(rows[0]?.acquired) !== 1) {
+        throw new Error("bulk insert lock timeout");
+      }
+      this.#scoped_locks.add(lock);
+    })();
+    this.#scoped_lock_acquisitions.set(lock, acquisition);
+    try {
+      await acquisition;
+    } finally {
+      if (this.#scoped_lock_acquisitions.get(lock) === acquisition) {
+        this.#scoped_lock_acquisitions.delete(lock);
+      }
+    }
+  }
+
+  async lock(as: As, args: ReadArgs) {
+    assert.dict(args.where);
+    this.#explain = {};
+
+    if (!base.withed(args)) return this.#read_locked(as, args);
+
+    const fields = base.expand(as, args.fields, args.with);
+    const rows = await this.#read_locked(as, { ...args, fields });
+    const out = rows.map(row => base.project(row, args.fields));
+    for (const [table, relation] of Object.entries(args.with)) {
+      await this.#attach_relation(as, { rows, out, table, relation });
+    }
+    return out;
   }
 
   get schema(): Schema {
@@ -390,7 +508,8 @@ export default class MySQL
     return params;
   }
 
-  async #generate_pk(as: As, client: Pool | PoolConnection = this.#db) {
+  async #generate_pk(as: As, client: Pool | PoolConnection =
+    this.#query_client) {
     const pk = as.pk!;
     const type = as.types[pk];
     const table = as.table;
@@ -424,7 +543,7 @@ export default class MySQL
     return params;
   }
 
-  async #ensure_sequences(client: Pool | PoolConnection = this.#db) {
+  async #ensure_sequences(client: Pool | PoolConnection = this.#query_client) {
     await this.#sql(`CREATE TABLE IF NOT EXISTS \`__primate_sequences\` (
       \`id\` VARCHAR(255) PRIMARY KEY,
       \`value\` DECIMAL(39, 0) NOT NULL
@@ -433,9 +552,12 @@ export default class MySQL
 
   async sequence(as: As, records: readonly Dict[]): Promise<Dict[]> {
     if ((as.sequences?.length ?? 0) === 0) return records.map(r => ({ ...r }));
-    await this.#ensure_sequences();
-    const connection = await this.#db.getConnection();
-    await connection.beginTransaction();
+    const owned = is.undefined(this.#scoped_connection);
+    if (owned) await this.#ensure_sequences();
+    const connection = owned
+      ? await this.#db.getConnection()
+      : this.#scoped_connection!;
+    if (owned) await connection.beginTransaction();
     try {
       let prepared = records.map(record => ({ ...record }));
       for (const field of as.sequences!) {
@@ -464,18 +586,18 @@ export default class MySQL
         }, connection);
         prepared = allocated.prepared;
       }
-      await connection.commit();
+      if (owned) await connection.commit();
       return prepared;
     } catch (error) {
-      await connection.rollback();
+      if (owned) await connection.rollback();
       throw error;
     } finally {
-      connection.release();
+      if (owned) connection.release();
     }
   }
 
   async create<O extends Dict>(as: As, record: Dict): Promise<O> {
-    return await this.#create_record<O>(as, record, this.#db);
+    return await this.#create_record<O>(as, record, this.#query_client);
   }
 
   async #create_record<O extends Dict>(
@@ -547,9 +669,13 @@ export default class MySQL
       throw E.batch_parameters_exceeded(limit, parameter_count);
     }
 
-    const connection = await this.#db.getConnection();
-    await connection.beginTransaction();
+    const owned = is.undefined(this.#scoped_connection);
+    const connection = owned
+      ? await this.#db.getConnection()
+      : this.#scoped_connection!;
+    if (owned) await connection.beginTransaction();
     let lock: string | undefined;
+    let acquired_lock = false;
     try {
       const generated_type = is.null(pk) ? undefined : as.types[pk];
       const needs_bigint = !is.null(pk) &&
@@ -557,13 +683,18 @@ export default class MySQL
         records.some(record => !(pk in record));
       if (needs_bigint) {
         lock = `primate:${this.#config.database}:${as.table}:pk`;
-        const rows = await this.#sql<RowDataPacket[]>(
-          "SELECT GET_LOCK(:lock, 30) AS acquired",
-          { lock },
-          connection,
-        );
-        if (Number(rows[0]?.acquired) !== 1) {
-          throw new Error("bulk insert lock timeout");
+        if (owned) {
+          const rows = await this.#sql<RowDataPacket[]>(
+            "SELECT GET_LOCK(:lock, 30) AS acquired",
+            { lock },
+            connection,
+          );
+          if (Number(rows[0]?.acquired) !== 1) {
+            throw new Error("bulk insert lock timeout");
+          }
+          acquired_lock = true;
+        } else {
+          await this.#acquire_scoped_lock(lock, connection);
         }
       }
 
@@ -615,7 +746,7 @@ export default class MySQL
         params,
         connection,
       );
-      await connection.commit();
+      if (owned) await connection.commit();
 
       if (!database_generated) return prepared as O[];
       const increment_rows = await this.#sql<RowDataPacket[]>(
@@ -633,13 +764,15 @@ export default class MySQL
         return { ...record, [pk!]: value } as O;
       });
     } catch (error) {
-      await connection.rollback();
+      if (owned) await connection.rollback();
       throw error;
     } finally {
       if (is.defined(lock)) {
-        await this.#sql("SELECT RELEASE_LOCK(:lock)", { lock }, connection);
+        if (owned && acquired_lock) {
+          await this.#sql("SELECT RELEASE_LOCK(:lock)", { lock }, connection);
+        }
       }
-      connection.release();
+      if (owned) connection.release();
     }
   }
 
@@ -712,6 +845,14 @@ export default class MySQL
     const [query, binds] = await this.#base_query(as, args);
     const rows = await this.#sql<RowDataPacket[]>(query, binds);
     await this.#capture(as.table, query, binds);
+    return rows.map(r => unbind(as.types, r));
+  }
+
+  async #read_locked(as: As, args: ReadArgs) {
+    const [query, binds] = await this.#base_query(as, args);
+    const locked = `${query} FOR UPDATE`;
+    const rows = await this.#sql<RowDataPacket[]>(locked, binds);
+    await this.#capture(as.table, locked, binds);
     return rows.map(r => unbind(as.types, r));
   }
 
