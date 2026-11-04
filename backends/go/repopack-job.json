@@ -1,0 +1,17 @@
+{
+  "source": "refs/heads/master",
+  "execution": {
+    "mode": "containerfile",
+    "containerfile": "backends/go/Containerfile.release",
+    "context": ".",
+    "artifact_only": true,
+    "build_args": {
+      "VERSION": null,
+      "RELEASE_TIME": null,
+      "VERSIONS": null
+    }
+  },
+  "artifact_paths": [
+    "/release"
+  ]
+}

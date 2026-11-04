@@ -122,6 +122,28 @@ test.case("grouped website sections preserve public URLs", async assert => {
   assert(is.null(document.querySelector("rss > channel > item"))).false();
 });
 
+test.case("Go module proxy uses Repopack release discovery", async assert => {
+  await using tab = await browser.open();
+  const metadata = await tab.fetch("/go?go-get=1");
+  assert(metadata.status).equals(200);
+  assert(metadata.headers.get("content-type") ?? "").includes("text/html");
+  assert(await metadata.text()).includes(
+    'content="primate.run/go mod https://primate.run"',
+  );
+
+  const list = await tab.fetch("/primate.run/go/@v/list");
+  assert(list.status).equals(200);
+  assert(await list.text()).equals("");
+  assert(list.headers.get("cache-control") ?? "").equals("public, max-age=60");
+
+  const latest = await tab.fetch("/primate.run/go/@latest");
+  assert(latest.status).equals(404);
+  assert(latest.headers.get("cache-control") ?? "").equals("no-store");
+
+  const invalid = await tab.fetch("/primate.run/go/@v/current.zip");
+  assert(invalid.status).equals(404);
+});
+
 test.case("API overview links every public reference", async assert => {
   await using tab = await browser.open();
   await tab.goto("/api");

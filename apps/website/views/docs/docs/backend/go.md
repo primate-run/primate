@@ -11,7 +11,7 @@ validation, sessions, and server-side routing.
 
 ### Install Go
 
-First, install Go 1.25 or later from [go.dev](https://go.dev/dl/).
+First, install Go 1.26 or later from [go.dev](https://go.dev/dl/).
 
 ### Install Module
 
@@ -44,7 +44,10 @@ Add the Primate Go dependency:
 go get primate.run/go@latest
 ```
 
-This creates `go.mod` and `go.sum` files that manage your Go dependencies.
+The `primate.run/go` vanity metadata directs the Go toolchain to immutable
+Repopack release artifacts without changing your global Go environment. The Go
+proxy and checksum database continue to cache and verify the module normally.
+This command creates `go.mod` and `go.sum` files that manage your dependencies.
 
 ## Routes
 

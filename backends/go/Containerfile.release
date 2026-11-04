@@ -1,0 +1,20 @@
+FROM docker.io/library/golang:1.26-bookworm AS release
+
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends zip \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG VERSION
+ARG RELEASE_TIME
+ARG SOURCE_SHA
+ARG VERSIONS
+
+WORKDIR /src
+COPY backends/go ./backends/go
+
+RUN ./backends/go/release.sh \
+    "$VERSION" "$RELEASE_TIME" /release "$SOURCE_SHA" "$VERSIONS"
+
+FROM scratch
+
+COPY --from=release /release /release
