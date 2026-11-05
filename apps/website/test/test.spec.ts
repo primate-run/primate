@@ -122,6 +122,22 @@ test.case("grouped website sections preserve public URLs", async assert => {
   assert(is.null(document.querySelector("rss > channel > item"))).false();
 });
 
+test.case("docs menu lists supported frontends, not retired ones",
+  async assert => {
+    await using tab = await browser.open();
+    await tab.goto("/docs/frontend");
+    const { document } = tab.window;
+    for (const name of ["html", "web-components"]) {
+      const href = `/docs/frontend/${name}`;
+      assert(document.querySelector(`.sidebar a[href="${href}"]`)).equals(null);
+    }
+    for (const name of ["angular", "htmx", "marko", "react", "svelte"]) {
+      assert(is.null(document.querySelector(
+        `.sidebar a[href="/docs/frontend/${name}"]`,
+      ))).false();
+    }
+  });
+
 test.case("Go module proxy uses Repopack release discovery", async assert => {
   await using tab = await browser.open();
   const metadata = await tab.fetch("/go?go-get=1");

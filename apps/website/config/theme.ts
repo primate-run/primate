@@ -155,7 +155,6 @@ export default {
         "Angular",
         "Eta",
         "Handlebars",
-        "HTML",
         "HTMX",
         "Markdown",
         "Marko",
@@ -164,7 +163,6 @@ export default {
         "Svelte",
         "Voby",
         "Vue",
-        "Web Components",
       ].toSorted().map(title => ({
         href: `/frontend/${title.replaceAll(" ", "-").toLowerCase()}`,
         title,
