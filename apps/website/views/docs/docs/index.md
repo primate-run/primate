@@ -59,7 +59,7 @@ core with common capabilities:
 * [Events](/docs/events)
 * [Session management](/docs/sessions)
 * [Internationalization (i18n)](/docs/i18n)
-* [Native app builds (desktop)](/docs/target/native)
+* [Native app builds (desktop)](/docs/building#native-target)
 
 Everything you need to build real apps is supported out of the box.
 

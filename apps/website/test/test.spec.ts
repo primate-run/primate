@@ -1084,7 +1084,32 @@ test.case("update endpoint identifies release lines", async assert => {
   });
 });
 
-test.case("Pema reference is complete and follows Platforms", async assert => {
+test.case("Building combines runtimes and targets before Testing",
+  async assert => {
+  await using tab = await browser.open();
+  await tab.goto("/docs/building");
+  const { document } = tab.window;
+  const article = document.querySelector("main article")!;
+  for (const text of ["Node", "Bun", "Deno", "Web target", "Native target",
+    "Platform prerequisites", "Sidecars", "darwin-arm64", "darwin-x64",
+    "MemoryDB", "JSONDB", "Oracle"]) {
+    assert(article.textContent).includes(text);
+  }
+  for (const href of ["/docs/database#memorydb", "/docs/database/jsondb",
+    "/docs/database/oracle"]) {
+    assert(is.null(article.querySelector(`a[href="${href}"]`))).false();
+  }
+  const hrefs = [...document.querySelectorAll(".sidebar a")]
+    .map(link => link.getAttribute("href"));
+  assert(hrefs.indexOf("/docs/building") < hrefs.indexOf("/docs/testing"))
+    .true();
+  for (const old of ["/docs/platform", "/docs/target/web",
+    "/docs/target/native"]) {
+    assert(hrefs.includes(old)).false();
+  }
+  });
+
+test.case("Pema reference is complete and follows Databases", async assert => {
   await using tab = await browser.open();
   const pages = [
     "/docs/pema",
@@ -1111,7 +1136,7 @@ test.case("Pema reference is complete and follows Platforms", async assert => {
   const { document } = tab.window;
   const headings = [...document.querySelectorAll(".sidebar li.heading")]
     .map(element => element.textContent.trim());
-  assert(headings.slice(-2)).equals(["Platforms", "Pema"]);
+  assert(headings.slice(-2)).equals(["Databases", "Pema"]);
   assert(is.null(document.querySelector(
     '.sidebar li.current a[href="/docs/pema"]',
   ))).false();

@@ -1,8 +1,191 @@
 ---
-title: Native target
+title: Building
 ---
 
-# Native
+# Building
+
+Primate runs on **Node**, **Bun**, and **Deno** via `rcompat`. It avoids
+runtime-specific APIs and abstracts differences via `rcompat`. You build
+and run with your chosen runtime, and target **Web** or **Native**.
+
+## Why `rcompat`
+
+Using `rcompat` keeps apps portable and future-proof:
+
+* No vendor lock-in to a single runtime
+* One codebase, three runtimes
+* Unified stable interfaces insulate you from runtime churn
+* Matches Primate's stance elsewhere (frontend, backend, database agnostic)
+
+## Build and run
+
+### Dev
+
+```bash
+# Node
+npx primate
+
+# Bun
+bunx --bun primate
+
+# Deno
+deno run -A npm:primate
+```
+
+### Build
+
+```bash
+# Node
+npx primate build
+
+# Bun
+bunx --bun primate build
+
+# Deno
+deno run -A npm:primate build
+```
+
+The command exits nonzero when compilation, migration artifact generation, or
+another build step fails, so CI and deployment scripts can stop immediately.
+It also evaluates route declarations once in an isolated, time-limited process
+to catch errors such as a body schema without `contentType`. This does **not**
+start the application server or invoke route handlers, serve hooks, or
+migrations. Route modules and their imports are trusted application code:
+top-level initialization can perform I/O and must work on the build host,
+including when building for a different runtime. The validator uses the build
+host's runtime conditions; target-specific declarations still need testing on
+their target runtime.
+
+### Serve a Build
+
+```bash
+# Node
+npx primate serve
+
+# Bun
+bunx --bun primate serve
+
+# Deno
+deno run -A npm:primate serve
+```
+
+### Update guidance
+
+Run `primate update` from an application to send its installed release line to
+the update service and print the todos for the single immediate next stable
+release, when one exists:
+
+```bash
+primate update
+```
+
+The command is read-only. It does not install packages, edit application files,
+run migrations or execute returned todos. It never skips release lines; after
+manually completing one update, run it again to request the next transition.
+Unknown release lines and service failures are reported as errors rather than
+being interpreted as proof that the application is current.
+
+## Unified APIs with `rcompat`
+
+Prefer `rcompat` packages over runtime-specific APIs.
+
+### Filesystem
+
+```ts
+import fs from "@rcompat/fs";
+
+const base = fs.ref("static");
+const file = base.join("logo.svg");
+```
+
+### HTTP Status
+
+```ts
+import http from "@rcompat/http";
+
+return new Response("ok", { status: http.Status.OK });
+```
+
+### MIME Types
+
+```ts
+import http from "@rcompat/http";
+
+const known = http.MIME.TEXT_PLAIN;  // "text/plain"
+const byExt = http.toMIME(".svg");  // "image/svg+xml"
+```
+
+## Runtime Support
+
+Primate supports multiple runtimes and build targets. A blank cell below is
+not a claim of support; check the adapter's documentation and test on your
+chosen runtime and target before deploying.
+
+### Build Targets
+
+| Target                | Node | Deno | Bun |
+| --------------------- | ---- | ---- | --- |
+| Web                   | ✓    | ✓    | ✓   |
+| Desktop (linux-x64)   |      |      | ✓   |
+| Desktop (darwin-x64)  |      |      | ✓   |
+| Desktop (darwin-arm64)|      |      | ✓   |
+| Desktop (windows-x64) |      |      | ✓   |
+
+### Backends
+
+| Backend      | Node | Deno | Bun (web) | Bun (native) |
+| ------------ | ---- | ---- | --------- | ------------ |
+| [Go]         | ✓    | ✓    |           |              |
+| [Python]     | ✓    | ✓    |           |              |
+| [Ruby]       | ✓    |      |           |              |
+| [TypeScript] | ✓    | ✓    | ✓         | ✓            |
+
+### Databases
+
+| Database     | Node | Deno | Bun (web) | Bun (native) |
+| ------------ | ---- | ---- | --------- | ------------ |
+| [MemoryDB]   | ✓    | ✓    | ✓         | ✓            |
+| [JSONDB]     | ✓    | ✓    | ✓         | ✓            |
+| [MongoDB]    | ✓    | ✓    | ✓         |              |
+| [MySQL]      | ✓    | ✓    | ✓         |              |
+| [Oracle]     | ✓    |      |           |              |
+| [PostgreSQL] | ✓    | ✓    | ✓         |              |
+| [SQLite]     | ✓    |      | ✓         | ✓            |
+
+[Go]: /docs/backend/go
+[Python]: /docs/backend/python
+[Ruby]: /docs/backend/ruby
+[TypeScript]: /docs/backend
+[MemoryDB]: /docs/database#memorydb
+[JSONDB]: /docs/database/jsondb
+[MongoDB]: /docs/database/mongodb
+[MySQL]: /docs/database/mysql
+[Oracle]: /docs/database/oracle
+[PostgreSQL]: /docs/database/postgresql
+[SQLite]: /docs/database/sqlite
+
+## Web target
+
+The **Web** target serves your app over HTTP. It's the default target and
+runs on all runtimes (Node, Bun, Deno). `primate build` creates the server
+bundle and assets; `primate serve` runs the built app.
+
+### Build output
+
+```
+build/
+└── server.js         # Production server entry
+```
+
+### Serving
+
+```sh
+npx primate serve
+# or
+node build/server.js
+```
+
+## Native target
 
 The Native target compiles your Primate application into standalone desktop
 executables for Windows, macOS, and Linux. It embeds your app and uses a
@@ -12,7 +195,7 @@ Under the hood, Primate runs an HTTP server **inside the executable** and
 points the WebView at it, so you ship a single desktop app without needing a
 separate web server.
 
-## Setup
+### Setup
 
 Install the native module:
 
@@ -20,7 +203,7 @@ Install the native module:
 npm install @primate/native
 ```
 
-### Platform prerequisites
+#### Platform prerequisites
 
 Linux x64 uses the WebKitGTK 6.0 sidecar from `@rcompat/webview`. Running a
 native app locally, in CI, or in a container requires GTK 4, WebKitGTK 6.0,
@@ -60,7 +243,7 @@ export default config({
 });
 ```
 
-## How it works
+### How it works
 
 Primate compiles a launcher into the executable: the parent process serves
 your built app and a child process owns the WebView window, whose event loop
@@ -95,20 +278,9 @@ If you proxy to external services, keep in mind you're now a **desktop**
 process. Network access, TLS, and CORS behave like any other HTTP client.
 !!!
 
-## Platform Support
+### Building
 
-Currently supported platforms:
-
-| Platform     | Runtime | Status |
-| ------------ | ------- | ------ |
-| linux-x64    | Bun     | ✓      |
-| windows-x64  | Bun     | ✓      |
-| darwin-x64   | Bun     |        |
-| darwin-arm64 | Bun     |        |
-
-## Building
-
-### Development
+#### Development
 
 Run the dev loop with a Webview window attached to the watch server:
 
@@ -122,7 +294,7 @@ and reloads the page in the window. Close the window to leave the dev loop,
 and Ctrl-C it to stop the server. Window requests appear in the terminal
 prefixed with `[native]`.
 
-### Production
+#### Production
 
 Build a native executable for the host platform:
 
@@ -134,7 +306,7 @@ This will create an executable `app` (or `app.exe` on Windows) inside `build`.
 The embedded server makes the executable self-contained: copying it out of
 `build` and running it is enough to launch the app.
 
-### Cross-compilation
+#### Cross-compilation
 
 You can target specific platforms from your development machine:
 
@@ -155,7 +327,7 @@ Run, for example:
 bunx --bun primate build --target windows-x64
 ```
 
-### Build Output
+#### Build Output
 
 ```
 build/
@@ -166,7 +338,7 @@ The executable embeds your bundled server and all client and static assets:
 it is the only thing you need to copy when distributing the app, plus any
 sidecar directories modules have declared (see Sidecars below).
 
-## Configuration
+### Configuration
 
 | Option  | Type      | Default | Description                    |
 | ------- | --------- | ------- | ------------------------------ |
@@ -175,7 +347,7 @@ sidecar directories modules have declared (see Sidecars below).
 | `width` | `number`  | `1280`  | Initial window width           |
 | `height` | `number` | `720`   | Initial window height          |
 
-### Example
+#### Example
 
 ```ts
 import native from "@primate/native";
@@ -197,7 +369,7 @@ export default config({
 });
 ```
 
-## Sidecars
+### Sidecars
 
 Modules of a Primate app can contribute runtime files that a compiled app
 needs next to its executable. A module declares these files as
@@ -216,7 +388,7 @@ Sidecar files are validated at declaration: destinations have to be portable
 relative paths inside the build output, and a declared file that is missing
 or uncopyable fails the build instead of shipping a broken distribution.
 
-## Distribution
+### Distribution
 
 The built executable is the distributable: it embeds the bundled server and
 all client and static assets, so it runs from any location you copy it to.

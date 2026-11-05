@@ -407,7 +407,7 @@ dependency -- as in the `@app/python` template -- and Primate declares the
 package's runtime files as sidecars of the compiled app. The Native module
 copies them next to the executable, where the same cwd-relative path keeps
 working. Native itself has no Python knowledge; see the
-[Native documentation](/docs/target/native) for the sidecar contract.
+[Native documentation](/docs/building#sidecars) for the sidecar contract.
 
 ## Resources
 

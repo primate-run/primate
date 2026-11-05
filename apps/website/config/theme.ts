@@ -138,6 +138,10 @@ export default {
           title: "Modules",
         },
         {
+          href: "/building",
+          title: "Building",
+        },
+        {
           href: "/testing",
           title: "Testing",
         },
@@ -199,24 +203,6 @@ export default {
         title,
       }))),
       title: "Databases",
-    },
-    {
-      href: "/platform",
-      items: [
-        {
-          href: "/platform",
-          title: "Intro",
-        },
-        {
-          href: "/target/web",
-          title: "Web",
-        },
-        {
-          href: "/target/native",
-          title: "Native",
-        },
-      ],
-      title: "Platforms",
     },
     {
       href: "/pema",
