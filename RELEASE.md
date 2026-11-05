@@ -5,8 +5,9 @@ development cycle are **two separate Repopack tasks**. Use the reviewed Flog
 0.1.x version allowed by `package.json`, record its exact patch version, and
 stop on unexplained output rather than bypassing a safeguard.
 
-This document does not authorize npm publication, Git ref creation, or website
-deployment. Those release operations require explicit operator authorization.
+This document does not authorize npm or backend SDK publication, Git ref
+creation, or website deployment. Those release operations require explicit
+operator authorization.
 
 ## 1. Release task
 
@@ -44,6 +45,38 @@ operator must authorize publication and deployment.
 - [ ] Audit merged commits and the complete diff from the previous release to
       the candidate. Task labels and open-task lists are not a release changelog.
       Classify user-facing features/fixes, upgrade effects and internal-only work.
+
+### Coordinate backend SDK compatibility when needed
+
+- [ ] For each backend in the `backends/` directory, identify its SDK and
+      publication status. Compare its public API with its **own last shipped
+      version**, if one exists, including changes since its last publication
+      that may have shipped in Primate later. Record whether its compatibility
+      line or version needs to change, or whether a first publication is planned.
+      If no relevant change occurred, record why no SDK publication is needed;
+      do not force one.
+- [ ] If a backend API change requires an SDK release or a new compatibility
+      line (or a first publication is planned), verify each affected SDK's
+      published baseline independently where one exists, along with applicable
+      Primate npm adapter/package versions. Plan the appropriate SDK versions
+      and compatibility requirements for the Primate release; do not assume
+      they share npm package versions. Review the Core compatibility line in
+      `packages/core/src/private/server/TAG.ts` and adapter gates and diagnostics
+      where applicable, plus each ecosystem's package paths, tags, metadata,
+      and affected app fixture constraints together.
+      Coordinate with any version-staging task (for example #347 for 0.45),
+      which stages and tests versions but does not publish them.
+- [ ] In the reviewed release plan, stage, build, and test the affected SDKs
+      and adapter integrations at the proposed versions. Reconcile module,
+      package, and lock metadata; check the resulting SDK artifacts and each
+      ecosystem's publication preflights. Align the changelog, release blog,
+      documentation, and actionable upgrade guidance with the verified SDK
+      contract. Record version decisions, test results, artifact checks,
+      publication order, and any blockers.
+- [ ] Treat backend SDK publication as a **separate operation** from Flog/npm
+      publication. Neither this checklist nor staged versions authorize it:
+      pause for explicit operator approval of the exact SDK artifacts and
+      ecosystem publication plan before publishing or creating release tags.
 
 ### Finish release content and dependencies
 
@@ -125,6 +158,13 @@ Then pause for explicit operator authorization.
       task, shell history or repository.
 - [ ] Verify every intended package/version and dist-tag from the registry, and
       verify private packages were not published.
+- [ ] If independently authorized backend SDK publications are in the reviewed
+      plan, publish only those approved artifacts through their respective
+      ecosystem flows. Verify each published SDK's version, package path and
+      metadata in its registry, and compatibility with the released Primate npm
+      adapter/package versions. Record the registry results and exact tags/refs
+      in the release task; if none were needed, record the no-publication
+      decision instead.
 - [ ] If the release plan requires a maintenance branch or release tag, create
       it at the exact merged release SHA using the repository's established
       naming convention (for example branch `0.XY` and tag `X.Y.Z`), push only
