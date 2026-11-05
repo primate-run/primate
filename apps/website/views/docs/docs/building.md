@@ -152,17 +152,17 @@ chosen runtime and target before deploying.
 | [PostgreSQL] | ✓    | ✓    | ✓         |              |
 | [SQLite]     | ✓    |      | ✓         | ✓            |
 
-[Go]: /docs/backend/go
-[Python]: /docs/backend/python
-[Ruby]: /docs/backend/ruby
+[Go]: /docs/go
+[Python]: /docs/python
+[Ruby]: /docs/ruby
 [TypeScript]: /docs/backend
 [MemoryDB]: /docs/database#memorydb
-[JSONDB]: /docs/database/jsondb
-[MongoDB]: /docs/database/mongodb
-[MySQL]: /docs/database/mysql
-[Oracle]: /docs/database/oracle
-[PostgreSQL]: /docs/database/postgresql
-[SQLite]: /docs/database/sqlite
+[JSONDB]: /docs/jsondb
+[MongoDB]: /docs/mongodb
+[MySQL]: /docs/mysql
+[Oracle]: /docs/oracle
+[PostgreSQL]: /docs/postgresql
+[SQLite]: /docs/sqlite
 
 ## Web target
 
@@ -382,7 +382,7 @@ Sidecars are declared by the module that owns the runtime in question;
 Native itself has no knowledge of which modules or runtimes an app was built
 with. Apps without declarations build executables without sidecars. The
 most common use is the Pyodide runtime of `@primate/python` apps; see the
-[Python documentation](/docs/backend/python) for details.
+[Python documentation](/docs/python) for details.
 
 Sidecar files are validated at declaration: destinations have to be portable
 relative paths inside the build output, and a declared file that is missing

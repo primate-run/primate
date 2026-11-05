@@ -2,7 +2,7 @@
   "name": "@primate/solid",
   "version": "0.17.0-pre",
   "description": "SolidJS for Primate",
-  "homepage": "https://primate.run/docs/frontend/solid",
+  "homepage": "https://primate.run/docs/solid",
   "bugs": "https://github.com/primate-run/primate/issues",
   "license": "MIT",
   "type": "module",

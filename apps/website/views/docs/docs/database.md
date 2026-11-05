@@ -11,12 +11,12 @@ Databases back stores. Define one in your project, map it to a path alias in
 | Database                                | Storage        | Type        |
 | --------------------------------------- | -------------- | ----------- |
 | [MemoryDB](#memorydb)                   | in-memory      | relational  |
-| [SQLite](/docs/database/sqlite)         | in-memory/file | relational  |
-| [MySQL](/docs/database/mysql)           | DBMS           | relational  |
-| [PostgreSQL](/docs/database/postgresql) | DBMS           | relational  |
-| [Oracle](/docs/database/oracle)         | DBMS           | relational  |
-| [JSONDB](/docs/database/jsondb)         | JSON files     | document    |
-| [MongoDB](/docs/database/mongodb)       | DBMS           | document    |
+| [SQLite](/docs/sqlite)         | in-memory/file | relational  |
+| [MySQL](/docs/mysql)           | DBMS           | relational  |
+| [PostgreSQL](/docs/postgresql) | DBMS           | relational  |
+| [Oracle](/docs/oracle)         | DBMS           | relational  |
+| [JSONDB](/docs/jsondb)         | JSON files     | document    |
+| [MongoDB](/docs/mongodb)       | DBMS           | document    |
 
 ## MemoryDB
 

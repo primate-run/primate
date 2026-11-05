@@ -2,7 +2,7 @@
   "name": "@primate/sqlite",
   "version": "0.16.0-pre",
   "description": "SQLite for Primate",
-  "homepage": "https://primate.run/docs/database/sqlite",
+  "homepage": "https://primate.run/docs/sqlite",
   "bugs": "https://github.com/primate-run/primate/issues",
   "type": "module",
   "license": "MIT",

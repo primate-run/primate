@@ -2,7 +2,7 @@
   "name": "@primate/htmx",
   "version": "0.32.0-pre",
   "description": "HTMX for Primate",
-  "homepage": "https://primate.run/docs/frontend/htmx",
+  "homepage": "https://primate.run/docs/htmx",
   "bugs": "https://github.com/primate-run/primate/issues",
   "type": "module",
   "license": "MIT",

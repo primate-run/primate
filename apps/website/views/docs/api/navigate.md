@@ -19,7 +19,7 @@ import type {
 
 The runtime API is client-only. Import it from hydrated frontend or other
 browser code, not server rendering code. See the
-[Client navigation guide](/docs/frontend/navigation) for links, forms,
+[Client navigation guide](/docs/navigation) for links, forms,
 partitions, and workflow examples.
 
 ## `navigate()`

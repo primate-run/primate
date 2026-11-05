@@ -26,22 +26,22 @@ mix them in the same app.
 | [Handlebars]                | ✓   |           |     |         |      |       |      |
 | [Markdown]                  | ✓   |           |     |         |      |       |      |
 
-[Angular]: /docs/frontend/angular
-[React]: /docs/frontend/react
-[Solid]: /docs/frontend/solid
-[Svelte]: /docs/frontend/svelte
-[Vue]: /docs/frontend/vue
-[HTMX]: /docs/frontend/htmx
-[Marko]: /docs/frontend/marko
-[Voby]: /docs/frontend/voby
-[Eta]: /docs/frontend/eta
-[Handlebars]: /docs/frontend/handlebars
-[Markdown]: /docs/frontend/markdown
+[Angular]: /docs/angular
+[React]: /docs/react
+[Solid]: /docs/solid
+[Svelte]: /docs/svelte
+[Vue]: /docs/vue
+[HTMX]: /docs/htmx
+[Marko]: /docs/marko
+[Voby]: /docs/voby
+[Eta]: /docs/eta
+[Handlebars]: /docs/handlebars
+[Markdown]: /docs/markdown
 
 For programmatic browser navigation and current-route refresh, see
-[Client navigation](/docs/frontend/navigation).
+[Client navigation](/docs/navigation).
 For mutation patterns, dynamic paths, validation errors, and troubleshooting,
-see [Client forms](/docs/frontend/forms).
+see [Client forms](/docs/forms).
 
 ## Features
 
@@ -168,5 +168,5 @@ the selected operation in an explicit hidden field:
 ```
 
 Update and validate the intent deliberately rather than relying only on the
-browser's selected submitter. See [Client forms](/docs/frontend/forms) for the
+browser's selected submitter. See [Client forms](/docs/forms) for the
 full decision guide.

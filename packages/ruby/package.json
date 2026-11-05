@@ -2,7 +2,7 @@
   "name": "@primate/ruby",
   "version": "0.14.0-pre",
   "description": "Ruby backend for Primate",
-  "homepage": "https://primate.run/docs/backend/ruby",
+  "homepage": "https://primate.run/docs/ruby",
   "bugs": "https://github.com/primate-run/primate/issues",
   "type": "module",
   "license": "MIT",

@@ -23,7 +23,7 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://primate.run"
-Documentation = "https://primate.run/docs/backend/python"
+Documentation = "https://primate.run/docs/python"
 Repository = "https://repopack.com/project/primate"
 Issues = "https://repopack.com/project/primate/tasks"
 

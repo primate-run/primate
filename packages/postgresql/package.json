@@ -2,7 +2,7 @@
   "name": "@primate/postgresql",
   "version": "0.14.0-pre",
   "description": "PostgreSQL for Primate",
-  "homepage": "https://primate.run/docs/database/postgresql",
+  "homepage": "https://primate.run/docs/postgresql",
   "bugs": "https://github.com/primate-run/primate/issues",
   "type": "module",
   "license": "MIT",

@@ -264,9 +264,9 @@ and posts updates on state changes.
 
 Use `client.form` from `@primate/vue/client` to wire forms to backend routes
 with automatic field-level validation and error display.
-See [Client forms](/docs/frontend/forms) for route actions, dynamic paths, and
+See [Client forms](/docs/forms) for route actions, dynamic paths, and
 guidance on choosing between forms and `fetch`. Use
-[`primate/navigate`](/docs/frontend/navigation) for programmatic page
+[`primate/navigate`](/docs/navigation) for programmatic page
 navigation; ordinary same-origin anchors are enhanced automatically.
 
 ```vue

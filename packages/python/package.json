@@ -2,7 +2,7 @@
   "name": "@primate/python",
   "version": "0.14.0-pre",
   "description": "Python backend for Primate",
-  "homepage": "https://primate.run/docs/backend/python",
+  "homepage": "https://primate.run/docs/python",
   "bugs": "https://github.com/primate-run/primate/issues",
   "type": "module",
   "license": "MIT",

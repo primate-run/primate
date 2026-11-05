@@ -99,17 +99,17 @@ must be uniquely handled by one frontend.
 | ---------------- | ----------------------------------------------- |
 | `*.jsx`          | [React], [Solid] or [Voby] views                |
 | `*.tsx`          | typed [React], [Solid] or [Voby] views          |
-| `*.svelte`       | [Svelte](/docs/frontend/svelte) views           |
-| `*.vue`          | [Vue](/docs/frontend/vue) views                 |
-| `*.component.ts` | [Angular](/docs/frontend/angular) views         |
-| `*.marko`        | [Marko](/docs/frontend/marko) views             |
-| `*.eta`          | [Eta](/docs/frontend/eta) views                 |
-| `*.htmx`         | [HTMX](/docs/frontend/htmx) views               |
-| `*.hbs`          | [Handlebars](/docs/frontend/handlebars) views   |
+| `*.svelte`       | [Svelte](/docs/svelte) views           |
+| `*.vue`          | [Vue](/docs/vue) views                 |
+| `*.component.ts` | [Angular](/docs/angular) views         |
+| `*.marko`        | [Marko](/docs/marko) views             |
+| `*.eta`          | [Eta](/docs/eta) views                 |
+| `*.htmx`         | [HTMX](/docs/htmx) views               |
+| `*.hbs`          | [Handlebars](/docs/handlebars) views   |
 
-[React]: /docs/frontend/react
-[Solid]: /docs/frontend/solid
-[Voby]: /docs/frontend/voby
+[React]: /docs/react
+[Solid]: /docs/solid
+[Voby]: /docs/voby
 
 ## Client files
 

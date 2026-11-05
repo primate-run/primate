@@ -234,5 +234,5 @@ Use `fetch` when the caller needs to inspect raw statuses, headers, or an API
 payload. Keep that endpoint's HTTP contract separate from form-oriented field
 validation.
 
-[navigation]: /docs/frontend/navigation
+[navigation]: /docs/navigation
 [Pema errors]: /docs/pema/errors

@@ -2,7 +2,7 @@
   "name": "@primate/react",
   "version": "0.25.0-pre",
   "description": "React for Primate",
-  "homepage": "https://primate.run/docs/frontend/react",
+  "homepage": "https://primate.run/docs/react",
   "bugs": "https://github.com/primate-run/primate/issues",
   "type": "module",
   "license": "MIT",

@@ -109,4 +109,4 @@ map JSON Pointer paths to their corresponding fields; nested paths are described
 in [Forms].
 
 [Input validation]: /docs/validation
-[Forms]: /docs/frontend/forms#field-validation
+[Forms]: /docs/forms#field-validation

@@ -170,7 +170,7 @@ are acceptable. Primate does not mutate the input array or its records.
 
 MongoDB uses a transaction to provide the same all-or-nothing contract, so
 array insertion requires a replica-set member or `mongos`. See the
-[MongoDB adapter notes](/docs/database/mongodb).
+[MongoDB adapter notes](/docs/mongodb).
 
 ### Generated integer sequences
 

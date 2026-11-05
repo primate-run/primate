@@ -128,12 +128,12 @@ test.case("docs menu lists supported frontends, not retired ones",
     await tab.goto("/docs/frontend");
     const { document } = tab.window;
     for (const name of ["html", "web-components"]) {
-      const href = `/docs/frontend/${name}`;
+      const href = `/docs/${name}`;
       assert(document.querySelector(`.sidebar a[href="${href}"]`)).equals(null);
     }
     for (const name of ["angular", "htmx", "marko", "react", "svelte"]) {
       assert(is.null(document.querySelector(
-        `.sidebar a[href="/docs/frontend/${name}"]`,
+        `.sidebar a[href="/docs/${name}"]`,
       ))).false();
     }
   });
@@ -965,7 +965,7 @@ test.case("Navigate and Events APIs expose browser and channel contracts",
       'a.api-type[href="/api/navigate#navigationsource"]',
     ))).false();
     assert(is.null(document.querySelector(
-      'main article a[href="/docs/frontend/navigation"]',
+      'main article a[href="/docs/navigation"]',
     ))).false();
 
     await tab.goto("/api/events");
@@ -985,7 +985,7 @@ test.case("Navigate and Events APIs expose browser and channel contracts",
       assert(await markdown.text()).includes("```ts api-types");
     }
     for (const [guide, href] of [
-      ["/docs/frontend/navigation", "/api/navigate"],
+      ["/docs/navigation", "/api/navigate"],
       ["/docs/events", "/api/events"],
     ]) {
       const response = await tab.fetch(guide);
@@ -1095,8 +1095,8 @@ test.case("Building combines runtimes and targets before Testing",
     "MemoryDB", "JSONDB", "Oracle"]) {
     assert(article.textContent).includes(text);
   }
-  for (const href of ["/docs/database#memorydb", "/docs/database/jsondb",
-    "/docs/database/oracle"]) {
+  for (const href of ["/docs/database#memorydb", "/docs/jsondb",
+    "/docs/oracle"]) {
     assert(is.null(article.querySelector(`a[href="${href}"]`))).false();
   }
   const hrefs = [...document.querySelectorAll(".sidebar a")]
@@ -1108,6 +1108,34 @@ test.case("Building combines runtimes and targets before Testing",
     assert(hrefs.includes(old)).false();
   }
   });
+
+test.case("detail guides use flat docs URLs", async assert => {
+  await using tab = await browser.open();
+  await tab.goto("/docs/building");
+  const { document } = tab.window;
+  for (const section of ["frontend", "backend", "database"]) {
+    assert(is.null(document.querySelector(
+      `.sidebar a[href="/docs/${section}"]`,
+    ))).false();
+  }
+  for (const name of ["navigation", "react", "go", "python",
+    "mysql", "sqlite", "oracle"]) {
+    assert(is.null(document.querySelector(
+      `.sidebar a[href="/docs/${name}"]`,
+    ))).false();
+    const response = await tab.fetch(`/docs/${name}`);
+    assert(response.status).equals(200);
+  }
+  assert((await tab.fetch("/docs/forms")).status).equals(200);
+  assert(is.null(document.querySelector(
+    '.sidebar a[href="/docs/pema/schemas"]',
+  ))).false();
+  for (const section of ["frontend", "backend", "database"]) {
+    assert([...document.querySelectorAll(".sidebar a")].some(link =>
+      link.getAttribute("href")?.startsWith(`/docs/${section}/`) === true))
+      .false();
+  }
+});
 
 test.case("Pema reference is complete and follows Databases", async assert => {
   await using tab = await browser.open();

@@ -15,9 +15,9 @@ or mix them in the same app for different routes.
 | [Python]| ✓      | ✓    | ✓     | ✓        |        |           | ✓          |
 | [Ruby]  | ✓      | ✓    | ✓     | ✓        |        |           | ✓          |
 
-[Go]: /docs/backend/go
-[Python]: /docs/backend/python
-[Ruby]: /docs/backend/ruby
+[Go]: /docs/go
+[Python]: /docs/python
+[Ruby]: /docs/ruby
 
 ## Features
 

@@ -153,7 +153,7 @@ export default {
         href: "/frontend",
         title: "Intro",
       }, {
-        href: "/frontend/navigation",
+        href: "/navigation",
         title: "Navigation",
       }].concat(...[
         "Angular",
@@ -168,7 +168,7 @@ export default {
         "Voby",
         "Vue",
       ].toSorted().map(title => ({
-        href: `/frontend/${title.replaceAll(" ", "-").toLowerCase()}`,
+        href: `/${title.replaceAll(" ", "-").toLowerCase()}`,
         title,
       }))),
       title: "Frontends",
@@ -182,7 +182,7 @@ export default {
         "Python",
         "Ruby",
       ].toSorted().map(title => ({
-        href: `/backend/${title.replaceAll(" ", "-").toLowerCase()}`,
+        href: `/${title.replaceAll(" ", "-").toLowerCase()}`,
         title,
       }))),
       title: "Backends",
@@ -199,7 +199,7 @@ export default {
         "PostgreSQL",
         "SQLite",
       ].toSorted().map(title => ({
-        href: `/database/${title.replaceAll(" ", "-").toLowerCase()}`,
+        href: `/${title.replaceAll(" ", "-").toLowerCase()}`,
         title,
       }))),
       title: "Databases",
