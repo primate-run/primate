@@ -1,11 +1,16 @@
 import command from "#command";
+import ios from "#ios/index";
 import launcher from "#launcher";
 import copy_sidecars from "#sidecars";
 import targets from "#targets";
 import type { NativeTarget } from "#targets";
+import type { Info } from "#ios/plist";
 import type { Module } from "@primate/core";
+import type { FileRef } from "@rcompat/fs";
 import cli from "@rcompat/cli";
+import error from "@rcompat/error";
 import io from "@rcompat/io";
+import is from "@rcompat/is";
 import p from "pema";
 
 const Schema = p({
@@ -13,12 +18,40 @@ const Schema = p({
   start: p.string.default("/"),
   width: p.uint.default(1280),
   height: p.uint.default(720),
+  ios: {
+    simulator: p.string.optional(),
+    plist: {
+      info: p.dict(p.pure()).optional(),
+    },
+    device: {
+      name: p.string.optional(),
+      team: p.string.optional(),
+      identity: p.string.optional(),
+      profile: p.string.optional(),
+      install: p.boolean.default(true),
+    },
+  },
 });
 
 const names = new Set([...targets.map(t => t.name)]);
 
+const platforms = new Map([
+  ["ios", "simulator"],
+  ["ios-device", "device"],
+] as const);
+
+function development_only() {
+  // eslint-disable-next-line @stylistic/max-len
+  return error.template`the ios-device target builds a signed app for a real iPhone: run \`primate build --target=ios-device\`, or \`primate dev --target=ios\` to develop in the simulator`;
+}
+
+const errors = error.coded({ development_only });
+
 export default function module(input: typeof Schema.input = {}): Module {
   const options = Schema.parse(input);
+  const info = (options.ios.plist.info ?? {}) as Info;
+  const cache = (root: FileRef) =>
+    root.join("node_modules", ".cache", "primate-native", "ios");
 
   return {
     name: module.name,
@@ -46,6 +79,55 @@ export default function module(input: typeof Schema.input = {}): Module {
         }
 
         const { host, port } = app.config("http");
+        const platform = platforms.get(app.target.name as "ios" | "ios-device");
+
+        if (is.defined(platform)) {
+          if (platform === "device" && app.mode === "development") {
+            throw errors.development_only();
+          }
+
+          if (platform === "device") {
+            app.done(async done_app => {
+              await ios.package_device_app({
+                build: done_app.path.build,
+                root: done_app.root,
+                cache: cache(done_app.root),
+                log: done_app.log,
+                plist: info,
+                device: options.ios.device,
+              });
+            });
+            return;
+          }
+
+          if (app.mode === "development") {
+            void ios.launch_in_simulator({
+              build: app.path.build,
+              root: app.root,
+              cache: cache(app.root),
+              log: app.log,
+              plist: info,
+              start: options.start,
+              port,
+              debug: options.debug,
+              simulator: options.ios.simulator,
+            }).catch(cause => {
+              app.log.system`ios launch failed: ${cause.message}`;
+            });
+            return;
+          }
+
+          app.done(async done_app => {
+            await ios.package_simulator_app({
+              build: done_app.path.build,
+              root: done_app.root,
+              cache: cache(done_app.root),
+              log: done_app.log,
+              plist: info,
+            });
+          });
+          return;
+        }
 
         const http_host = ["0.0.0.0", ""].includes(host)
           ? "127.0.0.1" : host;

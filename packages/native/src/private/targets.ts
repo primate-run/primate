@@ -44,6 +44,28 @@ const targets: NativeTarget[] = [
     conditions: ["bun", "node"],
     externals: ["bun:*", "node:*"],
   },
+  {
+    // A WKWebView host in the iOS Simulator: in development it points at the
+    // server on this machine, and a build bundles a static export instead.
+    exe: "app",
+    flags: "",
+    name: "ios",
+    runner,
+    target: "ios",
+    conditions: ["bun", "node"],
+    externals: ["bun:*", "node:*"],
+  },
+  {
+    // The same host built and signed for a real iPhone: a build only, since the
+    // app has no server of its own there.
+    exe: "app",
+    flags: "",
+    name: "ios-device",
+    runner,
+    target: "ios-device",
+    conditions: ["bun", "node"],
+    externals: ["bun:*", "node:*"],
+  },
 ];
 
 targets.push({

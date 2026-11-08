@@ -163,6 +163,40 @@ silently omitting them. The application guide also uses `app.views.get()` in
 place of obsolete `app.view()` examples. Route exports now expose only supported
 operations; typed HTTP methods and route behavior are unchanged.
 
+## iOS apps
+
+Native apps can now target iOS. `primate dev --target=ios` boots an iOS
+Simulator and shows your app in it while the development server keeps running on
+your machine, so live reload works the same way it does in a desktop window.
+
+```bash
+bunx --bun primate dev --target=ios
+bunx --bun primate build --target=ios          # offline simulator app
+bunx --bun primate build --target=ios-device   # signed for a paired iPhone
+```
+
+A build has no server to run: Bun has no iOS runtime, so the build renders every
+parameter-free `GET` page — a route that answers something other than HTML, a
+JSON endpoint say, is skipped rather than shipped — records the navigation
+payload the client router asks for, copies the client build output and your
+`static/` files, and serves all of it from the app bundle through a custom
+scheme handler. Navigation stays client-side and works offline. Routes with
+parameters and anything that needs a live server — forms, sessions, API routes,
+stores — are not part of an iOS build.
+
+`ios-device` builds for `arm64` and signs the app the way Xcode does: the
+entitlements of a matching provisioning profile, the profile embedded in the
+bundle, and `codesign --generate-entitlement-der`. It then installs and launches
+the app on the paired iPhone. Signing needs an Apple Development certificate and
+a provisioning profile for the bundle id; Primate finds both, and tells you what
+is missing when it cannot.
+
+`ios.plist.info` sets the Info.plist of the app — `name`, `bundleIdentifier`,
+`version` and `build` as shortcuts, any other key verbatim — merged over the
+defaults a bundle needs to launch. See [Building] for the full configuration.
+
+[Building]: /docs/building#ios-apps
+
 [API overview]: /api
 [Stores]: /api/store
 [routes]: /api/route

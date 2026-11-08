@@ -1691,6 +1691,10 @@
           "specifier": "^0.29.0",
           "resolution": "@rcompat/cli@0.29.0"
         },
+        "@rcompat/env": {
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
+        },
         "@rcompat/error": {
           "specifier": "^0.11.0",
           "resolution": "@rcompat/error@0.11.0"

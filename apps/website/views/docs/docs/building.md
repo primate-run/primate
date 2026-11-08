@@ -188,12 +188,15 @@ node build/server.js
 ## Native target
 
 The Native target compiles your Primate application into standalone desktop
-executables for Windows, macOS, and Linux. It embeds your app and uses a
-system **WebView** to render the UI.
+executables for Windows, macOS, and Linux, and into iOS apps for the simulator
+or a signed iPhone. It embeds your app and uses a system **WebView** to render
+the UI.
 
-Under the hood, Primate runs an HTTP server **inside the executable** and
+Under the hood, a desktop build runs an HTTP server **inside the executable** and
 points the WebView at it, so you ship a single desktop app without needing a
-separate web server.
+separate web server. An iOS build has no server to run: it ships your routes
+rendered at build time and serves them from the app bundle (see
+[iOS apps](#ios-apps)).
 
 ### Setup
 
@@ -406,3 +409,120 @@ Shipping native apps usually involves platform packaging and signing:
 
 These steps depend on your release tooling; integrate them after
 `primate build` completes.
+
+### iOS apps
+
+Two targets build for iOS. `ios` runs your app in the iOS Simulator, and
+`ios-device` builds the same app signed for a physical iPhone. Both need Xcode
+with an iOS SDK (`xcodebuild -downloadPlatform iOS` installs one).
+
+#### Development in the simulator
+
+```bash
+bunx --bun primate dev --target=ios
+```
+
+Primate boots a simulator (the booted one, else the newest iPhone Pro), builds a
+small WKWebView host, and points it at the development server on your machine —
+the simulator shares your network, so live reload keeps working. Requests show
+up in the terminal prefixed with `[native]`. Ctrl-C stops the server and
+terminates the app. Pick a specific device with the `simulator` option, by name
+or UDID.
+
+#### Building an app
+
+```bash
+bunx --bun primate build --target=ios          # an offline simulator app
+bunx --bun primate build --target=ios-device   # signed for a paired iPhone
+```
+
+Either way the build renders every static route into an app bundle:
+
+```
+build/
+└── ios/
+    ├── My App.app          # app bundle: host, Info.plist, static export
+    └── my.bundle.id.entitlements   # device builds only
+```
+
+An iOS app carries no server. Bun has no iOS runtime, so a build prerenders each
+parameter-free `GET` page into HTML, records the payload the client router
+loads for that route, copies the client build output and your `static/` files,
+and serves all of it from the bundle through a `primate://` scheme handler.
+Links keep navigating client-side, offline, without a page reload. Routes with
+parameters, and anything that needs a server at runtime — forms, sessions, API
+routes, stores — are not part of an iOS build: a `GET` route that answers
+anything but HTML is skipped, never written to the bundle.
+
+Install and launch the simulator app with `xcrun simctl install` and
+`xcrun simctl launch`; the build prints both commands.
+
+#### Device builds
+
+`ios-device` builds for `arm64` against the `iphoneos` SDK and signs the result
+the way Xcode does: the entitlements of a matching provisioning profile, with
+`application-identifier` made concrete, the profile embedded in the bundle, and
+`codesign --generate-entitlement-der`. It then installs and launches the app over
+`devicectl`.
+
+Three things have to exist, and the module looks for all of them:
+
+1. a paired iPhone with Developer Mode enabled,
+2. an Apple Development certificate in your keychain (Xcode > Settings >
+   Accounts),
+3. a provisioning profile that covers the bundle id and lists the device.
+
+Xcode creates that profile the first time it builds the bundle id; until then
+the build stops and names the profiles it found. Set
+`ios.plist.info.bundleIdentifier` to a bundle id you can sign, and
+`ios.device.name` if several devices are paired. Signing for distribution
+(App Store, TestFlight, ad hoc) is not covered: this signs for development.
+
+Locking the phone while the build runs is not an error — the app is installed,
+and only the launch is skipped.
+
+!!!
+iOS builds have no development server, so `primate dev --target=ios-device` is
+rejected at build time. Develop in the simulator and build for the device.
+!!!
+
+#### Configuration
+
+```ts
+import native from "@primate/native";
+
+export default config({
+  modules: [
+    native({
+      ios: {
+        // simulator to use, by name or UDID
+        simulator: "iPhone 17 Pro",
+        plist: {
+          info: {
+            // shortcuts
+            name: "Primate Mobile",
+            bundleIdentifier: "run.primate.mobile",
+            version: "1.0.0",
+            build: "1",
+            // any other Info.plist key
+            NSAppTransportSecurity: { NSAllowsArbitraryLoads: true },
+          },
+        },
+        device: {
+          name: "My iPhone",       // paired device; the default is the only one
+          team: "ABCDE12345",       // optional, DEVELOPMENT_TEAM
+          identity: "Apple Development", // optional, keychain identity
+          profile: "iOS Team Provisioning Profile: run.primate.mobile",
+          install: true,            // install and launch after signing
+        },
+      },
+    }),
+  ],
+});
+```
+
+`ios.plist.info` merges over the defaults a bundle needs to launch, dictionaries
+included, so adding `NSAppTransportSecurity` keys keeps
+`NSAllowsLocalNetworking`. Defaults: bundle id `run.primate.<package name>`,
+display name from `package.json`, iOS 16.0, iPhone and iPad, portrait and
+landscape, and no network exception beyond local networking.

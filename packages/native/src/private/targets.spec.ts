@@ -25,3 +25,19 @@ test.case("keeps the desktop target's exe and runtime conditions", assert => {
   assert(desktop.conditions.includes("bun")).true();
   assert(desktop.externals.includes("bun:*")).true();
 });
+
+test.case("offers an ios target and an ios-device target", assert => {
+  for (const name of ["ios", "ios-device"]) {
+    const target = targets.find(t => t.name === name)!;
+    assert(target).defined();
+    assert(target.target).equals(name);
+    assert(target.externals.includes("node:*")).true();
+  }
+});
+
+test.case("compiles no executable for the ios targets", assert => {
+  for (const name of ["ios", "ios-device"]) {
+    const target = targets.find(t => t.name === name)!;
+    assert(target.flags).equals("");
+  }
+});
