@@ -12,16 +12,29 @@ export default function plugin_server_frontend(app: BuildApp): Plugin {
     name: "primate/server/frontend",
     setup(build) {
       if (frontend_extensions.length === 0) return;
+      let generation = 0;
+      build.onStart(() => {
+        generation++;
+      });
       build.onLoad({ filter, namespace: "file" }, async args => {
         const file = fs.ref(args.path);
         const loader = app.load(file);
         if (is.undefined(loader)) return null;
 
-        const contents = await loader.onLoad(file, {
-          build: { id: app.id },
+        const output = await loader.onLoad(file, {
+          build: { generation, id: app.id },
         });
 
-        return { contents, loader: "js", resolveDir: file.directory.path };
+        return {
+          contents: is.string(output) ? output : output.contents,
+          errors: is.string(output)
+            ? []
+            : output.errors?.map(text => ({ text })),
+          loader: "js",
+          resolveDir: file.directory.path,
+          watchDirs: is.string(output) ? [] : output.watchDirs,
+          watchFiles: is.string(output) ? [] : output.watchFiles,
+        };
       });
     },
   };

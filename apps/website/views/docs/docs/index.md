@@ -33,8 +33,9 @@ On the backend, Primate offers the same flexibility — thanks to WebAssembly.
 
 You can write backend code in TypeScript, JavaScript, or other languages that
 compile to WebAssembly (Wasm). At runtime, Primate runs the compiled binary, not
-plain JS source. This lets you bring your language of choice — Go, Python and
-others — into a project while keeping full access to modern frontends.
+plain JS source. This lets you bring your language of choice — Kotlin, Go,
+Python, and others — into a project while keeping full access to modern
+frontends.
 
 You're not forced to use JavaScript simply because your frontend does.
 

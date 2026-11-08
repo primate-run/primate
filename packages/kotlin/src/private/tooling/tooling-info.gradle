@@ -1,0 +1,8 @@
+gradle.projectsLoaded {
+  rootProject.tasks.register("primateKotlinToolingInfo") {
+    doLast {
+      println("PRIMATE_GRADLE_HOME=" + gradle.gradleHomeDir.absolutePath)
+      println("PRIMATE_JAVA_HOME=" + System.getProperty("java.home"))
+    }
+  }
+}

@@ -5,6 +5,7 @@ const highlighter = await createHighlighter({
     "javascript",
     "typescript",
     "go",
+    "kotlin",
     "python",
     "ruby",
     "rust",

@@ -1,0 +1,9 @@
+{
+  "name": "@primate/kotlin-sdk",
+  "private": true,
+  "scripts": {
+    "build": "./gradle.sh :fixture:compileProductionExecutableKotlinWasmJs --warning-mode=all",
+    "lint": "./gradle.sh ktlintCheck --warning-mode=all",
+    "test": "./gradle.sh :kotlin:compileTestKotlinWasmJs --warning-mode=all && ./test.sh"
+  }
+}

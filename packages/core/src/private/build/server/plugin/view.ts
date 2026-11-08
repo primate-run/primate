@@ -7,6 +7,10 @@ export default function plugin_server_view(app: BuildApp): Plugin {
   return {
     name: "primate/server/view",
     setup(build) {
+      let generation = 0;
+      build.onStart(() => {
+        generation++;
+      });
       build.onResolve({ filter: /.*/ }, async args => {
         // only care about our wrapped route modules
         if (args.namespace !== "primate-route") return null;
@@ -78,15 +82,21 @@ export default function plugin_server_view(app: BuildApp): Plugin {
         const file = fs.ref(args.path);
         const loader = app.load(file);
         if (is.undefined(loader)) return null;
-        const contents = await loader.onLoad(file, {
-          build: { id: app.id },
+        const output = await loader.onLoad(file, {
+          build: { generation, id: app.id },
         });
 
         return {
-          contents,
+          contents: is.string(output) ? output : output.contents,
+          errors: is.string(output)
+            ? []
+            : output.errors?.map(text => ({ text })),
           loader: "js",
           resolveDir: file.directory.path,
-          watchFiles: [file.path],
+          watchDirs: is.string(output) ? [] : output.watchDirs,
+          watchFiles: [file.path, ...(is.string(output)
+            ? []
+            : output.watchFiles ?? [])],
         };
       });
     },

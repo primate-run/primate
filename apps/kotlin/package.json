@@ -1,0 +1,33 @@
+{
+  "name": "@app/kotlin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "primate build",
+    "test": "proby",
+    "test:bun": "bunx --bun proby",
+    "test:development": "node test/development.ts",
+    "test:tooling:benchmark": "node test/tooling-benchmark.ts",
+    "test:tooling:helper": "node test/tooling-helper-lifecycle.ts",
+    "test:tooling": "node test/tooling-lifecycle.ts",
+    "test:tooling:bun": "bun test/tooling-lifecycle.ts",
+    "test:tooling:deno": "deno run -A test/tooling-lifecycle.ts",
+    "test:deno": "deno run -A npm:proby"
+  },
+  "dependencies": {
+    "@primate/core": "workspace:^",
+    "@primate/kotlin": "workspace:^",
+    "@primate/sqlite": "workspace:^",
+    "pema": "workspace:^",
+    "primate": "workspace:^"
+  },
+  "devDependencies": {
+    "@primate/test": "workspace:^",
+    "@rcompat/assert": "^0.16.0",
+    "@rcompat/env": "^0.28.0",
+    "@rcompat/fs": "^0.39.0",
+    "@rcompat/io": "^0.16.0",
+    "@rcompat/is": "^0.14.0",
+    "@rcompat/runtime": "^0.23.0"
+  }
+}

@@ -43,7 +43,7 @@ async function compile(options: Options | undefined, mode: Mode) {
   } as never);
 
   return await loader!.onLoad({ text: async () => "view" } as never, {
-    build: { id: "test" },
+    build: { generation: 1, id: "test" },
   });
 }
 

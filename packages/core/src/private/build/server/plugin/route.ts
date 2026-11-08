@@ -12,6 +12,10 @@ export default function plugin_server_route(app: BuildApp): Plugin {
   return {
     name: "primate/server/route",
     setup(build) {
+      let generation = 0;
+      build.onStart(() => {
+        generation++;
+      });
       build.onResolve({ filter: /^app:route\// }, args => {
         const rel = args.path.slice("app:route/".length);
         return { path: rel, namespace: "primate-route" };
@@ -41,14 +45,23 @@ export default function plugin_server_route(app: BuildApp): Plugin {
         if (is.undefined(loader)) {
           return { contents: empty, loader: "js", resolveDir, watchFiles };
         }
-        const compiled = await loader.onLoad(file, {
-          build: { id: app.id },
+        const output = await loader.onLoad(file, {
+          build: { generation, id: app.id },
         });
+        const contents = is.string(output) ? output : output.contents;
+        const loaderWatchFiles = is.string(output)
+          ? []
+          : output.watchFiles ?? [];
+        const watchDirs = is.string(output) ? [] : output.watchDirs ?? [];
         return {
-          contents: compiled,
+          contents,
+          errors: is.string(output)
+            ? []
+            : output.errors?.map(text => ({ text })),
           loader: extension === ".ts" ? "ts" : "js",
           resolveDir,
-          watchFiles,
+          watchDirs,
+          watchFiles: [...watchFiles, ...loaderWatchFiles],
         };
       });
     },

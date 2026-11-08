@@ -1,0 +1,60 @@
+{
+  "name": "@primate/kotlin",
+  "version": "0.14.0-pre",
+  "description": "Kotlin/Wasm backend for Primate",
+  "homepage": "https://primate.run/docs/kotlin",
+  "bugs": "https://github.com/primate-run/primate/issues",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/primate-run/primate",
+    "directory": "packages/kotlin"
+  },
+  "files": [
+    "/lib/**/*.js",
+    "/lib/**/*.d.ts",
+    "/lib/**/*.gradle",
+    "/lib/**/*.java",
+    "!/**/*.spec.*"
+  ],
+  "scripts": {
+    "build": "flog run clean && tsc && cp -a src/private/tooling lib/private",
+    "clean": "rm -rf ./lib",
+    "lint": "eslint .",
+    "prepublishOnly": "flog run build",
+    "test": "proby"
+  },
+  "dependencies": {
+    "@primate/core": "workspace:^",
+    "@rcompat/env": "^0.28.0",
+    "@rcompat/fs": "^0.39.0",
+    "@rcompat/http": "^0.37.0",
+    "@rcompat/io": "^0.16.0",
+    "@rcompat/is": "^0.14.0",
+    "@rcompat/runtime": "^0.24.0",
+    "pema": "workspace:^"
+  },
+  "peerDependencies": {
+    "primate": "workspace:^"
+  },
+  "devDependencies": {
+    "@rcompat/test": "^0.22.0"
+  },
+  "imports": {
+    "#*": {
+      "@primate/source": "./src/private/*.ts",
+      "default": "./lib/private/*.js"
+    }
+  },
+  "exports": {
+    ".": {
+      "@primate/source": "./src/public/default.ts",
+      "default": "./lib/public/default.js"
+    },
+    "./*": {
+      "@primate/source": "./src/public/*.ts",
+      "default": "./lib/public/*.js"
+    }
+  }
+}

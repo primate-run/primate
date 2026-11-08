@@ -18,6 +18,7 @@
         "apps/handlebars": "apps/handlebars",
         "apps/htmx": "apps/htmx",
         "apps/js": "apps/js",
+        "apps/kotlin": "apps/kotlin",
         "apps/markdown": "apps/markdown",
         "apps/marko": "apps/marko",
         "apps/native": "apps/native",
@@ -34,6 +35,7 @@
         "apps/vue": "apps/vue",
         "apps/website": "apps/website",
         "backends/go": "backends/go",
+        "backends/kotlin": "backends/kotlin",
         "backends/python": "backends/python",
         "backends/ruby": "backends/ruby",
         "packages/angular": "packages/angular",
@@ -43,6 +45,7 @@
         "packages/handlebars": "packages/handlebars",
         "packages/htmx": "packages/htmx",
         "packages/jsondb": "packages/jsondb",
+        "packages/kotlin": "packages/kotlin",
         "packages/markdown": "packages/markdown",
         "packages/marko": "packages/marko",
         "packages/mongodb": "packages/mongodb",
@@ -82,6 +85,7 @@
         "apps/handlebars": "apps/handlebars",
         "apps/htmx": "apps/htmx",
         "apps/js": "apps/js",
+        "apps/kotlin": "apps/kotlin",
         "apps/markdown": "apps/markdown",
         "apps/marko": "apps/marko",
         "apps/native": "apps/native",
@@ -98,6 +102,7 @@
         "apps/vue": "apps/vue",
         "apps/website": "apps/website",
         "backends/go": "backends/go",
+        "backends/kotlin": "backends/kotlin",
         "backends/python": "backends/python",
         "backends/ruby": "backends/ruby",
         "packages/angular": "packages/angular",
@@ -107,6 +112,7 @@
         "packages/handlebars": "packages/handlebars",
         "packages/htmx": "packages/htmx",
         "packages/jsondb": "packages/jsondb",
+        "packages/kotlin": "packages/kotlin",
         "packages/markdown": "packages/markdown",
         "packages/marko": "packages/marko",
         "packages/mongodb": "packages/mongodb",
@@ -540,6 +546,60 @@
         "@primate/test": {
           "specifier": "workspace:^",
           "resolution": "workspace:packages/test"
+        }
+      }
+    },
+    "apps/kotlin": {
+      "dependencies": {
+        "@primate/core": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/core"
+        },
+        "@primate/kotlin": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/kotlin"
+        },
+        "@primate/sqlite": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/sqlite"
+        },
+        "pema": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/pema"
+        },
+        "primate": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/primate"
+        }
+      },
+      "devDependencies": {
+        "@primate/test": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/test"
+        },
+        "@rcompat/assert": {
+          "specifier": "^0.16.0",
+          "resolution": "@rcompat/assert@0.16.0"
+        },
+        "@rcompat/env": {
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
+        },
+        "@rcompat/fs": {
+          "specifier": "^0.39.0",
+          "resolution": "@rcompat/fs@0.39.1"
+        },
+        "@rcompat/io": {
+          "specifier": "^0.16.0",
+          "resolution": "@rcompat/io@0.16.0"
+        },
+        "@rcompat/is": {
+          "specifier": "^0.14.0",
+          "resolution": "@rcompat/is@0.14.0"
+        },
+        "@rcompat/runtime": {
+          "specifier": "^0.23.0",
+          "resolution": "@rcompat/runtime@0.23.0"
         }
       }
     },
@@ -1194,6 +1254,7 @@
       }
     },
     "backends/go": {},
+    "backends/kotlin": {},
     "backends/python": {},
     "backends/ruby": {},
     "packages/angular": {
@@ -1512,6 +1573,53 @@
         "@rcompat/type": {
           "specifier": "^0.19.0",
           "resolution": "@rcompat/type@0.19.0"
+        }
+      },
+      "peerDependencies": {
+        "primate": {
+          "specifier": "workspace:^"
+        }
+      }
+    },
+    "packages/kotlin": {
+      "dependencies": {
+        "@primate/core": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/core"
+        },
+        "@rcompat/env": {
+          "specifier": "^0.28.0",
+          "resolution": "@rcompat/env@0.28.0"
+        },
+        "@rcompat/fs": {
+          "specifier": "^0.39.0",
+          "resolution": "@rcompat/fs@0.39.1"
+        },
+        "@rcompat/http": {
+          "specifier": "^0.37.0",
+          "resolution": "@rcompat/http@0.37.0"
+        },
+        "@rcompat/io": {
+          "specifier": "^0.16.0",
+          "resolution": "@rcompat/io@0.16.0"
+        },
+        "@rcompat/is": {
+          "specifier": "^0.14.0",
+          "resolution": "@rcompat/is@0.14.0"
+        },
+        "@rcompat/runtime": {
+          "specifier": "^0.24.0",
+          "resolution": "@rcompat/runtime@0.24.0"
+        },
+        "pema": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/pema"
+        }
+      },
+      "devDependencies": {
+        "@rcompat/test": {
+          "specifier": "^0.22.0",
+          "resolution": "@rcompat/test@0.22.0"
         }
       },
       "peerDependencies": {
@@ -2395,6 +2503,10 @@
       "name": "@app/js",
       "path": "apps/js"
     },
+    "apps/kotlin": {
+      "name": "@app/kotlin",
+      "path": "apps/kotlin"
+    },
     "apps/markdown": {
       "name": "@app/markdown",
       "path": "apps/markdown"
@@ -2459,6 +2571,10 @@
       "name": "@primate/backend-go",
       "path": "backends/go"
     },
+    "backends/kotlin": {
+      "name": "@primate/kotlin-sdk",
+      "path": "backends/kotlin"
+    },
     "backends/python": {
       "name": "@primate/backend-python",
       "path": "backends/python"
@@ -2501,6 +2617,11 @@
       "name": "@primate/jsondb",
       "version": "0.8.0-pre",
       "path": "packages/jsondb"
+    },
+    "packages/kotlin": {
+      "name": "@primate/kotlin",
+      "version": "0.14.0-pre",
+      "path": "packages/kotlin"
     },
     "packages/markdown": {
       "name": "@primate/markdown",
@@ -4010,6 +4131,30 @@
         },
         "@rcompat/fs": {
           "specifier": "^0.39.0",
+          "resolution": "@rcompat/fs@0.39.1"
+        },
+        "@rcompat/type": {
+          "specifier": "^0.19.0",
+          "resolution": "@rcompat/type@0.19.0"
+        }
+      }
+    },
+    "@rcompat/runtime@0.24.0": {
+      "name": "@rcompat/runtime",
+      "version": "0.24.0",
+      "resolved": "https://registry.npmjs.org/@rcompat/runtime/-/runtime-0.24.0.tgz",
+      "integrity": "sha512-l4PR7HrJS8VSaOoOP7cnSerjDC4NalhUWowBWC7jr2dnYY9Gr5BbmhpkG/84VeL0IealnnWxDdqlv5NAgueiPg==",
+      "dependencies": {
+        "@rcompat/dict": {
+          "specifier": "^0.13.0",
+          "resolution": "@rcompat/dict@0.13.0"
+        },
+        "@rcompat/error": {
+          "specifier": "^0.11.0",
+          "resolution": "@rcompat/error@0.11.0"
+        },
+        "@rcompat/fs": {
+          "specifier": "^0.39.1",
           "resolution": "@rcompat/fs@0.39.1"
         },
         "@rcompat/type": {

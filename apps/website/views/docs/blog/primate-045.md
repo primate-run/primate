@@ -1,5 +1,5 @@
 ---
-title: "Primate 0.45: SQL transactions, in-process tests and API references"
+title: "Primate 0.45: Kotlin, SQL transactions and in-process tests"
 epoch: 1793793600000
 author: terrablue
 ---
@@ -8,6 +8,63 @@ Primate 0.45 brings transactions to SQL stores. Work across multiple stores can
 commit together or roll back together, with locking reads for changes that
 depend on current data. This draft also introduces in-process request testing
 and a broader API reference.
+
+## Kotlin/Wasm backend
+
+Primate 0.45 adds Kotlin as a supported backend. Install `@primate/kotlin`, add
+the `run.primate:kotlin` SDK to a Kotlin Multiplatform `wasmJs` executable, and
+write ordinary `.kt` routes with suspending handlers:
+
+```kotlin
+// routes/extended-route/Index.kt
+package routes.extended_route
+
+import kotlinx.coroutines.delay
+import run.primate.Route
+
+fun main() {
+  Route.get {
+    delay(10)
+    mapOf("message" to "Hello from Kotlin")
+  }
+}
+```
+
+The adapter generates the application registry from the complete route tree,
+invokes Gradle incrementally, and stages Kotlin's compiler-produced Wasm and
+JavaScript support files. Registry metadata comes from executed Kotlin code, so
+all Primate HTTP methods, content types, repeated filenames, and dynamic routes
+work without source-pattern inference.
+
+Development uses Kotlin's application-wide development executable while builds
+and tests retain its production executable. This keeps one Wasm module in both
+modes while reducing the work required after a route edit. Primate now starts
+and owns one development-only Gradle Tooling API helper per running Kotlin
+application. It discovers the wrapper's exact Gradle and JVM installations,
+reuses one project connection, and shuts down with the application; there is no
+separate service or helper for users to install.
+
+The helper does not opt the project into Gradle's configuration cache. Custom
+compiler commands and artifact layouts stay on the command path unless a
+compatible Tooling launcher is explicitly configured, and a failed Tooling
+attempt is reported rather than silently falling back. In a matched fixture run
+using the same Gradle distribution, cache, project, executable task, and host,
+five warm edits through Tooling took 2.5–3.6 seconds (2.53-second median), while
+five edits through an ordinary warmed Gradle CLI/daemon took 3.7–4.3 seconds
+(3.87-second median). Tooling saved about 1.34 seconds at the median. Its cold
+start cost 27.3 seconds versus 24.0 seconds for the warmed-CLI path, and its
+graceful shutdown took 0.82 seconds versus 0.02 seconds. The helper used about
+213 MB RSS in addition to roughly 522 MB for its Gradle provider and 1007 MB
+for the Kotlin compiler daemon; the CLI's corresponding daemons used roughly
+501 MB and 960 MB. These are environment-specific measurements rather than
+sub-second reload guarantees.
+
+The SDK exposes requests, redirects, errors, views, and suspending sessions with
+ordinary Kotlin maps. Request, transaction, and session context remains attached
+after coroutine suspension and host Promises. The same production artifact runs
+on Node, Bun, and Deno. See the [Kotlin backend guide] for setup and API details.
+
+[Kotlin backend guide]: /docs/kotlin
 
 !!!
 If you're new to Primate, we recommend reading the [quickstart] page to get

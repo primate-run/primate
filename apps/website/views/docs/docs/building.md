@@ -136,6 +136,7 @@ chosen runtime and target before deploying.
 | Backend      | Node | Deno | Bun (web) | Bun (native) |
 | ------------ | ---- | ---- | --------- | ------------ |
 | [Go]         | ✓    | ✓    |           |              |
+| [Kotlin]     | ✓    | ✓    | ✓         |              |
 | [Python]     | ✓    | ✓    |           |              |
 | [Ruby]       | ✓    |      |           |              |
 | [TypeScript] | ✓    | ✓    | ✓         | ✓            |
@@ -153,6 +154,7 @@ chosen runtime and target before deploying.
 | [SQLite]     | ✓    |      | ✓         | ✓            |
 
 [Go]: /docs/go
+[Kotlin]: /docs/kotlin
 [Python]: /docs/python
 [Ruby]: /docs/ruby
 [TypeScript]: /docs/backend

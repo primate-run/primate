@@ -12,10 +12,12 @@ or mix them in the same app for different routes.
 | Backend | Routes | Body | Query | Sessions | Stores | WebSocket | Validation |
 | ------- | ------ | ---- | ----- | -------- | ------ | --------- | ---------- |
 | [Go]    | ✓      | ✓    | ✓     | ✓        |        |           | ✓          |
+| [Kotlin]| ✓      | ✓    | ✓     | ✓        |        |           |            |
 | [Python]| ✓      | ✓    | ✓     | ✓        |        |           | ✓          |
 | [Ruby]  | ✓      | ✓    | ✓     | ✓        |        |           | ✓          |
 
 [Go]: /docs/go
+[Kotlin]: /docs/kotlin
 [Python]: /docs/python
 [Ruby]: /docs/ruby
 
@@ -38,7 +40,7 @@ Pyodide for Python).
 
 ### Pre-Compiled Languages
 
-*Go*
+*Go*, *Kotlin*
 
 Compiled languages with strong type systems, memory safety, and excellent
 WebAssembly support. Well-suited for high-performance APIs and complex
