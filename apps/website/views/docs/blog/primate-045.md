@@ -9,6 +9,13 @@ commit together or roll back together, with locking reads for changes that
 depend on current data. This draft also introduces in-process request testing
 and a broader API reference.
 
+## Node.js 26 minimum
+
+Primate now requires Node.js 26 or later. Node.js 26 is an LTS release and
+provides the native typed-array hexadecimal APIs used by UUIDv7 generation and
+MySQL UUID conversion. Upgrade Node environments to 26 or later before moving
+an application to Primate 0.45. Bun and Deno continue to support these APIs.
+
 ## Kotlin/Wasm backend
 
 Primate 0.45 adds Kotlin as a supported backend. Install `@primate/kotlin`, add

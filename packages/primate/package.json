@@ -42,7 +42,7 @@
     "pema": "workspace:^"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "imports": {
     "#private/*": {

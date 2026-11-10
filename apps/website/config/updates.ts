@@ -14,6 +14,7 @@ const updates: Updates = {
     "0.44": {
       to: "0.45",
       todos: [
+        "Upgrade Node environments to Node.js 26 or later.",
         "Remove backend SDK Pema imports and replace request-bag parsing "
           + "with explicit value access and application validation.",
         "Upgrade Python backend environments to Python 3.14 or later and "

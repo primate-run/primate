@@ -43,12 +43,6 @@ function sequence(
   return { exhausted: false as const, high, prepared };
 }
 
-function bytes_to_hex(bytes: Uint8Array) {
-  let hex = "";
-  for (const byte of bytes) hex += byte.toString(16).padStart(2, "0");
-  return hex;
-}
-
 function uuid_v7() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
 
@@ -63,7 +57,7 @@ function uuid_v7() {
   bytes[6] = (bytes[6] & 0x0f) | 0x70; // version 7
   bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant
 
-  const hex = bytes_to_hex(bytes);
+  const hex = bytes.toHex();
 
   return (
     hex.slice(0, 8) + "-" +

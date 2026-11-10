@@ -121,6 +121,9 @@ Primate supports multiple runtimes and build targets. A blank cell below is
 not a claim of support; check the adapter's documentation and test on your
 chosen runtime and target before deploying.
 
+Primate requires Node.js 26 or later when running on Node. Bun and Deno remain
+supported where listed below.
+
 ### Build Targets
 
 | Target                | Node | Deno | Bun |
