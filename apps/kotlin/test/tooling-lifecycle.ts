@@ -52,6 +52,12 @@ async function collect(stream: ReadableStream<Uint8Array>) {
   }));
 }
 
+async function command_output(command: string) {
+  const result = await io.run(command);
+  if (!result.success) throw new Error(result.stderr);
+  return result.stdout.trim();
+}
+
 await routes.createDirectory();
 await index.write(source("initial"));
 const cli = app.join("node_modules", "primate", "lib", "bin.js");
@@ -81,6 +87,24 @@ try {
     throw new Error("Kotlin build completed before active shutdown probe");
   }
   const cid = (await cidfile.text()).trim();
+  const [hostUid, hostGid, containerUid, containerGid] = await Promise.all([
+    command_output("id -u"),
+    command_output("id -g"),
+    command_output(`podman exec ${cid} id -u`),
+    command_output(`podman exec ${cid} id -g`),
+  ]);
+  if (containerUid !== hostUid || containerGid !== hostGid) {
+    throw new Error("Kotlin Tooling helper does not use the host UID/GID");
+  }
+  const containerHome = await command_output(`podman exec ${cid} sh -c '
+    test -w "$HOME"
+    test "$HOME" = /primate-home
+    test "$GRADLE_USER_HOME" = /primate-home
+    test "$JAVA_TOOL_OPTIONS" = -Duser.home=/primate-home
+  '`);
+  if (containerHome !== "") {
+    throw new Error("Kotlin Tooling helper home check produced output");
+  }
   const shutdown = performance.now();
   child.kill("SIGTERM");
   await child.status;

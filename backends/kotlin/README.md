@@ -14,6 +14,22 @@ flog run --workspace @primate/kotlin-sdk test
 
 These commands use a digest-pinned Gradle 9.2.1/JDK 21 container through
 `gradle.sh`; Gradle and a JDK do not need to be installed on the host.
+The launcher runs as the invoking host UID and primary GID. Its mounted home and
+Gradle cache default to
+`${XDG_CACHE_HOME:-$HOME/.cache}/primate-kotlin-gradle`, or to
+`PRIMATE_KOTLIN_GRADLE_CACHE` when set. Command builds and the persistent
+development Tooling helper reuse that same host-owned cache.
+
+Older launcher versions could leave generated directories owned by a rootless
+Podman subordinate ID. Do not recursively change ownership across the checkout.
+After confirming that they contain no work to preserve, remove only affected
+generated paths such as `backends/kotlin/.gradle`, `backends/kotlin/.kotlin`,
+`backends/kotlin/sdk/build`, `apps/kotlin/.primate-kotlin`,
+`apps/kotlin/.primate/kotlin-build`, and the configured Kotlin Gradle cache. If
+normal removal is denied, enter the rootless user namespace with
+`podman unshare` to remove those exact paths, then rerun the build; the launcher
+recreates them as the invoking user. A non-writable reused cache is rejected
+with its path rather than repaired automatically.
 
 The real Primate boundary suite builds the adapter and app:
 

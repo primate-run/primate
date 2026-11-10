@@ -44,6 +44,11 @@ application. It discovers the wrapper's exact Gradle and JVM installations,
 reuses one project connection, and shuts down with the application; there is no
 separate service or helper for users to install.
 
+The repository's digest-pinned Podman fixture runs both command builds and the
+Tooling helper as the invoking developer, with one host-owned persistent Gradle
+home. Generated SDK, application, and cache files therefore remain cleanable
+without elevated privileges.
+
 The helper does not opt the project into Gradle's configuration cache. Custom
 compiler commands and artifact layouts stay on the command path unless a
 compatible Tooling launcher is explicitly configured, and a failed Tooling
