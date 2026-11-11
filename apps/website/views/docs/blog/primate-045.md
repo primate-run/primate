@@ -25,6 +25,10 @@ tooling can enforce them, while runtime warnings remain warnings. Interactive
 terminals show deprecations in orange; redirected and `NO_COLOR` output stays
 plain and script-friendly.
 
+Use `primate build --strict` to make deprecations actually called during the
+build fail with a nonzero exit status. Strict mode does not scan route handlers
+for references and does not turn later runtime warnings into failures.
+
 ## Kotlin/Wasm backend
 
 Primate 0.45 adds Kotlin as a supported backend. Install `@primate/kotlin`, add

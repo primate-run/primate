@@ -1978,6 +1978,10 @@
           "specifier": "workspace:^",
           "resolution": "workspace:packages/sqlite"
         },
+        "@rcompat/io": {
+          "specifier": "^0.16.0",
+          "resolution": "@rcompat/io@0.16.0"
+        },
         "@rcompat/type": {
           "specifier": "^0.19.0",
           "resolution": "@rcompat/type@0.19.0"

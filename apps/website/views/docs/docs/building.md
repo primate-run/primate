@@ -45,6 +45,11 @@ bunx --bun primate build
 deno run -A npm:primate build
 ```
 
+Pass `--strict` to fail the build when application configuration or a build
+hook actually calls a deprecated API. Ordinary builds print the same diagnostic
+and continue. Route-handler references are not scanned, and runtime calls remain
+warnings even when the artifact was produced by a strict build.
+
 The command exits nonzero when compilation, migration artifact generation, or
 another build step fails, so CI and deployment scripts can stop immediately.
 It also evaluates route declarations once in an isolated, time-limited process

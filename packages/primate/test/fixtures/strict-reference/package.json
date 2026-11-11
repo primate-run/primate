@@ -1,0 +1,5 @@
+{
+  "name": "strict-reference-fixture",
+  "private": true,
+  "type": "module"
+}

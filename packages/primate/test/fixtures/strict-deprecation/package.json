@@ -1,0 +1,5 @@
+{
+  "name": "strict-deprecation-fixture",
+  "private": true,
+  "type": "module"
+}
