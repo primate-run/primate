@@ -12,27 +12,13 @@ upgrades.
 
 ## SQL transactions
 
-PostgreSQL, MySQL, Oracle, and SQLite stores can share a transaction
-when they use the same database instance. There is no need to change imported
-store modules or pass a transaction to every call. For example, lock an account
-before checking its balance, then write the transfer and new balance together:
+PostgreSQL, MySQL, Oracle, and SQLite stores can share a transaction when they
+use the same database instance. There is no need to change imported store
+modules or pass a transaction to every call. This withdrawal route validates
+its request body, locks the account for the balance check, and updates the
+account and its ledger together:
 
-```ts
-await using tx = await db.transaction();
-
-const account = await Account.lock(id);
-
-if (account.balance < amount) {
-  throw new Error("Insufficient funds");
-}
-
-await Transfer.insert({ accountId: id, amount });
-await Account.update(id, {
-  set: { balance: account.balance - amount },
-});
-
-await tx.commit();
-```
+[s=transactions/withdrawal-route]
 
 `db.transaction()` starts the transaction; Primate does not start one around
 each request or store call. `await tx.commit()` saves all its changes. If the
@@ -40,6 +26,12 @@ scope ends without a commit, `await using` waits for rollback before the
 surrounding error handler runs. Nested transactions on the same database are
 rejected, and work that outlives the scope fails rather than silently running
 outside the transaction.
+
+Returning the `409` response without calling `commit()` first causes async
+disposal to await rollback and release the lock before the handler completes.
+If either write throws, disposal likewise rolls back before Primate invokes its
+error handling. On success, the route commits before returning `201`; the SQL
+commit is durable even if later HTTP delivery fails.
 
 PostgreSQL, MySQL, and Oracle provide held row locks with their native
 lock strengths. SQLite uses a database-wide `BEGIN IMMEDIATE` fence, so its
@@ -206,10 +198,8 @@ operations; typed HTTP methods and route behavior are unchanged.
 
 ## Node.js 26 minimum
 
-Primate now requires Node.js 26 or later. Node.js 26 is an LTS release and
-provides the native typed-array hexadecimal APIs used by UUIDv7 generation and
-MySQL UUID conversion. Upgrade Node environments to 26 or later before moving
-an application to Primate 0.45. Bun and Deno continue to support these APIs.
+Primate now requires Node.js 26 or later. Upgrade Node environments before
+moving an application to Primate 0.45. Bun and Deno remain supported.
 
 ## Deprecation diagnostics
 

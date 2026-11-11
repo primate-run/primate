@@ -1382,6 +1382,34 @@ test.case("the 0.45 draft prioritizes its three main subjects",
     }
   });
 
+test.case("transaction examples render as route handlers", async assert => {
+  await using tab = await browser.open();
+
+  for (const path of [
+    "/blog/primate-045",
+    "/docs/stores",
+    "/api/store",
+  ]) {
+    await tab.goto(path);
+    const examples = [...tab.window.document.querySelectorAll("pre")];
+    const route_example = examples.find(example =>
+      example.textContent.includes("routes/accounts/[id]/withdrawals.ts"));
+    assert(is.undefined(route_example)).false();
+    for (const text of [
+      "route.with",
+      "request.path.get",
+      "amount_cents",
+      "balance_cents",
+      "Account.lock",
+      "await tx.commit()",
+      "status: 409",
+      "status: 201",
+    ]) {
+      assert(route_example!.textContent).includes(text);
+    }
+  }
+});
+
 test.case("missing blog posts remain unroutable", async assert => {
   await using tab = await browser.open();
   const post = await tab.fetch("/blog/missing-post");

@@ -202,35 +202,23 @@ when higher, and allocation rejects at the integer type's upper bound. See
 
 SQL stores can share a transaction started from their configured
 database. Imported store modules participate automatically when they use the
-same database instance and run in the transaction's asynchronous context:
+same database instance and run in the transaction's asynchronous context. A
+route can validate input, lock a record for a decision, update related stores,
+and return the HTTP result from one transaction scope:
 
-```ts
-import db from "@/config/db";
-import Account from "@/stores/Account";
-import Transfer from "@/stores/Transfer";
-
-await using tx = await db.transaction();
-
-const amount = 100;
-const account = await Account.lock("primary");
-
-if (account.balance < amount) {
-  throw new Error("Insufficient funds");
-}
-
-await Transfer.insert({ accountId: account.id, amount });
-await Account.update(account.id, {
-  set: { balance: account.balance - amount },
-});
-
-await tx.commit();
-```
+[s=transactions/withdrawal-route]
 
 There is no automatic transaction around a request or individual store call.
 If control leaves the `await using` block without a successful `commit()`,
 async disposal waits for rollback before the surrounding error handler runs.
 After a successful commit, disposal only ends the scope; it does not roll the
 committed work back.
+
+In this route, returning `409` before `commit()` makes async disposal await the
+rollback and release the account lock before the handler completes. If either
+write rejects, disposal also rolls back before Primate's error handling runs.
+The successful path commits first and then returns `201`; HTTP delivery itself
+is not part of the SQL transaction.
 
 PostgreSQL, MySQL, and Oracle hold database row locks for
 `Store.lock()`. SQLite instead takes a database-wide `BEGIN IMMEDIATE` write

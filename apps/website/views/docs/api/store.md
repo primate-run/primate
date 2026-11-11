@@ -581,25 +581,11 @@ interface Transaction extends AsyncDisposable {
 }
 ```
 
-```ts
-import Account from "@/stores/Account";
-import Transfer from "@/stores/Transfer";
-import db from "@/config/db";
+The following route validates the request body before starting a transaction.
+It locks the account while checking its balance, then records the ledger entry
+and balance update together:
 
-await using tx = await db.transaction();
-const amount = 100;
-const account = await Account.lock("primary");
-
-if (account.balance < amount) {
-  throw new Error("Insufficient funds");
-}
-
-await Transfer.insert({ accountId: account.id, amount });
-await Account.update(account.id, {
-  set: { balance: account.balance - amount },
-});
-await tx.commit();
-```
+[s=transactions/withdrawal-route]
 
 Only `db.transaction()` starts a transaction. Primate does not automatically
 start one for a request or store operation. Every store using that exact
@@ -613,6 +599,12 @@ stale state. `end()` clears it. The `await using` declaration invokes `end()`
 automatically: uncommitted work is rolled back and that rollback is awaited;
 committed work is never rolled back. `end()` is idempotent, so calling it
 explicitly before async disposal is safe.
+
+Returning `409` from the example without committing causes async disposal to
+await rollback and release the lock before the handler completes. A rejected
+insert or update follows the same rollback path before application error
+handling. The successful path commits before returning `201`; committing the
+database and delivering the HTTP response are not one atomic operation.
 
 Nested transactions for the same database instance reject with
 `transaction_nested`, including sibling work inherited through the same
