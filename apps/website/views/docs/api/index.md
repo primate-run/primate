@@ -4,9 +4,12 @@ title: API Reference
 
 # API Reference
 
-Primate's application APIs cover route handling, request and response helpers,
-runtime services, framework configuration, testing, and data stores.
+Start with the application and its modules, then follow a request through
+routes, runtime services and data. Browser APIs and testing follow.
 
+- [App](/api/app) — Define application configuration and use its returned
+  runtime facade.
+- [Module](/api/module) — Create modules and register lifecycle hooks.
 - [Route](/api/route) — Define route handlers, validation, hooks, and typed
   browser endpoint clients.
 - [Request](/api/request) — Read request data, forward requests, and use
@@ -17,14 +20,10 @@ runtime services, framework configuration, testing, and data stores.
   sessions.
 - [I18N](/api/i18n) — Configure locales and translate messages on the server
   and client.
+- [Store](/api/store) — Define database-backed records, relations, and queries.
 - [Navigate](/api/navigate) — Perform browser navigation and inspect its
   results.
 - [Events](/api/events) — Subscribe to browser lifecycle and navigation events.
 - [Test Application](/api/test) — Build an application test harness and make
   in-process requests.
-- [App](/api/app) — Define application configuration and use its returned
-  runtime facade.
-- [Module](/api/module) — Create modules and register lifecycle hooks.
-- [Store](/api/store) — Define database-backed records, relations, and queries.
-
-See the [`primate` changelog](/api/changelog) for package release history.
+- [Changelog](/api/changelog) — Read the `primate` package release history.

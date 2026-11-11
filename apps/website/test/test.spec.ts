@@ -231,30 +231,26 @@ test.case("API overview links every public reference", async assert => {
   assert([...document.querySelectorAll(".sidebar li.heading")]
     .map(heading => heading.textContent.trim()))
     .equals(["API"]);
-  for (const href of [
+  const references = [
+    "/api/app",
+    "/api/module",
     "/api/route",
     "/api/request",
     "/api/response",
     "/api/session",
     "/api/i18n",
+    "/api/store",
     "/api/navigate",
     "/api/events",
     "/api/test",
-    "/api/app",
-    "/api/module",
-    "/api/store",
-  ]) {
-    assert(is.null(document.querySelector(`main article a[href="${href}"]`)))
-      .false();
-    assert(is.null(document.querySelector(`.sidebar a[href="${href}"]`)))
-      .false();
-  }
-  assert(is.null(document.querySelector(
-    'main article a[href="/api/changelog"]',
-  ))).false();
-  assert(is.null(document.querySelector(
-    '.sidebar a[href="/api/changelog"]',
-  ))).false();
+    "/api/changelog",
+  ];
+  assert([...document.querySelectorAll<HTMLAnchorElement>(
+    'main article > ul > li > a[href^="/api/"]',
+  )].map(link => link.getAttribute("href"))).equals(references);
+  assert([...document.querySelectorAll<HTMLAnchorElement>(
+    '.sidebar a[href^="/api/"]',
+  )].map(link => link.getAttribute("href"))).equals(references);
 });
 
 test.case("package changelog renders its owned release history",

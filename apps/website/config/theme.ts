@@ -18,6 +18,14 @@ export default {
           title: "Overview",
         },
         {
+          href: "/app",
+          title: "App",
+        },
+        {
+          href: "/module",
+          title: "Module",
+        },
+        {
           href: "/route",
           title: "Route",
         },
@@ -38,6 +46,10 @@ export default {
           title: "I18N",
         },
         {
+          href: "/store",
+          title: "Store",
+        },
+        {
           href: "/navigate",
           title: "Navigate",
         },
@@ -48,18 +60,6 @@ export default {
         {
           href: "/test",
           title: "Test Application",
-        },
-        {
-          href: "/app",
-          title: "App",
-        },
-        {
-          href: "/module",
-          title: "Module",
-        },
-        {
-          href: "/store",
-          title: "Store",
         },
         {
           href: "/changelog",
