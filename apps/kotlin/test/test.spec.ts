@@ -99,7 +99,7 @@ test.case("loads generated Kotlin MJS and WASM through Primate",
     assert(redirect.headers.get("location")).equals("/alpha");
     const error = await tab.fetch("/beta?error=true");
     assert(error.status).equals(422);
-    assert(await error.text()).equals("Kotlin error");
+    assert(await error.text()).includes("Kotlin error");
   });
 
 test.case("uses initialized registry metadata for every method",

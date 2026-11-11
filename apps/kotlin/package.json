@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "primate build",
-    "test": "proby",
+    "test": "proby test/test.spec.ts && proby test/live.spec.ts",
     "test:bun": "bunx --bun proby",
     "test:development": "node test/development.ts",
     "test:tooling:benchmark": "node test/tooling-benchmark.ts",

@@ -73,6 +73,11 @@ ordinary Kotlin maps. Request, transaction, and session context remains attached
 after coroutine suspension and host Promises. The same production artifact runs
 on Node, Bun, and Deno. See the [Kotlin backend guide] for setup and API details.
 
+Kotlin, Go, Python, and Ruby routes can also return explicit binary, JSON, text,
+null, and abort responses. Their SSE and WebSocket callbacks stay live across
+the Wasm boundary while Primate's existing Core transports handle streaming,
+disconnect cleanup, and socket upgrades.
+
 [Kotlin backend guide]: /docs/kotlin
 
 ## iOS apps

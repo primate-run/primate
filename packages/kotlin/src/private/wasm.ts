@@ -9,6 +9,12 @@ type Kotlin = {
   bootstrapCount(): number;
   dispatch(method: string, path: string, host: object): Promise<string>;
   registry(path: string): string;
+  sseClose(id: number): void;
+  sseStart(id: number, source: object): void;
+  wsClose(id: number, socket: object, code: number, reason: string): void;
+  wsDiscard(id: number): void;
+  wsMessage(id: number, socket: object, message: string, binary: boolean): void;
+  wsOpen(id: number, socket: object): void;
 };
 
 function instantiate(bytes: Uint8Array, imports: Imports): Kotlin {

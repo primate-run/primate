@@ -19,16 +19,32 @@ internal object Wire {
           "${quote(key)}:${encode(it.value)}"
         }
       is Iterable<*> -> value.joinToString(",", "[", "]") { encode(it) }
+      is ByteArray -> value.joinToString(",", "[", "]") { it.toUByte().toString() }
       is Array<*> -> value.joinToString(",", "[", "]") { encode(it) }
+      is Response.Abort ->
+        "{\"__PRMT__\":\"abort\",\"status\":${value.status}," +
+          "\"body\":${encode(value.body)},\"headers\":${encode(value.headers)}}"
+      is Response.Binary ->
+        "{\"__PRMT__\":\"binary\",\"body\":${encode(value.body)}," +
+          "\"options\":${encode(value.options)}}"
       is Response.Redirect ->
         "{\"__PRMT__\":\"redirect\",\"location\":${quote(value.location)}," +
           "\"status\":${value.status}}"
       is Response.Error ->
         "{\"__PRMT__\":\"error\",\"body\":${quote(value.body)}," +
-          "\"status\":${value.status}}"
+          "\"status\":${value.status},\"template\":${encode(value.template)}}"
+      is Response.Json ->
+        "{\"__PRMT__\":\"json\",\"body\":${encode(value.body)}," +
+          "\"options\":${encode(value.options)}}"
+      Response.Null -> "{\"__PRMT__\":\"null\"}"
       is Response.View ->
         "{\"__PRMT__\":\"view\",\"name\":${quote(value.name)}," +
           "\"props\":${encode(value.props)}}"
+      is Response.Text ->
+        "{\"__PRMT__\":\"text\",\"body\":${quote(value.body)}," +
+          "\"options\":${encode(value.options)}}"
+      is Response.SSE, is Response.WS ->
+        error("live responses require a bridge handle")
       else -> error("unsupported response type: ${value::class.simpleName}")
     }
 

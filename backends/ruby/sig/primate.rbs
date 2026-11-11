@@ -98,8 +98,15 @@ module Session
 end
 
 module Response
+  def self.abort: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+  def self.binary: (Array[Integer] body, ?Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+  def self.json: (untyped body, ?Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+  def self.null: () -> Hash[Symbol, untyped]
+  def self.text: (String body, ?Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+  def self.sse: (?Hash[Symbol, untyped] options) { (untyped) -> Proc? } -> Hash[Symbol, untyped]
+  def self.ws: (?Hash[Symbol, Proc] actions) -> Hash[Symbol, untyped]
   def self.view: (String name, ?Hash[String, untyped] props, ?Hash[String, untyped] options) -> Hash[Symbol, untyped]
-  def self.redirect: (String location, ?Hash[String, untyped] options) -> Hash[Symbol, untyped]
+  def self.redirect: (String location, ?Integer status) -> Hash[Symbol, untyped]
   def self.error: (?Hash[String, untyped] options) -> Hash[Symbol, untyped]
 end
 

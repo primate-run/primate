@@ -192,6 +192,12 @@ def post(request):
 
 ## Responses
 
+The Python SDK supports explicit abort, binary, error, JSON, null, redirect,
+SSE, text, view, and WebSocket responses. SSE setup and cleanup callbacks and
+WebSocket lifecycle callbacks remain live across the Wasm boundary; Core owns
+the actual stream and socket transport. Page responses are tracked separately,
+and deferred values are unavailable until foreign backends support page props.
+
 ### Plain Data
 
 Return any Python object that can be JSON serialized:

@@ -95,6 +95,8 @@ package run.primate.generated
 import run.primate.Route
 import run.primate.internal.Bridge
 import run.primate.internal.HostRequest
+import run.primate.internal.HostSSESource
+import run.primate.internal.HostWebSocket
 import kotlin.js.Promise
 ${imports}
 
@@ -114,6 +116,40 @@ fun dispatch(
   path: String,
   host: HostRequest,
 ): Promise<JsString> = bridge.dispatch(method, path, host)
+
+@JsExport
+fun sseStart(
+  id: Int,
+  source: HostSSESource,
+) = bridge.sseStart(id, source)
+
+@JsExport
+fun sseClose(id: Int) = bridge.sseClose(id)
+
+@JsExport
+fun wsOpen(
+  id: Int,
+  socket: HostWebSocket,
+) = bridge.wsOpen(id, socket)
+
+@JsExport
+fun wsMessage(
+  id: Int,
+  socket: HostWebSocket,
+  message: String,
+  binary: Boolean,
+) = bridge.wsMessage(id, socket, message, binary)
+
+@JsExport
+fun wsClose(
+  id: Int,
+  socket: HostWebSocket,
+  code: Int,
+  reason: String,
+) = bridge.wsClose(id, socket, code, reason)
+
+@JsExport
+fun wsDiscard(id: Int) = bridge.wsDiscard(id)
 `;
 }
 

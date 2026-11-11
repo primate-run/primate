@@ -6,6 +6,42 @@ import test from "@rcompat/test";
 import type { Dict } from "@rcompat/type";
 import is from "@rcompat/is";
 
+const sleep = (milliseconds: number) =>
+  new Promise(resolve => setTimeout(resolve, milliseconds));
+
+function websocket(origin: string, scope: string) {
+  const url = new URL(`/response/ws?scope=${scope}`, origin);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  const socket = new WebSocket(url);
+  const received = messages(socket, 2);
+  return new Promise<{
+    received: Promise<(string | ArrayBuffer)[]>;
+    socket: WebSocket;
+  }>((resolve, reject) => {
+    socket.addEventListener("open", () => resolve({ received, socket }), {
+      once: true,
+    });
+    socket.addEventListener("error", reject, { once: true });
+  });
+}
+
+function messages(socket: WebSocket, count: number) {
+  const values: (string | ArrayBuffer)[] = [];
+  return new Promise<(string | ArrayBuffer)[]>((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error(
+      "timed out waiting for backend WebSocket messages: "
+        + JSON.stringify(values),
+    )), 5_000);
+    socket.addEventListener("message", event => {
+      values.push(event.data);
+      if (values.length === count) {
+        clearTimeout(timeout);
+        resolve(values);
+      }
+    });
+  });
+}
+
 function multipart(body: unknown) {
   // Accept either a prebuilt FormData or a plain object
   if (body instanceof FormData) {
@@ -21,7 +57,7 @@ function multipart(body: unknown) {
 }
 
 function backend(dirname: string) {
-  const browser = setup(dirname);
+  const browser = setup(dirname, { transport: true });
 
   test.ended(async () => {
     await browser.close();
@@ -162,6 +198,88 @@ function backend(dirname: string) {
       await using tab = await browser.open();
       assert((await tab.fetch("/response/null")).status)
         .equals(http.Status.NO_CONTENT);
+    });
+    test.case("explicit response helpers", async assert => {
+      await using tab = await browser.open();
+      const text = await tab.fetch("/response/helpers?type=text");
+      assert(text.status).equals(202);
+      assert(await text.text()).equals("created");
+
+      const json = await tab.fetch("/response/helpers?type=json");
+      assert(json.status).equals(201);
+      assert(await json.json()).equals({ ok: true });
+
+      const binary = await tab.fetch("/response/helpers?type=binary");
+      assert([...new Uint8Array(await binary.arrayBuffer())])
+        .equals([0, 127, 128, 255]);
+
+      const aborted = await tab.fetch("/response/helpers?type=abort");
+      assert(aborted.status).equals(418);
+      assert(await aborted.text()).equals("teapot");
+
+      assert((await tab.fetch("/response/helpers?type=null")).status)
+        .equals(204);
+    });
+    test.case("SSE streams stay isolated and clean up", async assert => {
+      await using tab = await browser.open();
+      const responses = await Promise.all(["A", "B"].map(scope =>
+        tab.fetch(`/response/sse?scope=${scope}`)));
+      assert(await Promise.all(responses.map(response => response.text())))
+        .equals([
+          "event: scope\ndata:\"A\"\n\n",
+          "event: scope\ndata:\"B\"\n\n",
+        ]);
+
+      const held = await tab.fetch("/response/sse?scope=cancel&hold=1");
+      const reader = held.body!.getReader();
+      assert(new TextDecoder().decode((await reader.read()).value))
+        .equals("event: scope\ndata:\"cancel\"\n\n");
+      assert(await tab.json("/response/sse?scope=cancel&emit=1"))
+        .equals({ sent: true });
+      assert(new TextDecoder().decode((await reader.read()).value))
+        .equals("event: late\ndata:\"cancel\"\n\n");
+      await reader.cancel();
+      await sleep(25);
+      assert(await tab.json("/response/sse?scope=cancel&probe=1"))
+        .equals({ cleanups: 1 });
+      assert(await tab.json("/response/sse?scope=cancel&emit=1"))
+        .equals({ sent: false });
+    });
+
+    test.case("WebSockets retain per-request callback state", async assert => {
+      await using tab = await browser.open();
+      await tab.goto("/");
+      const connections = await Promise.all([
+        websocket(tab.window.location.origin, "A"),
+        websocket(tab.window.location.origin, "B"),
+      ]);
+      try {
+        connections[0].socket.send("one");
+        connections[1].socket.send("two");
+        assert(await Promise.all(connections.map(({ received }) => received)))
+          .equals([
+          ["open-A", "A:one"],
+          ["open-B", "B:two"],
+        ]);
+      } finally {
+        await Promise.all(connections.map(({ socket }) =>
+          new Promise<void>(resolve => {
+            socket.addEventListener("close", () => resolve(), { once: true });
+            socket.send("close");
+          })));
+      }
+      await sleep(25);
+      assert(await tab.json("/response/ws?scope=A&probe=1"))
+        .equals({ closures: 1 });
+      assert(await tab.json("/response/ws?scope=B&probe=1"))
+        .equals({ closures: 1 });
+    });
+    test.case("rejects a non-upgrade WebSocket request", async assert => {
+      await using tab = await browser.open();
+      const rejected = await tab.fetch("/response/ws?scope=rejected");
+      assert(rejected.status).equals(400);
+      assert(await tab.json("/response/ws?scope=rejected&probe=1"))
+        .equals({ closures: 0 });
     });
   });
 

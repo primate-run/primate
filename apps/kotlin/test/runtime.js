@@ -162,6 +162,35 @@ await rejects(
   kotlin.dispatch("GET", "/reject", host("/reject", "R")),
   /missing session/,
 );
+const failingSSE = JSON.parse(await kotlin.dispatch(
+  "GET", "/response/sse", host("/response/sse", "throwing"),
+));
+equal(failingSSE.__PRMT__, "sse");
+const source = { close() {}, send() {}, sendEvent() {} };
+kotlin.sseStart(failingSSE.id, source);
+let cleanupError;
+try {
+  kotlin.sseClose(failingSSE.id);
+} catch (error) {
+  cleanupError = error;
+}
+assert.true(/SSE cleanup failed/.test(String(cleanupError)));
+kotlin.sseClose(failingSSE.id);
+deepEqual(JSON.parse(await kotlin.dispatch(
+  "GET", "/response/sse",
+  {
+    ...host("/response/sse", "throwing"),
+    query: name => name === "probe" ? "1" : name === "scope"
+      ? "throwing" : null,
+  },
+)), { cleanups: 1 });
+let missingHandleError;
+try {
+  kotlin.sseStart(failingSSE.id, source);
+} catch (error) {
+  missingHandleError = error;
+}
+assert.true(/unknown SSE handle/.test(String(missingHandleError)));
 await rejects(
   kotlin.dispatch(
     "GET",

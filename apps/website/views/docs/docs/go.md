@@ -244,6 +244,12 @@ var _ = route.Post(func(request route.Request) any {
 
 ## Responses
 
+The Go SDK supports explicit abort, binary, error, JSON, null, redirect, SSE,
+text, view, and WebSocket responses. SSE setup and cleanup callbacks and
+WebSocket lifecycle callbacks remain live across the Wasm boundary; Core owns
+the actual stream and socket transport. Page responses are tracked separately,
+and deferred values are unavailable until foreign backends support page props.
+
 ### Plain Data
 
 Return any Go type that can be JSON serialized:

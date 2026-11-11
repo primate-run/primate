@@ -1,7 +1,48 @@
+from collections.abc import Callable
 from typing import Any
 
 
 class Response:
+  @staticmethod
+  def abort(options: dict[str, Any]) -> dict[str, Any]:
+    return {"__PRMT__": "abort", "options": options}
+
+  @staticmethod
+  def binary(
+    body: bytes | bytearray,
+    options: dict[str, Any] | None = None,
+  ) -> dict[str, Any]:
+    return {"__PRMT__": "binary", "body": body, "options": options or {}}
+
+  @staticmethod
+  def json(
+    body: Any,
+    options: dict[str, Any] | None = None,
+  ) -> dict[str, Any]:
+    return {"__PRMT__": "json", "body": body, "options": options or {}}
+
+  @staticmethod
+  def null() -> dict[str, Any]:
+    return {"__PRMT__": "null"}
+
+  @staticmethod
+  def text(
+    body: str,
+    options: dict[str, Any] | None = None,
+  ) -> dict[str, Any]:
+    return {"__PRMT__": "text", "body": body, "options": options or {}}
+
+  @staticmethod
+  def sse(
+    body: Callable[[Any], Callable[[], None] | None],
+    options: dict[str, Any] | None = None,
+  ) -> dict[str, Any]:
+    return {"__PRMT__": "sse", "body": body, "options": options or {}}
+
+  @staticmethod
+  def ws(actions: dict[str, Callable[..., Any]]) -> dict[str, Any]:
+    return {"__PRMT__": "ws", "actions": actions}
+
   @staticmethod
   def view(
     name: str,

@@ -1,6 +1,36 @@
 # frozen_string_literal: true
 
 module Response
+  def self.abort(options)
+    { __PRMT__: "abort", options: options }
+  end
+
+  def self.binary(body, options = {})
+    { __PRMT__: "binary", body: body, options: options }
+  end
+
+  def self.json(body, options = {})
+    { __PRMT__: "json", body: body, options: options }
+  end
+
+  def self.null
+    { __PRMT__: "null" }
+  end
+
+  def self.text(body, options = {})
+    { __PRMT__: "text", body: body, options: options }
+  end
+
+  def self.sse(options = {}, &body)
+    raise ArgumentError, "block required" unless body
+
+    { __PRMT__: "sse", body: body, options: options }
+  end
+
+  def self.ws(actions = {})
+    { __PRMT__: "ws", actions: actions }
+  end
+
   # Create a view response
   #
   # @param name [String] The view template name

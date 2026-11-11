@@ -19,6 +19,7 @@ type Metadata = {
 };
 
 const methods = new Set(http.methods.map(method => method.toUpperCase()));
+const null_handler = "null";
 
 function session_value(value: unknown) {
   return is.undefined(value) ? null : JSON.stringify(value);
@@ -33,7 +34,20 @@ function session_facade(session?: Session) {
   return session;
 }
 
-function convert(value: string): ResponseLike {
+function socket_host(socket: any) {
+  return {
+    get bufferedAmount() { return socket.bufferedAmount; },
+    get protocol() { return socket.protocol; },
+    get readyState() { return socket.readyState; },
+    close(code: number, reason: string) { socket.close(code, reason); },
+    sendBinary(data: string) {
+      socket.send(new Uint8Array(JSON.parse(data)));
+    },
+    sendText(data: string) { socket.send(data); },
+  };
+}
+
+function convert(kotlin: Kotlin, value: string): ResponseLike {
   const parsed = JSON.parse(value) as unknown;
   if (!is.dict(parsed) || !is.string(parsed.__PRMT__)) {
     return parsed as ResponseLike;
@@ -52,13 +66,97 @@ function convert(value: string): ResponseLike {
       || parsed.status < 400 || parsed.status > 599) {
       throw new Error("invalid Kotlin error response");
     }
-    return new Response(parsed.body, { status: parsed.status });
+    return response.error({
+      body: parsed.body,
+      status: parsed.status as any,
+      template: is.string(parsed.template) ? parsed.template : undefined,
+    });
   }
   if (parsed.__PRMT__ === "view") {
     if (!is.string(parsed.name) || !is.dict(parsed.props)) {
       throw new Error("invalid Kotlin view response");
     }
     return response.view(parsed.name, parsed.props);
+  }
+  if (parsed.__PRMT__ === "abort") {
+    if (!is.int(parsed.status) || parsed.status < 100 || parsed.status > 599
+      || !(is.null(parsed.body) || is.string(parsed.body))
+      || !is.dict(parsed.headers)) {
+      throw new Error("invalid Kotlin abort response");
+    }
+    return response.abort({
+      body: parsed.body,
+      headers: parsed.headers as Record<string, string>,
+      status: parsed.status as any,
+    });
+  }
+  if (parsed.__PRMT__ === "binary") {
+    if (!is.array(parsed.body)) {
+      throw new Error("invalid Kotlin binary response");
+    }
+    return response.binary(new Blob([new Uint8Array(parsed.body as number[])]),
+      is.dict(parsed.options) ? parsed.options : undefined);
+  }
+  if (parsed.__PRMT__ === "json") {
+    return response.json(parsed.body,
+      is.dict(parsed.options) ? parsed.options : undefined);
+  }
+  if (parsed.__PRMT__ === null_handler) return response.null();
+  if (parsed.__PRMT__ === "text") {
+    if (!is.string(parsed.body)) {
+      throw new Error("invalid Kotlin text response");
+    }
+    return response.text(parsed.body,
+      is.dict(parsed.options) ? parsed.options : undefined);
+  }
+  if (parsed.__PRMT__ === "sse") {
+    if (!is.int(parsed.id)) throw new Error("invalid Kotlin SSE response");
+    return response.sse(io.async.Context.bind(source => {
+      try {
+        kotlin.sseStart(parsed.id as number, {
+          close: () => source.close(),
+          send: (data: string) => source.send(JSON.parse(data)),
+          sendEvent: (name: string, data: string) =>
+            source.send(name, JSON.parse(data)),
+        });
+      } catch (error) {
+        kotlin.sseClose(parsed.id as number);
+        throw error;
+      }
+      return () => kotlin.sseClose(parsed.id as number);
+    }), is.dict(parsed.options) ? parsed.options : undefined);
+  }
+  if (parsed.__PRMT__ === "ws") {
+    if (!is.int(parsed.id)) {
+      throw new Error("invalid Kotlin WebSocket response");
+    }
+    const id = parsed.id as number;
+    const upgrade = response.ws({
+      close: io.async.Context.bind((socket, code, reason) => {
+        kotlin.wsClose(id, socket_host(socket), code, reason);
+      }),
+      message: io.async.Context.bind((socket, message) => {
+        const binary = !is.string(message);
+        kotlin.wsMessage(id, socket_host(socket), binary
+          ? JSON.stringify([...message])
+          : message, binary);
+      }),
+      open: io.async.Context.bind(socket => {
+        kotlin.wsOpen(id, socket_host(socket));
+      }),
+    });
+    return (app, transfer, request) => {
+      try {
+        const result = upgrade(app, transfer, request);
+        if (is.response(result) && result.status !== 101) {
+          kotlin.wsDiscard(id);
+        }
+        return result;
+      } catch (error) {
+        kotlin.wsDiscard(id);
+        throw error;
+      }
+    };
   }
   return parsed as ResponseLike;
 }
@@ -111,7 +209,7 @@ async function invoke(
         session_value(await session_facade(session).try())),
     },
   };
-  return convert(await kotlin.dispatch(method, path, host));
+  return convert(kotlin, await kotlin.dispatch(method, path, host));
 }
 
 const host = { invoke, registry };

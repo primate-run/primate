@@ -44,4 +44,28 @@ class WireTest {
       Wire.encode(mapOf(1 to "value"))
     }
   }
+
+  @Test
+  fun encodesExplicitResponseTypes() {
+    assertEquals(
+      mapOf("__PRMT__" to "null"),
+      Wire.decode(Wire.encode(Response.Null)),
+    )
+    assertEquals(
+      mapOf(
+        "__PRMT__" to "binary",
+        "body" to listOf(0, 127, 128, 255),
+        "options" to emptyMap<String, Any?>(),
+      ),
+      Wire.decode(Wire.encode(Response.Binary(byteArrayOf(0, 127, -128, -1)))),
+    )
+    assertEquals(
+      mapOf(
+        "__PRMT__" to "text",
+        "body" to "hello",
+        "options" to mapOf("status" to 201),
+      ),
+      Wire.decode(Wire.encode(Response.Text("hello", mapOf("status" to 201)))),
+    )
+  }
 }

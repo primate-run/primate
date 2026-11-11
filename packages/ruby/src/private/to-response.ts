@@ -1,13 +1,18 @@
 import HANDLER_PROPERTY from "#handler-property";
 import type { ResponseFunction, ResponseLike } from "@primate/core/index";
 import response from "@primate/core/response";
+import io from "@rcompat/io";
 import is from "@rcompat/is";
 import type { Dict } from "@rcompat/type";
 
-const { error, redirect, view } = response;
+const { abort, binary, error, json, redirect, sse, text, view, ws } = response;
 
-const handlers = { error, redirect, view };
+const handlers = {
+  abort, binary, error, json, null: response.null, redirect, sse, text, view,
+  ws,
+};
 type Handler = keyof typeof handlers;
+const null_handler: Handler = "null";
 
 type ViewParameters = Parameters<typeof view>;
 type RedirectParameters = Parameters<typeof redirect>;
@@ -28,6 +33,25 @@ function handle_handler(handler: Handler, args: Dict) {
       status: RedirectParameters[1];
     };
     return redirect(location, status);
+  }
+
+  if (handler === "abort") return abort(args.options as any);
+  if (handler === "binary") {
+    const body = Uint8Array.from(args.body as ArrayLike<number>);
+    return binary(new Blob([body]), args.options as any);
+  }
+  if (handler === "json") return json(args.body, args.options as any);
+  if (handler === null_handler) return response.null();
+  if (handler === "sse") {
+    return sse(io.async.Context.bind(args.body as any), args.options as any);
+  }
+  if (handler === "text") return text(args.body as string, args.options as any);
+  if (handler === "ws") {
+    const actions = args.actions as Dict;
+    const bound = Object.fromEntries(Object.entries(actions).map(
+      ([name, callback]) => [name, io.async.Context.bind(callback as any)],
+    ));
+    return ws(bound);
   }
 
   const { options } = args as {

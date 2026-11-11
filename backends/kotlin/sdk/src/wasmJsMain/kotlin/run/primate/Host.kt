@@ -34,3 +34,29 @@ external interface HostSession : JsAny {
 
   fun destroy(): Promise<JsAny?>
 }
+
+external interface HostSSESource : JsAny {
+  fun close()
+
+  fun send(data: String)
+
+  fun sendEvent(
+    name: String,
+    data: String,
+  )
+}
+
+external interface HostWebSocket : JsAny {
+  val bufferedAmount: Int?
+  val protocol: String?
+  val readyState: Int
+
+  fun close(
+    code: Int,
+    reason: String,
+  )
+
+  fun sendBinary(data: String)
+
+  fun sendText(data: String)
+}

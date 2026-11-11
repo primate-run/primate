@@ -164,7 +164,16 @@ Return strings, booleans, numbers, lists, maps with string keys, or `null`.
 These become normal Primate responses. Kotlin `Long` and `ULong` values must fit
 JavaScript's safe integer range.
 
-Use the response types for redirects, errors, and views:
+The Kotlin SDK supports explicit abort, binary, error, JSON, null, redirect,
+SSE, text, view, and WebSocket responses. SSE sources and WebSocket callbacks
+use live handles across the Wasm boundary; Core owns the actual stream and
+socket transport. Page responses are tracked separately, and deferred values
+are unavailable until foreign backends support page props.
+The SSE callback infers its source type; when storing a source, use
+`Response.SSE.Source`. WebSocket callbacks use `Response.WS.Actions`,
+`Response.WS.Message`, and `Response.WS.Socket`.
+
+Use the response types for explicit responses:
 
 ```kotlin
 import run.primate.Response
