@@ -1,4 +1,5 @@
 import kotlin from "@primate/kotlin";
+import svelte from "@primate/svelte";
 import env from "@rcompat/env";
 import type { Module } from "primate";
 import app from "primate/app";
@@ -58,5 +59,5 @@ export default app({
     developmentToolingCommand: "../../backends/kotlin/tooling.sh",
     command: "../../backends/kotlin/gradle.sh "
       + ":fixture:compileProductionExecutableKotlinWasmJs --warning-mode=all",
-  })],
+  }), svelte()],
 });

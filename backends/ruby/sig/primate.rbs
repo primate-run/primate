@@ -98,6 +98,7 @@ module Session
 end
 
 module Response
+  def self.page: (?Hash[Symbol | String, untyped] props, ?Hash[Symbol | String, untyped] options) -> Hash[Symbol, untyped]
   def self.abort: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
   def self.binary: (Array[Integer] body, ?Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
   def self.json: (untyped body, ?Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]

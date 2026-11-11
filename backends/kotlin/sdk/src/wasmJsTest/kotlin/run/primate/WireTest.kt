@@ -53,6 +53,16 @@ class WireTest {
     )
     assertEquals(
       mapOf(
+        "__PRMT__" to "page",
+        "props" to mapOf("id" to "ada"),
+        "options" to mapOf("partial" to true),
+      ),
+      Wire.decode(
+        Wire.encode(Response.Page(mapOf("id" to "ada"), mapOf("partial" to true))),
+      ),
+    )
+    assertEquals(
+      mapOf(
         "__PRMT__" to "binary",
         "body" to listOf(0, 127, 128, 255),
         "options" to emptyMap<String, Any?>(),

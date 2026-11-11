@@ -167,8 +167,11 @@ page<Props extends Dict>(
 Renders the component collocated with the current route or layout. Props
 default to an empty object. Calling the returned function outside a matched
 route/layout context throws a page-context diagnostic.
-Page support in the Go, Python, Ruby, and Kotlin SDKs is tracked separately in
-#358; do not use the JS/TS page example in those backends.
+Go, Python, Ruby, and Kotlin return their SDK's page descriptor with props
+and optional view options; Core still selects the current route's frontend page.
+Their props must be JSON-serializable, and deferred page props remain JS/TS only.
+
+[s=responses/page/simple]
 
 ## `ViewOptions`
 

@@ -137,6 +137,13 @@ test.case("response docs render supported language tabs", async assert => {
         .some(button => button.textContent.trim() === language)).true();
     }
     assert(websocket?.querySelectorAll("pre.shiki").length).equals(5);
+    const page = tabs.find(element =>
+      element.textContent.includes("Response.Page("));
+    assert(is.null(page)).false();
+    for (const language of ["Go", "Kotlin", "Python", "Ruby"]) {
+      assert([...(page?.querySelectorAll(".captions button") ?? [])]
+        .some(button => button.textContent.trim() === language)).true();
+    }
   }
 });
 

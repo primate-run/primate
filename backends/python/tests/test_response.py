@@ -11,6 +11,20 @@ class ResponseTest(unittest.TestCase):
     self.assertEqual(Response.null()["__PRMT__"], "null")
     self.assertEqual(Response.text("text")["__PRMT__"], "text")
 
+  def test_page_descriptor_defaults_and_props(self):
+    self.assertEqual(
+      Response.page(),
+      {"__PRMT__": "page", "props": {}, "options": {}},
+    )
+    self.assertEqual(
+      Response.page({"id": "ada"}, {"partial": True}),
+      {
+        "__PRMT__": "page",
+        "props": {"id": "ada"},
+        "options": {"partial": True},
+      },
+    )
+
   def test_live_response_descriptors_keep_callbacks(self):
     def stream(source):
       return None

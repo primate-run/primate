@@ -77,6 +77,12 @@ Kotlin, Go, Python, and Ruby routes can also return explicit binary, JSON, text,
 null, and abort responses. Their SSE and WebSocket callbacks stay live across
 the Wasm boundary while Primate's existing Core transports handle streaming,
 disconnect cleanup, and socket upgrades.
+All four SDKs can now return a page response with props, selecting the frontend
+component collocated with the active route without specifying its filename.
+For example, a Kotlin `Response.Page(mapOf("name" to "Ada"))` in `Index.kt`
+renders its adjacent `Index.svelte`. Deferred page props remain JS/TS only.
+For Kotlin, register `kotlin()` before the frontend module in app configuration
+when both files share the `Index` basename.
 
 [Kotlin backend guide]: /docs/kotlin
 

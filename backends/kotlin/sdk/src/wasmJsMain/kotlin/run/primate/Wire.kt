@@ -37,6 +37,9 @@ internal object Wire {
         "{\"__PRMT__\":\"json\",\"body\":${encode(value.body)}," +
           "\"options\":${encode(value.options)}}"
       Response.Null -> "{\"__PRMT__\":\"null\"}"
+      is Response.Page ->
+        "{\"__PRMT__\":\"page\",\"props\":${encode(value.props)}," +
+          "\"options\":${encode(value.options)}}"
       is Response.View ->
         "{\"__PRMT__\":\"view\",\"name\":${quote(value.name)}," +
           "\"props\":${encode(value.props)}}"

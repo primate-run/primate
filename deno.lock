@@ -196,7 +196,8 @@
             "npm:@rcompat/fs@0.39",
             "npm:@rcompat/io@0.16",
             "npm:@rcompat/is@0.14",
-            "npm:@rcompat/runtime@0.23"
+            "npm:@rcompat/runtime@0.23",
+            "npm:svelte@^5.57.1"
           ]
         }
       },

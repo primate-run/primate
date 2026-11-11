@@ -4,6 +4,13 @@ from typing import Any
 
 class Response:
   @staticmethod
+  def page(
+    props: dict[str, Any] | None = None,
+    options: dict[str, Any] | None = None,
+  ) -> dict[str, Any]:
+    return {"__PRMT__": "page", "props": props or {}, "options": options or {}}
+
+  @staticmethod
   def abort(options: dict[str, Any]) -> dict[str, Any]:
     return {"__PRMT__": "abort", "options": options}
 

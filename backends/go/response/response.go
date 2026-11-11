@@ -94,6 +94,13 @@ func View(component string, props Dict, options ...Dict) any {
 	})
 }
 
+func Page(props Dict, options ...Dict) any {
+	return tagged("page", map[string]any{
+		"props":   serialize(props),
+		"options": serialize(tryMap(options, 0, Dict{})),
+	})
+}
+
 func Redirect(location string, ints ...int) any {
 	var status = tryInt(ints, 0, 302)
 

@@ -4,11 +4,12 @@ import io from "@rcompat/io";
 import is from "@rcompat/is";
 import type { Dict } from "@rcompat/type";
 
-const { abort, binary, error, json, redirect, sse, text, view, ws } = response;
+const { abort, binary, error, json, page, redirect, sse, text, view, ws } =
+  response;
 
 const handlers = {
-  abort, binary, error, json, null: response.null, redirect, sse, text, view,
-  ws,
+  abort, binary, error, json, null: response.null, page, redirect, sse, text,
+  view, ws,
 };
 type Handler = keyof typeof handlers;
 const null_handler: Handler = "null";
@@ -33,6 +34,14 @@ function to_response(args: Dict | string): ResponseLike {
         const { component, props, options } = args as any;
         return view(
           component,
+          is.text(props) ? JSON.parse(props) : {},
+          is.text(options) ? JSON.parse(options) : {},
+        );
+      }
+
+      if (handler === "page") {
+        const { props, options } = args as any;
+        return page(
           is.text(props) ? JSON.parse(props) : {},
           is.text(options) ? JSON.parse(options) : {},
         );

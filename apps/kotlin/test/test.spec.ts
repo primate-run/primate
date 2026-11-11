@@ -102,6 +102,32 @@ test.case("loads generated Kotlin MJS and WASM through Primate",
     assert(await error.text()).includes("Kotlin error");
   });
 
+test.case("Kotlin page selects the active route and renders props",
+  async assert => {
+    await using tab = await browser.open();
+    const [first, other, second] = await Promise.all([
+      tab.fetch("/response/page/ada"),
+      tab.fetch("/response/page/other"),
+      tab.fetch("/response/page/lin"),
+    ]);
+    assert(first.status).equals(200);
+    assert(await first.text()).includes("dynamic: ada");
+    assert(other.status).equals(200);
+    assert(await other.text()).includes("other page");
+    assert(second.status).equals(200);
+    assert(await second.text()).includes("dynamic: lin");
+    const created = await tab.fetch("/response/page/ada?created=1");
+    assert(created.status).equals(201);
+    assert(await created.text()).includes("dynamic: ada");
+    await tab.goto("/response/page/ada");
+    assert(tab.get('main[data-page="dynamic"]').text())
+      .equals("dynamic: ada");
+    await tab.click("#other-page");
+    await tab.waitfor(() => tab.get('main[data-page="other"]').exists());
+    assert(tab.get('main[data-page="other"]').text()).equals("other page");
+    assert((await tab.fetch("/response/page/missing")).status).equals(500);
+  });
+
 test.case("uses initialized registry metadata for every method",
   async assert => {
     await using tab = await browser.open();

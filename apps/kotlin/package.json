@@ -18,8 +18,10 @@
     "@primate/core": "workspace:^",
     "@primate/kotlin": "workspace:^",
     "@primate/sqlite": "workspace:^",
+    "@primate/svelte": "workspace:^",
     "pema": "workspace:^",
-    "primate": "workspace:^"
+    "primate": "workspace:^",
+    "svelte": "^5.57.1"
   },
   "devDependencies": {
     "@primate/test": "workspace:^",

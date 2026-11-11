@@ -565,6 +565,10 @@
           "specifier": "workspace:^",
           "resolution": "workspace:packages/sqlite"
         },
+        "@primate/svelte": {
+          "specifier": "workspace:^",
+          "resolution": "workspace:packages/svelte"
+        },
         "pema": {
           "specifier": "workspace:^",
           "resolution": "workspace:packages/pema"
@@ -572,6 +576,10 @@
         "primate": {
           "specifier": "workspace:^",
           "resolution": "workspace:packages/primate"
+        },
+        "svelte": {
+          "specifier": "^5.57.1",
+          "resolution": "svelte@5.57.3"
         }
       },
       "devDependencies": {

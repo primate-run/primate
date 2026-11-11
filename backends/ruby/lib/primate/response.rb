@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 module Response
+  def self.page(props = {}, options = {})
+    { __PRMT__: "page", props: props, options: options }
+  end
+
   def self.abort(options)
     { __PRMT__: "abort", options: options }
   end

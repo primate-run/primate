@@ -170,8 +170,13 @@ JavaScript's safe integer range.
 The Kotlin SDK supports explicit abort, binary, error, JSON, null, redirect,
 SSE, text, view, and WebSocket responses. SSE sources and WebSocket callbacks
 use live handles across the Wasm boundary; Core owns the actual stream and
-socket transport. Page responses are tracked separately, and deferred values
-are unavailable until foreign backends support page props.
+socket transport. `Response.Page(props, options)` renders the page collocated
+with the current route, such as `Index.svelte` beside `Index.kt`; both maps
+default to empty. Deferred page props are not available in Kotlin.
+Add the appropriate frontend module (for example, `@primate/svelte`) to the
+app configuration **after** `kotlin()` so the `.kt` route wins when both files
+share the `Index` basename. This does not change existing Kotlin apps unless
+they opt in to collocated pages.
 The SSE callback infers its source type; when storing a source, use
 `Response.SSE.Source`. WebSocket callbacks use `Response.WS.Actions`,
 `Response.WS.Message`, and `Response.WS.Socket`.

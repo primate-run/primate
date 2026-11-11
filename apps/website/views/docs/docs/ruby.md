@@ -221,8 +221,9 @@ Go, Python, Ruby, Kotlin, and JS/TS routes.
 The Ruby SDK supports explicit abort, binary, error, JSON, null, redirect, SSE,
 text, view, and WebSocket responses. SSE setup and cleanup callbacks and
 WebSocket lifecycle callbacks remain live across the Wasm boundary; Core owns
-the actual stream and socket transport. Page responses are tracked separately,
-and deferred values are unavailable until foreign backends support page props.
+the actual stream and socket transport. `Response.page(props = {}, options = {})`
+renders the page collocated with the current route. Deferred page props are not
+available in Ruby.
 The current Ruby Wasm VM cannot initialize its WASI host under Bun 1.4.4;
 use Node or Deno for Ruby routes until that upstream runtime integration works.
 

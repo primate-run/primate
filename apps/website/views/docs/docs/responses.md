@@ -125,8 +125,11 @@ Render a frontend component collocated with the current route using
 `response.page`. This keeps the route handler and its page component next to each
 other.
 
-Page responses for Go, Python, Ruby, and Kotlin are tracked in #358 and are not
-available in their SDKs yet. The following examples are JS/TS only.
+Go, Python, Ruby, and Kotlin backends expose page responses too. Unlike
+`view`, a page response does not specify a component filename: Core selects
+the frontend page associated with the current route. Place a matching
+`routes/index.svelte` alongside a root `index` route (or `Index.svelte`
+alongside Kotlin's `Index.kt`), and pass props as shown below.
 
 [s=responses/page/simple]
 
@@ -135,7 +138,8 @@ extension.
 
 [s=responses/page/component]
 
-`response.page` accepts the same props and view options as `response.view`.
+Page responses accept props and optional view options, as with `view`. The
+foreign SDKs accept JSON-serializable props; deferred props are JS/TS only.
 
 Layouts can use `response.page` too. A `+layout.ts` route looks for a collocated
 `+layout` component, such as `+layout.tsx`, `+layout.svelte`, or

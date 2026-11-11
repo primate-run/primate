@@ -31,6 +31,11 @@ sealed interface Response {
 
   data object Null : Response
 
+  data class Page(
+    val props: Map<String, Any?> = emptyMap(),
+    val options: ResponseOptions = emptyMap(),
+  ) : Response
+
   data class Redirect(
     val location: String,
     val status: Int = 302,

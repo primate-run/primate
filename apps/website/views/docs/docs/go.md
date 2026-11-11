@@ -250,8 +250,9 @@ Go, Python, Ruby, Kotlin, and JS/TS routes.
 The Go SDK supports explicit abort, binary, error, JSON, null, redirect, SSE,
 text, view, and WebSocket responses. SSE setup and cleanup callbacks and
 WebSocket lifecycle callbacks remain live across the Wasm boundary; Core owns
-the actual stream and socket transport. Page responses are tracked separately,
-and deferred values are unavailable until foreign backends support page props.
+the actual stream and socket transport. Use `response.Page(props, options...)`
+to render the page collocated with a route; `props` may be `nil` and options
+are optional. Deferred page props are not available in Go.
 
 ### Plain Data
 

@@ -5,11 +5,12 @@ import io from "@rcompat/io";
 import is from "@rcompat/is";
 import type { Dict } from "@rcompat/type";
 
-const { abort, binary, error, json, redirect, sse, text, view, ws } = response;
+const { abort, binary, error, json, page, redirect, sse, text, view, ws } =
+  response;
 
 const handlers = {
-  abort, binary, error, json, null: response.null, redirect, sse, text, view,
-  ws,
+  abort, binary, error, json, null: response.null, page, redirect, sse, text,
+  view, ws,
 };
 type Handler = keyof typeof handlers;
 const null_handler: Handler = "null";
@@ -26,6 +27,9 @@ function handle_handler(handler: Handler, args: Dict) {
       props: ViewParameters[1];
     };
     return view(name, props, options);
+  }
+  if (handler === "page") {
+    return page(args.props as Dict, args.options as any);
   }
   if (handler === "redirect") {
     const { location, status } = args as {

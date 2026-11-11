@@ -78,6 +78,12 @@ function convert(kotlin: Kotlin, value: string): ResponseLike {
     }
     return response.view(parsed.name, parsed.props);
   }
+  if (parsed.__PRMT__ === "page") {
+    if (!is.dict(parsed.props) || !is.dict(parsed.options)) {
+      throw new Error("invalid Kotlin page response");
+    }
+    return response.page(parsed.props, parsed.options);
+  }
   if (parsed.__PRMT__ === "abort") {
     if (!is.int(parsed.status) || parsed.status < 100 || parsed.status > 599
       || !(is.null(parsed.body) || is.string(parsed.body))
