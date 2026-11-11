@@ -10,6 +10,11 @@ updates the Go, Python, and Ruby SDKs, adds in-process request testing, expands
 the API reference, and provides actionable deprecation diagnostics for
 upgrades.
 
+!!!
+If you're new to Primate, we recommend reading the [quickstart] page to get
+started.
+!!!
+
 ## SQL transactions
 
 PostgreSQL, MySQL, Oracle, and SQLite stores can share a transaction when they
@@ -272,6 +277,7 @@ You can also import the `AppFacade` type from `primate/app` for typed helpers.
 The existing `primate/AppFacade` type import continues to work.
 
 [API overview]: /api
+[quickstart]: /docs/quickstart
 [Stores]: /api/store
 [routes]: /api/route
 [requests]: /api/request
