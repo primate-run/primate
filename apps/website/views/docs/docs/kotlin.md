@@ -8,6 +8,12 @@ Primate compiles ordinary Kotlin route files with Kotlin/Wasm. Handlers may
 suspend, use Kotlin coroutines, access requests and sessions, and return Kotlin
 values directly.
 
+For a first route and configuration, follow [Add a Kotlin backend]. The SDK
+coordinate shown below is planned for 0.45 and must be confirmed against the
+published Maven version before installing; it is not yet on Maven Central.
+
+[Add a Kotlin backend]: /guides/backends/add-a-kotlin-backend
+
 ## Setup
 
 Install the Primate adapter:

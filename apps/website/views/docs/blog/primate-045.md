@@ -71,7 +71,8 @@ or manage.
 The SDK exposes requests, redirects, errors, views, and suspending sessions with
 ordinary Kotlin maps. Request, transaction, and session context remains attached
 after coroutine suspension and host Promises. The same production artifact runs
-on Node, Bun, and Deno. See the [Kotlin backend guide] for setup and API details.
+on Node, Bun, and Deno. Start with [Add a Kotlin backend], then see the
+[Kotlin backend reference] for API details.
 
 Kotlin, Go, Python, and Ruby routes can also return explicit binary, JSON, text,
 null, and abort responses. Their SSE and WebSocket callbacks stay live across
@@ -84,7 +85,8 @@ renders its adjacent `Index.svelte`. Deferred page props remain JS/TS only.
 For Kotlin, register `kotlin()` before the frontend module in app configuration
 when both files share the `Index` basename.
 
-[Kotlin backend guide]: /docs/kotlin
+[Add a Kotlin backend]: /guides/backends/add-a-kotlin-backend
+[Kotlin backend reference]: /docs/kotlin
 
 ## iOS apps
 

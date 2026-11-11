@@ -1,0 +1,7 @@
+package routes.hello
+
+import run.primate.Route
+
+fun main() {
+  Route.get { "Hello from Kotlin" }
+}

@@ -21,6 +21,10 @@ or mix them in the same app for different routes.
 [Python]: /docs/python
 [Ruby]: /docs/ruby
 
+To set up a Kotlin app, follow [Add a Kotlin backend].
+
+[Add a Kotlin backend]: /guides/backends/add-a-kotlin-backend
+
 ## Features
 
 * **Routes** — HTTP method handlers (GET, POST, PUT, DELETE, etc.)

@@ -147,6 +147,36 @@ test.case("response docs render supported language tabs", async assert => {
   }
 });
 
+test.case("Kotlin backend guide renders setup and route snippets",
+  async assert => {
+    await using tab = await browser.open();
+    await tab.goto("/guides/backends/add-a-kotlin-backend");
+    const { document } = tab.window;
+    assert(tab.pathname()).equals("/guides/backends/add-a-kotlin-backend");
+    assert(document.querySelector("h1.guide-title")?.textContent)
+      .equals("Add a Kotlin backend");
+    const snippets = [...document.querySelectorAll("main.guide pre.shiki")];
+    assert(snippets.length).equals(5);
+    for (const text of [
+      "@primate/kotlin",
+      "mavenCentral()",
+      "run.primate:kotlin:0.14.0",
+      "modules: [kotlin()]",
+      "Route.get",
+    ]) {
+      assert(snippets.some(snippet => snippet.textContent.includes(text)))
+        .true();
+    }
+    for (const href of ["/docs/kotlin", "/docs/backend", "/api/response"]) {
+      assert(is.null(document.querySelector(`main.guide a[href="${href}"]`)))
+        .false();
+    }
+    await tab.goto("/guides");
+    assert(is.null(tab.window.document.querySelector(
+      'a[href="/guides/backends/add-a-kotlin-backend"]',
+    ))).false();
+  });
+
 test.case("docs menu lists supported frontends, not retired ones",
   async assert => {
     await using tab = await browser.open();
