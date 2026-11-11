@@ -1,11 +1,9 @@
+import type Data from "#client/Data";
+import hydration from "#client/hydration";
 import is from "@rcompat/is";
 import type { Dict, PartialDict } from "@rcompat/type";
 
-type MethodMeta = {
-  contentType?: string;
-};
-
-type RouteMetadata = Record<string, MethodMeta>;
+type RouteMetadata = NonNullable<Data["routes"]>[string];
 
 function serialize_body(contentType: string | undefined, body: unknown) {
   if (is.undefined(body)) return undefined;
@@ -74,11 +72,8 @@ function connect<R>(handlers: RouteMetadata, path: string): R {
 }
 
 function hydrate<R>(route: string, path = route): R {
-  const hydration = document.getElementById("hydration")?.textContent;
-  if (is.undefined(hydration)) return connect({}, path);
-  const data = JSON.parse(hydration) as {
-    routes?: Record<string, RouteMetadata>;
-  };
+  const data = hydration.read();
+  if (is.undefined(data)) return connect({}, path);
   return connect(data.routes?.[route] ?? {}, path);
 }
 

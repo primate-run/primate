@@ -6,30 +6,6 @@ import stamp from "server:stamp";
 import * as frontends from "app:frontends";
 // @ts-expect-error esbuild vfs
 import partition from "app:partition";
-import type Data from "#client/Data";
-import assets from "#client/assets";
-import modules from "#client/modules";
-import root from "#client/root";
-import is from "@rcompat/is";
+import start from "#client/start";
 
-class ClientApp {
-  async start() {
-    root.register(partition, async (data: Data) => {
-      await frontends[data.frontend]?.mount(data.view, data);
-    });
-    const hydration = document.getElementById("hydration")?.textContent;
-
-    if (is.defined(hydration)) {
-      const data = JSON.parse(hydration) as Data;
-      if (data.partition === partition) {
-        modules.set(data.modules);
-        await assets.initial(data);
-        root.partition(partition);
-        root.group(data.group);
-        frontends[data.frontend]?.mount(data.view, data);
-      }
-    }
-  }
-}
-
-new ClientApp().start();
+start(partition, frontends);
