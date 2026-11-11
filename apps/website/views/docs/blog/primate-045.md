@@ -16,6 +16,15 @@ provides the native typed-array hexadecimal APIs used by UUIDv7 generation and
 MySQL UUID conversion. Upgrade Node environments to 26 or later before moving
 an application to Primate 0.45. Bun and Deno continue to support these APIs.
 
+## Deprecation diagnostics
+
+Primate can now report deprecated API use with `app.log.deprecate()`. Each
+diagnostic names the supported replacement and appears every time the deprecated
+operation runs. Calls made during a build are identified separately so build
+tooling can enforce them, while runtime warnings remain warnings. Interactive
+terminals show deprecations in orange; redirected and `NO_COLOR` output stays
+plain and script-friendly.
+
 ## Kotlin/Wasm backend
 
 Primate 0.45 adds Kotlin as a supported backend. Install `@primate/kotlin`, add

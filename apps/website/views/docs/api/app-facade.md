@@ -164,12 +164,18 @@ Supporting shape returned by [`app.log`](#app-log).
 
 ```ts
 type AppLogger = {
+  readonly deprecations: readonly {
+    deprecated: string;
+    message: string;
+    replacement: string;
+  }[];
   readonly level: string;
   print(strings: TemplateStringsArray, ...params: unknown[]): void;
   system(strings: TemplateStringsArray, ...params: unknown[]): void;
   trace(strings: TemplateStringsArray, ...params: unknown[]): void;
   info(strings: TemplateStringsArray, ...params: unknown[]): void;
   warn(strings: TemplateStringsArray, ...params: unknown[]): void;
+  deprecate(deprecated: string, replacement: string): void;
   error(error: unknown): void;
 };
 ```
@@ -178,6 +184,13 @@ type AppLogger = {
 module log hooks even when their level is below the console threshold. `print`
 and `system` write unclassified output. `error()` accepts an unknown thrown
 value.
+
+`deprecate()` reports that an API was actually used and names its supported
+replacement. It emits every time it is called, regardless of the configured log
+level. Calls made while building are also retained as build diagnostics for
+strict-build handling; runtime calls remain warnings and never become failures.
+The `deprecations` snapshot contains only diagnostics attributed to the active
+build. Deprecation log hooks receive the `"deprecation"` level.
 
 ## Browser availability
 

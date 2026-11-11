@@ -157,7 +157,7 @@ type LogHook = (entry: LogEntry) => void;
 onLog(hook: LogHook): void;
 
 type LogEntry = {
-  level: "error" | "warn" | "info" | "trace";
+  level: "error" | "warn" | "info" | "trace" | "deprecation";
   message: string;
 };
 ```

@@ -5,6 +5,7 @@ import type Config from "#config/Config";
 import default_config from "#config/index";
 import E from "#errors";
 import Flags from "#Flags";
+import logger from "#logger";
 import dict from "@rcompat/dict";
 import type { FileRef } from "@rcompat/fs";
 import is from "@rcompat/is";
@@ -35,13 +36,15 @@ async function get_config(root: FileRef): Promise<Config> {
 };
 
 async function build(root: FileRef, input: typeof Flags.input) {
-  root = root.normalize();
-  const flags = Flags.parse(input);
-  const config = await get_config(root);
-  const app = await new BuildApp(root, config, flags).init();
+  return logger.scope(async () => {
+    root = root.normalize();
+    const flags = Flags.parse(input);
+    const config = await get_config(root);
+    const app = await new BuildApp(root, config, flags).init();
 
-  await (app as BuildApp).buildInit();
-  return app;
+    await (app as BuildApp).buildInit();
+    return app;
+  });
 };
 
 export default build;
