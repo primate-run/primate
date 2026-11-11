@@ -35,7 +35,8 @@ branch; submit for review, never merge locally.
       artifacts, Core's `packages/core/src/private/server/TAG.ts`, adapter gates,
       app fixtures and applicable npm adapter versions. Stage and test SDK
       versions and integrations (for 0.45, coordinate with #347); this does not
-      authorize publication. Plan and record the SDK-before-npm release order.
+      authorize publication. Plan publication order around each SDK's actual
+      distribution prerequisites.
 
 ### Prepare content and verify the candidate
 
@@ -84,12 +85,13 @@ and changelog check. Stop for explicit operator approval of the exact SDK
 artifacts/ecosystems, npm packages/versions/dist-tags, refs and stable website
 deployment. A reviewed task or passing dry run is not publication approval.
 
-1. If SDK releases are required, publish **only the approved SDK artifacts
-   first** through their ecosystem flows. Verify registry versions, paths,
-   metadata and tags, and that the planned Primate adapters can use them. If no
-   SDK is needed, record why. SDK publication is separate from Flog/npm.
-2. Only after the required SDK versions are available, publish the approved npm
-   set (normally `flog publish -r --tag latest --access public --yes --json`).
+1. Publish approved SDKs whose distribution endpoints are live **before npm**
+   (for 0.45, Python and Ruby if required). Verify versions, paths and metadata.
+   If no SDK release is needed, record why. SDK publication is separate from
+   Flog/npm. Do not publish the first `primate.run/go` module yet: its public
+   proxy routes require the 0.45 website deployment.
+2. After the required pre-npm SDKs are available, publish the approved npm set
+   (normally `flog publish -r --tag latest --access public --yes --json`).
    Complete 2FA through the operator flow; never record secrets. Verify each
    intended registry version/dist-tag and that private packages stayed private.
 3. Create any approved maintenance ref/tag at the exact merged release SHA and
@@ -99,7 +101,13 @@ deployment. A reviewed task or passing dry run is not publication approval.
    inspect `rp --json app info web`, set its source if needed, deploy and verify
    both its configured address and `https://primate.run/`, the release post,
    `/blog.rss` and `/update?from=<line>` (including older supported transitions).
-   Record merged/source/deployed SHAs, registry results and test limitations.
+   For a Go module release, also verify the public `/go?go-get=1` discovery and
+   `/primate.run/go/@v/list` proxy route are live before publishing it.
+5. If an approved Go release is planned, publish it **after** the stable proxy
+   routes work, promote the reviewed version to the stable channel, and verify
+   `@latest`, the version list, immutable artifacts and a clean Go consumer.
+   Record merged/source/deployed SHAs, registry results and test limitations;
+   do not mark the release complete while a planned SDK publication is pending.
 
 ## 2. Start the next development cycle
 
