@@ -169,6 +169,25 @@ The Python SDK now requires Python 3.14 or later, and the Ruby SDK requires Ruby
 4.0 or later. Upgrade those runtimes before installing the corresponding 0.45
 backend SDK releases.
 
+## Store sequence removal
+
+Primate 0.45 removes `.sequence()` from Pema unsigned integers and removes
+framework-managed Store field numbering. Applications using this API in 0.44
+must replace those declarations with ordinary unsigned fields (such as `p.u32`)
+and explicitly supply their values before upgrading. Choose and verify an
+application-owned numbering strategy appropriate to the workload; Primate does
+not replace the allocator with another automatic mechanism.
+
+Back up and inspect the existing `__primate_sequences` table or MongoDB
+collection before switching writers. Its durable last-issued numbers may exceed
+the maximum still present in your Store table if rows were deleted. Preserve
+that high-water information when moving to application-managed numbering;
+`MAX(number)` alone does not prevent reuse. Stop or fence old writers during the
+cutover. Primate will not drop, update, or migrate existing sequence-counter
+storage in 0.45. Only remove it yourself after confirming no prior writer needs
+it and your new allocator has retained all necessary high-water values. Native
+generated primary keys and UUIDs are unaffected.
+
 ## In-process tests
 
 The new `primate/test` harness builds and initializes the real application,

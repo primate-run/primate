@@ -386,9 +386,6 @@ function sql_input_missing(key: string) {
 function batch_parameters_exceeded(limit: number, count: number) {
   return t`bulk insert requires ${count} parameters, exceeding limit ${limit}`;
 }
-function sequence_exhausted(table: string, field: string) {
-  return t`sequence ${table}.${field} is exhausted`;
-}
 function transaction_unsupported(name: string) {
   return t`${name} does not support transactions`;
 }
@@ -442,7 +439,6 @@ const MISC = error.coded({
   sql_placeholder_missing,
   sql_input_missing,
   batch_parameters_exceeded,
-  sequence_exhausted,
   transaction_unsupported,
   transaction_required,
   transaction_nested,

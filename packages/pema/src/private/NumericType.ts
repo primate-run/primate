@@ -13,7 +13,6 @@ import type { Dict, Newable } from "@rcompat/type";
 
 type Next<T> = {
   options?: ParseOptions;
-  sequence?: boolean;
   validators?: Validator<T>[];
 };
 
@@ -22,11 +21,9 @@ export default abstract class NumericType<
   T extends bigint | number,
   Name extends string,
   M extends Mode = undefined,
-  G extends boolean = false,
 > extends PrimitiveType<T, Name>
   implements Storable<Key> {
   #datatype: Key;
-  #sequence: G;
   [Loose]: M;
 
   constructor(
@@ -34,11 +31,9 @@ export default abstract class NumericType<
     mode: M = undefined as M,
     validators: Validator<T>[] = [],
     options: ParseOptions = {},
-    sequence: G = false as G,
   ) {
     super(validators, options);
     this.#datatype = datatype;
-    this.#sequence = sequence;
     this[Loose] = mode as M;
   }
 
@@ -49,7 +44,6 @@ export default abstract class NumericType<
       this[Loose],
       [...this.validators, ...next.validators ?? []],
       { ...this.options, ...next.options ?? {} },
-      (next.sequence ?? this.#sequence) as G,
     );
   }
 
@@ -73,15 +67,10 @@ export default abstract class NumericType<
     return this.#datatype;
   }
 
-  get generated(): G extends true ? "sequence" : undefined {
-    return (this.#sequence ? "sequence" : undefined) as never;
-  }
-
   toJSON() {
     return {
       type: this.name as "number" | "bigint",
       datatype: this.#datatype,
-      ...this.#sequence ? { sequence: true as const } : {},
     };
   }
 }

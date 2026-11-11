@@ -1144,6 +1144,9 @@ test.case("update endpoint identifies release lines", async assert => {
         + "update Go routes to use session.From(request) and handle errors.",
       "Resolve route files that collide after lowercasing their URL paths, "
         + "including case-only and route/index duplicates.",
+      "Replace .sequence() Store fields with explicit values before "
+        + "upgrading; preserve last-issued high-water marks from "
+        + "__primate_sequences, including numbers whose rows were deleted.",
     ],
   });
 });

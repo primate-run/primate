@@ -225,7 +225,6 @@ function transaction_stores(
 ) {
   const schema = {
     id: store.key.primary(p.string, { generate: false }),
-    position: p.u32.sequence(),
     value: p.string,
     data: p.json().optional(),
   };
@@ -282,7 +281,7 @@ test.case("scoped writes commit or roll back without early visibility",
     }
   });
 
-test.case("scoped batches, keys, and sequences use a pool of one",
+test.case("scoped batches and keys use a pool of one",
   async assert => {
     const suffix = crypto.randomUUID().slice(0, 8);
     const table = `tx_seq_${suffix}`;
@@ -317,7 +316,7 @@ test.case("scoped batches, keys, and sequences use a pool of one",
           { id: "a", value: "first" },
           { id: "b", value: "second" },
         ]);
-        assert(rows.map(row => row.position)).equals([1, 2]);
+        assert(rows.map(row => row.value)).equals(["first", "second"]);
         const generated = await Generated.insert([
           { value: "first" },
           { value: "second" },
@@ -330,8 +329,8 @@ test.case("scoped batches, keys, and sequences use a pool of one",
         assert(bigint.map(row => row.id)).equals([1n, 2n]);
       }
 
-      assert((await First.insert({ id: "c", value: "outside" })).position)
-        .equals(1);
+      assert((await First.insert({ id: "c", value: "outside" })).value)
+        .equals("outside");
       assert(await Second.count()).equals(1);
       assert((await Generated.insert({ value: "outside" })).id > 2).true();
       assert((await Bigint.insert({ value: "outside" })).id).equals(1n);

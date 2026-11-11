@@ -11,16 +11,13 @@ import type { Dict } from "@rcompat/type";
 
 export default class StoreType<S extends StoreSchema> extends ObjectType<S> {
   #pk: string | null;
-  #sequences: Set<string>;
 
   constructor(
     properties: S,
     pk: string | null = null,
-    sequences: readonly string[] = [],
   ) {
     super(properties);
     this.#pk = pk;
-    this.#sequences = new Set(sequences);
   }
 
   get name() {
@@ -34,7 +31,7 @@ export default class StoreType<S extends StoreSchema> extends ObjectType<S> {
     const input: Dict = x ?? {};
     const out: Dict = {};
     for (const k in this.properties) {
-      const generated = k === this.#pk || this.#sequences.has(k);
+      const generated = k === this.#pk;
       if (generated && !(k in input)) continue;
       const parsed = this.properties[k].parse(input[k], next(k, $options));
       if (is.defined(parsed)) out[k] = parsed;

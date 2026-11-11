@@ -102,8 +102,6 @@ export default interface DB<Client = unknown> {
     records: readonly Dict[],
   ): MaybePromise<O[]>;
 
-  sequence?(as: As, records: readonly Dict[]): MaybePromise<Dict[]>;
-
   read(as: As, args: {
     count: true;
     where: Dict;

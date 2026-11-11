@@ -224,7 +224,7 @@ in [#primate on irc.libera.chat][irc], or starring us on [GitHub].
 [build-validation]: /docs/platform#build
 [body-validation]: /docs/validation
 [json-values]: /docs/pema/collections#json-values
-[integer sequences]: /docs/pema/stores#integer-sequences
+[integer sequences]: /blog/primate-044#allocate-portable-store-sequences
 [navigation-state]: /docs/frontend/navigation#ephemeral-entry-state
 [database-configuration]: /docs/database
 [go-backend]: /docs/backend/go

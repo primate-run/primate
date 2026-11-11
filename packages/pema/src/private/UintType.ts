@@ -10,28 +10,9 @@ import port from "#validator/port";
 export default class UintType<
   T extends UintDataType,
   L extends boolean | undefined = undefined,
-  G extends boolean = false,
-> extends NumericType<T, number, "UintType", L, G>
+> extends NumericType<T, number, "UintType", L>
   implements Storable<T> {
   [CoerceKey] = coerce;
-
-  sequence(): UintType<T, L, true> {
-    return this.with({ sequence: true }) as unknown as UintType<T, L, true>;
-  }
-
-  default<S extends number>(value: (() => S) | S) {
-    if (this.generated === "sequence") {
-      throw new TypeError("a sequence cannot also have a default value");
-    }
-    return super.default(value);
-  }
-
-  optional() {
-    if (this.generated === "sequence") {
-      throw new TypeError("a sequence cannot be optional in stored output");
-    }
-    return super.optional();
-  }
 
   get name() {
     return "number";

@@ -172,8 +172,8 @@ shown under its member heading.
 ## `Store.Insert` type property
 
 A type-only property for the input accepted by [`Store.insert()`](#store-insert).
-Generated primary keys, defaulted fields, and sequence fields are optional;
-other record fields are required.
+Generated primary keys and defaulted fields are optional; other record fields
+are required, including ordinary numeric fields.
 
 ```ts api-types
 declare readonly Insert: Unpack<Insertable<T>>;
@@ -487,9 +487,8 @@ insert(records: readonly Insertable<T>[]): Promise<Schema<T>[]>;
 - The Pema schema supplies defaults and the adapter supplies generated keys.
 - Batch insertion uses `db.createMany()` and preserves adapter result order.
 - An empty array returns `[]` without calling the adapter.
-- Sequence fields require an adapter that implements sequence allocation.
 
-Unknown fields, invalid records, or unsupported sequences throw.
+Unknown fields and invalid records throw.
 
 ```ts
 const post = await Post.insert({ title: "Hello" });
@@ -672,9 +671,9 @@ descriptors before Pema infers each field's runtime value.
 ```ts api-types
 type Insertable<T extends StoreInput> =
   Omit<InferRecord<T>,
-    PrimaryKeyField<T> | DefaultFields<T> | SequenceFields<T>>
+    PrimaryKeyField<T> | DefaultFields<T>>
   & Partial<Pick<InferRecord<T>,
-    PrimaryKeyField<T> | DefaultFields<T> | SequenceFields<T>>>;
+    PrimaryKeyField<T> | DefaultFields<T>>>;
 ```
 
 ## `PKV<T>`

@@ -16,7 +16,6 @@ const operations = new Set([
   "createMany",
   "delete",
   "read",
-  "sequence",
   "update",
 ]);
 
@@ -81,7 +80,6 @@ function fixture<D extends MemoryDB>(db: D) {
     db,
     schema: {
       id: key.primary(p.string, { generate: false }),
-      position: p.u32.sequence(),
       value: p.string,
     },
   });
@@ -137,7 +135,6 @@ test.case("Store operations use the scoped executor", async assert => {
 
   assert(db.events).equals([
     "open",
-    "sequence",
     "createMany",
     "lock",
     "read",

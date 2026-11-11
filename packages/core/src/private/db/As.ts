@@ -5,7 +5,6 @@ type As = {
   table: string;
   pk: PK;
   generate_pk?: boolean;
-  sequences?: string[];
   types: Types;
 };
 

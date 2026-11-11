@@ -1,5 +1,4 @@
 import MySQL from "#MySQL";
-import type { As } from "@primate/core/db";
 import baseTest from "@primate/core/db/test";
 import testFork from "@primate/core/db/testFork";
 import testSQL from "@primate/core/db/testSQL";
@@ -33,42 +32,6 @@ testTransaction(() => ({
   first: new MySQL(config),
   second: new MySQL(config),
 }));
-
-suite.case("sequences lock fresh and existing counters across pools",
-  async assert => {
-    const first = new MySQL(config);
-    const second = new MySQL(config);
-    const as: As = {
-      table: "independent_sequence",
-      pk: null,
-      sequences: ["number"],
-      types: { number: "u32" },
-    };
-    try {
-      await first.schema.delete(as.table);
-      await first.schema.create(as.table, { name: null, generate: false },
-        as.types);
-
-      const fresh = await Promise.all([
-        first.sequence(as, [{}]),
-        second.sequence(as, [{}]),
-      ]);
-      const fresh_values = new Set(fresh.map(([record]) => record.number));
-      assert(fresh_values).equals(new Set([1, 2]));
-
-      const existing = await Promise.all([
-        first.sequence(as, [{}]),
-        second.sequence(as, [{}]),
-      ]);
-      const existing_values = new Set(
-        existing.map(([record]) => record.number),
-      );
-      assert(existing_values).equals(new Set([3, 4]));
-    } finally {
-      await first.schema.delete(as.table);
-      await Promise.all([first.close(), second.close()]);
-    }
-  });
 
 function pool_config(db: MySQL) {
   return (db.client as unknown as PoolInternals).pool.config;
@@ -218,7 +181,6 @@ testSQL(db, setup => {
 function transaction_stores(table: string, first: MySQL, second: MySQL) {
   const schema = {
     id: store.key.primary(p.string, { generate: false }),
-    position: p.u32.sequence(),
     value: p.string,
   };
   return {
@@ -515,7 +477,7 @@ suite.case("scoped writes commit or roll back without early visibility",
     }
   });
 
-suite.case("scoped batches, keys, and sequences reuse one pool connection",
+suite.case("scoped batches and keys reuse one pool connection",
   async assert => {
     const table = `tx_seq_${crypto.randomUUID().slice(0, 8)}`;
     const generated_table = `${table}_key`;
@@ -549,7 +511,7 @@ suite.case("scoped batches, keys, and sequences reuse one pool connection",
           { id: "a", value: "first" },
           { id: "b", value: "second" },
         ]);
-        assert(rows.map(row => row.position)).equals([1, 2]);
+        assert(rows.map(row => row.value)).equals(["first", "second"]);
         const generated = await Generated.insert([
           { value: "first" },
           { value: "second" },
@@ -563,7 +525,7 @@ suite.case("scoped batches, keys, and sequences reuse one pool connection",
       }
 
       const outside = await First.insert({ id: "c", value: "outside" });
-      assert(outside.position).equals(1);
+      assert(outside.value).equals("outside");
       assert(await Second.count()).equals(1);
       assert((await Generated.insert({ value: "outside" })).id > 2).true();
       assert((await Bigint.insert({ value: "outside" })).id).equals(1n);

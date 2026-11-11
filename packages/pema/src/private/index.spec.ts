@@ -38,25 +38,15 @@ test.case("parseable protocol symbol", assert => {
     .type<symbol>();
 });
 
-test.case("unsigned sequences preserve parsing and metadata", assert => {
-  const sequences = [p.u8, p.u16, p.u32, p.u64, p.u128]
-    .map(schema => schema.sequence());
-
-  assert(sequences.map(schema => schema.generated))
-    .equals(["sequence", "sequence", "sequence", "sequence", "sequence"]);
-  assert(sequences.map(schema => schema.toJSON().sequence))
-    .equals([true, true, true, true, true]);
-  assert(sequences[0].parse(7)).equals(7);
-  assert(sequences[3].parse(7n)).equals(7n);
-  assert(() => sequences[0].parse(undefined)).throws(Error);
-  assert(() => p.u32.sequence().default(1)).throws(TypeError);
-  assert(() => p.u64.sequence().optional()).throws(TypeError);
-
-  assert<"sequence" extends keyof typeof p.i32 ? true : false>().type<false>();
-  assert<"sequence" extends keyof typeof p.number ? true : false>()
+test.case("unsigned numeric fields have no sequence modifier", assert => {
+  assert<"sequence" extends keyof typeof p.u32 ? true : false>()
     .type<false>();
-  assert<"sequence" extends keyof typeof p.string ? true : false>()
+  assert<"sequence" extends keyof typeof p.u64 ? true : false>()
     .type<false>();
+  assert(p.u32.toJSON()).equals({ type: "number", datatype: "u32" });
+  assert(p.u64.toJSON()).equals({ type: "bigint", datatype: "u64" });
+  assert(p.u32.default(1).parse(undefined)).equals(1);
+  assert(p.u64.optional().parse(undefined)).equals(undefined);
 });
 
 test.case("literals", assert => {

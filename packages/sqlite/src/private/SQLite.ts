@@ -373,17 +373,9 @@ export default class SQLite implements SQLDB<Client> {
         }
 
         this.#db.exec(Q`CREATE TABLE IF NOT EXISTS ${table} (${columns})`);
-        this.#db.exec(`CREATE TABLE IF NOT EXISTS "__primate_sequences" (
-          "id" TEXT PRIMARY KEY, "value" TEXT NOT NULL
-        )`);
       },
       delete: (table: string) => {
         this.#db.exec(Q`DROP TABLE IF EXISTS ${table}`);
-        this.#db.exec(`CREATE TABLE IF NOT EXISTS "__primate_sequences" (
-          "id" TEXT PRIMARY KEY, "value" TEXT NOT NULL
-        )`);
-        this.#db.exec(`DELETE FROM "__primate_sequences"
-          WHERE SUBSTR("id", 1, LENGTH(?)) = ?`, `${table}.`, `${table}.`);
       },
       introspect: table => this.#introspect_readonly(table),
       alter: async (table, diff) => {
@@ -393,18 +385,11 @@ export default class SQLite implements SQLDB<Client> {
         for (const [from, to] of diff.rename) {
           this.#db.exec(Q`ALTER TABLE ${table}
             RENAME COLUMN ${[sql.quote(from)]} TO ${[sql.quote(to)]}`);
-          this.#db.exec(`CREATE TABLE IF NOT EXISTS "__primate_sequences" (
-            "id" TEXT PRIMARY KEY, "value" TEXT NOT NULL
-          )`);
-          this.#db.exec(`UPDATE "__primate_sequences" SET "id" = ?
-            WHERE "id" = ?`, `${table}.${to}`, `${table}.${from}`);
         }
 
         for (const field of diff.drop) {
           this.#db.exec(Q`ALTER TABLE ${table}
             DROP COLUMN ${[sql.quote(field)]}`);
-          this.#db.exec(`DELETE FROM "__primate_sequences"
-            WHERE "id" = ?`, `${table}.${field}`);
         }
         for (const [field, type] of Object.entries(diff.add)) {
           this.#db.exec(Q`ALTER TABLE ${table}
@@ -563,62 +548,6 @@ export default class SQLite implements SQLDB<Client> {
       fields.map(sql.quote),
       fields.map(field => `${BIND_BY}${field}`),
     ];
-  }
-
-  async sequence(as: As, records: readonly Dict[]): Promise<Dict[]> {
-    if ((as.sequences?.length ?? 0) === 0) return records.map(r => ({ ...r }));
-    return await this.#exclusive(async () => {
-      if (!this.#scoped) this.#db.exec("BEGIN IMMEDIATE");
-      try {
-        if (!this.#scoped) {
-          this.#db.exec(`CREATE TABLE IF NOT EXISTS "__primate_sequences" (
-            "id" TEXT PRIMARY KEY, "value" TEXT NOT NULL
-          )`);
-        }
-        let prepared = records.map(record => ({ ...record }));
-        for (const field of as.sequences!) {
-          const id = `${as.table}.${field}`;
-          const type = as.types[field];
-          const column = sql.quote(field);
-          const table = sql.quote(as.table);
-          const maximum_statement = base.UNSIGNED_BIGINT_TYPES.includes(type)
-            ? this.#sql(`SELECT ${column} AS value FROM ${table}
-              WHERE ${column} IS NOT NULL
-              ORDER BY LENGTH(${column}) DESC, ${column} DESC LIMIT 1`)
-            : this.#sql(`SELECT MAX(${column}) AS value FROM ${table}`);
-          let maximum: { value: number | string | null }[];
-          try {
-            maximum = maximum_statement.all() as typeof maximum;
-          } finally {
-            maximum_statement.close();
-          }
-          const initial = maximum[0]?.value ?? 0;
-          this.#db.exec(`INSERT OR IGNORE INTO "__primate_sequences"
-            ("id", "value") VALUES (?, ?)`, id, String(initial));
-          const statement = this.#sql(`SELECT "value"
-            FROM "__primate_sequences" WHERE "id" = ?`);
-          let rows: { value: string }[];
-          try {
-            rows = statement.all(id) as { value: string }[];
-          } finally {
-            statement.close();
-          }
-          const row = rows[0];
-          const allocated = base.sequence(
-            prepared, field, type, BigInt(row.value),
-          );
-          if (allocated.exhausted) throw E.sequence_exhausted(as.table, field);
-          this.#db.exec(`UPDATE "__primate_sequences" SET "value" = ?
-            WHERE "id" = ?`, allocated.high.toString(), id);
-          prepared = allocated.prepared;
-        }
-        if (!this.#scoped) this.#db.exec("COMMIT");
-        return prepared;
-      } catch (error) {
-        if (!this.#scoped) this.#db.exec("ROLLBACK");
-        throw error;
-      }
-    });
   }
 
   async create<O extends Dict>(as: As, record: Dict): Promise<O> {

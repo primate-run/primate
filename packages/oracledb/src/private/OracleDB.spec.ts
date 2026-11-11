@@ -240,7 +240,6 @@ tests.case("migration conversion durably resumes an interrupted restore",
 function transaction_stores(table: string, first: OracleDB, second: OracleDB) {
   const schema = {
     id: store.key.primary(p.string, { generate: false }),
-    position: p.u32.sequence(),
     value: p.string,
   };
   return {
@@ -286,7 +285,7 @@ tests.case("scoped writes commit or roll back without early visibility",
     }
   });
 
-tests.case("scoped batches and sequences share the pinned connection",
+tests.case("scoped batches share the pinned connection",
   async assert => {
     const table = `tx_seq_${crypto.randomUUID().slice(0, 8)}`;
     const generated_table = `${table}_key`;
@@ -310,11 +309,11 @@ tests.case("scoped batches and sequences share the pinned connection",
           { id: "a", value: "first" },
           { id: "b", value: "second" },
         ]);
-        assert(rows.map(row => row.position)).equals([1, 2]);
+        assert(rows.map(row => row.value)).equals(["first", "second"]);
       }
 
       const outside = await First.insert({ id: "c", value: "outside" });
-      assert(outside.position).equals(1);
+      assert(outside.value).equals("outside");
       assert(await Second.count()).equals(1);
 
       {

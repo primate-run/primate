@@ -33,7 +33,6 @@ export default function test_transaction(create: () => Fixture) {
       const detail_table = `${table}_detail`;
       const schema = {
         id: key.primary(p.string, { generate: false }),
-        position: p.u32.sequence(),
         value: p.string,
         details: store.relation.many({
           table: detail_table,
@@ -67,7 +66,7 @@ export default function test_transaction(create: () => Fixture) {
             { id: "first", value: "one" },
             { id: "second", value: "two" },
           ]);
-          assert(inserted.map(record => record.position)).equals([1, 2]);
+          assert(inserted.map(record => record.value)).equals(["one", "two"]);
           assert(await First.count()).equals(2);
           assert(await Second.count()).equals(0);
         }

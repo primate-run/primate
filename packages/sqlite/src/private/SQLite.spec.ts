@@ -24,10 +24,53 @@ testTransaction(() => {
   };
 });
 
+test.case("ordinary Store writes never create or alter sequence storage",
+  async assert => {
+    const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
+    const db = new SQLite({ database });
+    const table = "plain_numeric";
+    const Records = store({
+      table, db,
+      schema: {
+        id: store.key.primary(p.string, { generate: false }),
+        number: p.u32,
+      },
+    });
+    try {
+      await Records.create();
+      {
+        await using tx = await db.transaction();
+        await Records.insert({ id: "first", number: 7 });
+        await tx.commit();
+      }
+      assert(await db.schema.introspect("__primate_sequences")).equals(null);
+
+      // A published version may have left counters behind. Do not delete or
+      // rename them when changing or dropping an unrelated Store table.
+      db.client.exec(`CREATE TABLE "__primate_sequences" (
+        "id" TEXT PRIMARY KEY, "value" TEXT NOT NULL)`);
+      db.client.exec(`INSERT INTO "__primate_sequences"
+        ("id", "value") VALUES (?, ?)`, `${table}.number`, "99");
+      await db.schema.alter(table, {
+        add: {}, drop: [], rename: [["number", "position"]],
+      });
+      await Records.drop();
+      const statement = db.client.prepare(`SELECT "value"
+        FROM "__primate_sequences" WHERE "id" = ?`);
+      try {
+        assert(statement.all(`${table}.number`)).equals([{ value: "99" }]);
+      } finally {
+        statement.close();
+      }
+    } finally {
+      db.close();
+      await remove_file(database);
+    }
+  });
+
 function transaction_stores(table: string, first: SQLite, second: SQLite) {
   const schema = {
     id: store.key.primary(p.string, { generate: false }),
-    position: p.u32.sequence(),
     value: p.string,
   };
   return {
@@ -135,12 +178,12 @@ test.case("failed rollback closes the client and rejects queued work",
     }
   });
 
-test.case("scoped batches, generated keys, and sequences reuse the fence",
+test.case("scoped batches and generated keys reuse the fence",
   async assert => {
     const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
     const first = new SQLite({ database });
     const second = new SQLite({ database });
-    const { First, Second } = transaction_stores("tx_sequences", first, second);
+    const { First, Second } = transaction_stores("tx_batches", first, second);
     const Generated = store({
       table: "tx_generated",
       db: first,
@@ -158,7 +201,7 @@ test.case("scoped batches, generated keys, and sequences reuse the fence",
           { id: "a", value: "first" },
           { id: "b", value: "second" },
         ]);
-        assert(rows.map(row => row.position)).equals([1, 2]);
+        assert(rows.map(row => row.value)).equals(["first", "second"]);
         const generated = await Generated.insert([
           { value: "first" },
           { value: "second" },
@@ -166,8 +209,8 @@ test.case("scoped batches, generated keys, and sequences reuse the fence",
         assert(generated.map(row => row.id)).equals([1, 2]);
       }
 
-      assert((await First.insert({ id: "c", value: "outside" })).position)
-        .equals(1);
+      assert((await First.insert({ id: "c", value: "outside" })).value)
+        .equals("outside");
       assert(await Second.count()).equals(1);
       assert((await Generated.insert({ value: "outside" })).id).equals(1);
     } finally {
@@ -307,33 +350,6 @@ test.case("migration claims are exclusive across database instances",
       release();
       first_db.close();
       second_db.close();
-      await remove_file(database);
-    }
-  });
-
-test.case("sequences are atomic across independent database instances",
-  async assert => {
-    const database = `/tmp/opencode/primate-sqlite-${crypto.randomUUID()}.db`;
-    const first = new SQLite({ database });
-    const second = new SQLite({ database });
-    const as: As = {
-      table: "independent_sequence",
-      pk: null,
-      sequences: ["number"],
-      types: { number: "u32" },
-    };
-    try {
-      await first.schema.create(as.table, { name: null, generate: false },
-        as.types);
-      const [left, right] = await Promise.all([
-        first.sequence(as, [{}]),
-        second.sequence(as, [{}]),
-      ]);
-      const values = new Set([left[0].number, right[0].number]);
-      assert(values).equals(new Set([1, 2]));
-    } finally {
-      first.close();
-      second.close();
       await remove_file(database);
     }
   });

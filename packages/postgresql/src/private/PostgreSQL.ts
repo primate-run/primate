@@ -497,14 +497,10 @@ export default class PostgreSQL
         }
 
         await this.#sql(Q`CREATE TABLE IF NOT EXISTS ${table} (${columns})`);
-        await this.#ensure_sequences();
       },
 
       delete: async table => {
         await this.#sql(Q`DROP TABLE IF EXISTS ${table}`);
-        await this.#ensure_sequences();
-        await this.#sql(`DELETE FROM "__primate_sequences"
-          WHERE LEFT("id", LENGTH($1)) = $1`, [`${table}.`]);
       },
 
       introspect: async table => {
@@ -554,15 +550,6 @@ export default class PostgreSQL
 
         // PostgreSQL supports multiple ALTER TABLE operations in one statement
         await this.#sql(Q`ALTER TABLE ${table} ${[parts.join(", ")]}`);
-        await this.#ensure_sequences();
-        for (const [from, to] of diff.rename) {
-          await this.#sql(`UPDATE "__primate_sequences" SET "id" = $1
-            WHERE "id" = $2`, [`${table}.${to}`, `${table}.${from}`]);
-        }
-        for (const field of diff.drop) {
-          await this.#sql(`DELETE FROM "__primate_sequences"
-            WHERE "id" = $1`, [`${table}.${field}`]);
-        }
       },
     };
   }
@@ -600,44 +587,6 @@ export default class PostgreSQL
       await this.#push_value(params, as.types[field], record[field]);
     }
     return params;
-  }
-
-  async #ensure_sequences(client: Sql | TransactionSql = this.#query_client) {
-    await this.#sql(`CREATE TABLE IF NOT EXISTS "__primate_sequences" (
-      "id" TEXT PRIMARY KEY, "value" NUMERIC(39, 0) NOT NULL
-    )`, undefined, client);
-  }
-
-  async sequence(as: As, records: readonly Dict[]): Promise<Dict[]> {
-    if ((as.sequences?.length ?? 0) === 0) return records.map(r => ({ ...r }));
-    const allocate = async (transaction: Sql | TransactionSql) => {
-      await this.#ensure_sequences(transaction);
-      let prepared = records.map(record => ({ ...record }));
-      for (const field of as.sequences!) {
-        const id = `${as.table}.${field}`;
-        await this.#sql(`INSERT INTO "__primate_sequences" ("id", "value")
-          SELECT $1, COALESCE(MAX((${quote(field)})::numeric), 0)
-          FROM ${quote(as.table)} ON CONFLICT ("id") DO NOTHING`,
-        [id], transaction);
-        const rows = await this.#sql<{ value: string }[]>(
-          `SELECT "value"::text AS value FROM "__primate_sequences"
-           WHERE "id" = $1 FOR UPDATE`, [id], transaction);
-        const allocated = base.sequence(
-          prepared, field, as.types[field], BigInt(rows[0].value),
-        );
-        if (allocated.exhausted) throw E.sequence_exhausted(as.table, field);
-        await this.#sql(
-          `UPDATE "__primate_sequences" SET "value" = $2 WHERE "id" = $1`,
-          [id, allocated.high.toString()], transaction,
-        );
-        prepared = allocated.prepared;
-      }
-      return prepared;
-    };
-    if (is.defined(this.#transaction_client)) {
-      return await allocate(this.#query_client);
-    }
-    return await this.#db.begin(allocate) as Dict[];
   }
 
   async create<O extends Dict>(as: As, record: Dict): Promise<O> {

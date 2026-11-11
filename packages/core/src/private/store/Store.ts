@@ -17,7 +17,7 @@ import assert from "@rcompat/assert";
 import dict from "@rcompat/dict";
 import is from "@rcompat/is";
 import type { Dict, Serializable, Unpack } from "@rcompat/type";
-import type { DefaultType, InferStore, Sequence, Storable } from "pema";
+import type { DefaultType, InferStore, Storable } from "pema";
 import StoreType from "pema/StoreType";
 
 const brand = Symbol.for("@primate/core/Store/v0");
@@ -98,15 +98,9 @@ type DefaultFields<T extends StoreInput> = {
   [K in keyof InferRecord<T>]: T[K] extends DefaultType<any, any> ? K : never
 }[keyof InferRecord<T>];
 
-type SequenceFields<T extends StoreInput> = {
-  [K in keyof InferRecord<T>]: T[K] extends Sequence ? K : never
-}[keyof InferRecord<T>];
-
 type Insertable<T extends StoreInput> =
-  Omit<InferRecord<T>, PrimaryKeyField<T> | DefaultFields<T>
-    | SequenceFields<T>> &
-  Partial<Pick<InferRecord<T>, PrimaryKeyField<T> | DefaultFields<T>
-    | SequenceFields<T>>>;
+  Omit<InferRecord<T>, PrimaryKeyField<T> | DefaultFields<T>> &
+  Partial<Pick<InferRecord<T>, PrimaryKeyField<T> | DefaultFields<T>>>;
 
 type PrimaryKeyField<T extends StoreInput> = {
   [K in keyof T]: T[K] extends PrimaryKey<any> ? K : never
@@ -269,7 +263,6 @@ export default class Store<
   #db: DB;
   #pk: PK;
   #generate_pk: boolean;
-  #sequences: string[];
   #relations: ExtractRelations<T>;
   #migrate: boolean;
   #id: symbol;
@@ -283,7 +276,7 @@ export default class Store<
 
   constructor(init: Init<T, N>) {
     const { table, db, migrate, id } = init;
-    const { pk, generate_pk, schema, sequences } = parse(init.schema);
+    const { pk, generate_pk, schema } = parse(init.schema);
 
     if (is.undefined(table)) throw E.store_table_required();
     assert.string(table);
@@ -295,7 +288,7 @@ export default class Store<
     assert.maybe.symbol(id);
 
     this.#id = id ?? Symbol();
-    this.#schema = new StoreType(schema as ExtractSchema<T>, pk, sequences);
+    this.#schema = new StoreType(schema as ExtractSchema<T>, pk);
     this.#types = Object.fromEntries(
       Object.entries(schema).map(([key, value]) => [key, value.datatype]),
     );
@@ -303,7 +296,6 @@ export default class Store<
     this.#db = db;
     this.#pk = pk;
     this.#generate_pk = generate_pk;
-    this.#sequences = sequences;
     this.#input = init.schema as StoreInput;
     this.#relations = Object.fromEntries(
       Object.entries(init.schema).filter(([, v]) => relation.is(v)),
@@ -328,7 +320,6 @@ export default class Store<
       table: this.#table,
       pk: this.#pk,
       generate_pk: this.#generate_pk,
-      sequences: this.#sequences,
       types: this.#types,
     };
   }
@@ -799,13 +790,6 @@ export default class Store<
   async insert(
     record_or_records: Insertable<T> | readonly Insertable<T>[],
   ): Promise<Schema<T> | Schema<T>[]> {
-    const sequence = async (records: readonly Dict[]) => {
-      if (this.#sequences.length === 0) return records as Dict[];
-      if (is.undefined(this.#operation_db.sequence)) {
-        throw new Error("database does not support Store sequences");
-      }
-      return await this.#operation_db.sequence(this.#as, records);
-    };
     if (is.array(record_or_records)) {
       const input_records = record_or_records as readonly Insertable<T>[];
       if (input_records.length === 0) return [];
@@ -814,10 +798,7 @@ export default class Store<
         const prepared = this.#prepare_insert(strip_undefined(record));
         return this.#schema.parse(prepared);
       });
-      return await this.#operation_db.createMany(
-        this.#as,
-        await sequence(records),
-      );
+      return await this.#operation_db.createMany(this.#as, records);
     }
 
     const record = record_or_records as Insertable<T>;
@@ -825,8 +806,7 @@ export default class Store<
 
     const prepared = this.#prepare_insert(strip_undefined(record));
 
-    const [sequenced] = await sequence([this.#schema.parse(prepared)]);
-    return this.#operation_db.create(this.#as, sequenced);
+    return this.#operation_db.create(this.#as, this.#schema.parse(prepared));
   }
 
   /**
