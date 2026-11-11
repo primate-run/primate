@@ -248,10 +248,10 @@ Configure your application:
 
 ```ts
 // config/app.ts
-import config from "primate/config";
+import app from "primate/app";
 import native from "@primate/native";
 
-export default config({
+export default app({
   modules: [native()],
 });
 ```
@@ -365,7 +365,7 @@ sidecar directories modules have declared (see Sidecars below).
 ```ts
 import native from "@primate/native";
 
-export default config({
+export default app({
   modules: [
     native({
       // start URL when app launches
@@ -501,7 +501,7 @@ rejected at build time. Develop in the simulator and build for the device.
 ```ts
 import native from "@primate/native";
 
-export default config({
+export default app({
   modules: [
     native({
       ios: {

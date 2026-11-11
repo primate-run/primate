@@ -30,7 +30,7 @@ async function link_packages() {
     }
   }
   await config_file.directory.createDirectory();
-  await config_file.write(`import config from "primate/config";
+  await config_file.write(`import config from "primate/app";
     import fs from "@rcompat/fs";
     export default config({
       conditions: ["@primate/source"],

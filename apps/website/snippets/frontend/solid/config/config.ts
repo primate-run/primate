@@ -1,6 +1,6 @@
-import config from "primate/config";
+import app from "primate/app";
 import solid from "@primate/solid";
 
-export default config({
+export default app({
   modules: [solid()],
 });

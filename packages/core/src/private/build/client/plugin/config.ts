@@ -17,7 +17,7 @@ export default function plugin_client_config(app: BuildApp): Plugin {
         namespace: "primate-client-config",
       }, () => ({
         contents: `
-          import config from "primate/config";
+          import config from "primate/app";
           export default config(${JSON.stringify({
             i18n: app.config("i18n"),
           })});

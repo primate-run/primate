@@ -34,6 +34,12 @@ Request-scoped values now live under `request.context`: use
 request methods remain functional deprecated aliases and warn on every actual
 call. Move those calls to `request.context` when upgrading.
 
+Application configuration now uses the `primate/app` factory. Replace imports
+from `primate/config` with `primate/app`; the old entrypoint remains functional
+but emits a deprecation each time its factory is called. Ordinary builds report
+that use and continue, while `primate build --strict` fails when configuration
+evaluation calls the deprecated factory.
+
 ## Kotlin/Wasm backend
 
 Primate 0.45 adds Kotlin as a supported backend. Install `@primate/kotlin`, add

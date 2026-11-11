@@ -85,10 +85,10 @@ You can make `app.env()` type-safe by declaring an environment schema in
 
 ```ts
 // config/app.ts
-import config from "primate/config";
+import app from "primate/app";
 import p from "pema";
 
-export default config({
+export default app({
   env: {
     schema: p({
       API_TOKEN: p.string,

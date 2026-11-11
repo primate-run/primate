@@ -69,7 +69,7 @@ test.case("packed tsconfig typechecks a disposable consumer", async assert => {
       include: ["config", "typecheck.ts"],
     }));
     await writeFile(path.join(consumer, "config", "app.ts"), [
-      'import config from "primate/config";',
+      'import config from "primate/app";',
       "export default config({});",
     ].join("\n"));
     await writeFile(path.join(consumer, "typecheck.ts"), [

@@ -65,10 +65,10 @@ Configure it:
 
 ```ts
 // config/app.ts
-import config from "primate/config";
+import app from "primate/app";
 import go from "@primate/go";
 
-export default config({
+export default app({
   modules: [go()],
 });
 ```
@@ -180,11 +180,11 @@ data := session.Get()
 Multiple backends can coexist; each handles its own file extensions:
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import go from "@primate/go";
 import python from "@primate/python";
 
-export default config({
+export default app({
   modules: [go(), python()],
 });
 ```

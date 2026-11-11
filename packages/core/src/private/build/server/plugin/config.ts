@@ -23,7 +23,7 @@ export default function plugin_server_config(app: BuildApp): Plugin {
         namespace: "primate-config-default",
       }, () => {
         const contents = `
-          import config from "primate/config";
+          import config from "primate/app";
           export default config();
         `;
 

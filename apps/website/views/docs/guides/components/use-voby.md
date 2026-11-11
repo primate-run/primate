@@ -21,10 +21,10 @@ npm i @primate/voby voby
 Load the Voby module in your configuration.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import voby from "@primate/voby";
 
-export default config({
+export default app({
   modules: [
     voby(),
   ],

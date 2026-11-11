@@ -17,6 +17,8 @@ const updates: Updates = {
         "Upgrade Node environments to Node.js 26 or later.",
         "Move request has/try/get/set/delete calls to request.context; the "
           + "direct methods remain as deprecated aliases.",
+        "Replace application configuration imports from primate/config with "
+          + "primate/app.",
         "Remove backend SDK Pema imports and replace request-bag parsing "
           + "with explicit value access and application validation.",
         "Upgrade Python backend environments to Python 3.14 or later and "

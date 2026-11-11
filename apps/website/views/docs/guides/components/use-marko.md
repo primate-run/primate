@@ -21,10 +21,10 @@ npm i @primate/marko
 Load the Marko module in your configuration.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import marko from "@primate/marko";
 
-export default config({
+export default app({
   modules: [
     marko(),
   ],

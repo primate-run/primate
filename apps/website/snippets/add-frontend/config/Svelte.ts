@@ -1,7 +1,7 @@
 import svelte from "@primate/svelte";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     svelte(),
   ],

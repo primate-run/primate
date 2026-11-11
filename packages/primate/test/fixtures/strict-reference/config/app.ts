@@ -1,3 +1,3 @@
-import config from "primate/config";
+import config from "primate/app";
 
 export default config({});

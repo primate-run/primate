@@ -26,10 +26,10 @@ npm i @primate/markdown
 Load the Markdown module in your configuration.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import markdown from "@primate/markdown";
 
-export default config({
+export default app({
   modules: [
     markdown(),
   ],

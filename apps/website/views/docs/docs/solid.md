@@ -18,10 +18,10 @@ npm install @primate/solid solid-js
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import solid from "@primate/solid";
 
-export default config({
+export default app({
   modules: [
     solid(),
   ],
@@ -498,9 +498,9 @@ export default function About() {
 
 ```ts
 import solid from "@primate/solid";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     solid({
       // add `.solid.tsx` to associated file extensions

@@ -17,10 +17,10 @@ npm install @primate/voby
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import voby from "@primate/voby";
 
-export default config({
+export default app({
   modules: [
     voby(),
   ],
@@ -117,9 +117,9 @@ export default ({ user, permissions }) => {
 
 ```ts
 import voby from "@primate/voby";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     voby({
       // add .voby.tsx to associated file extensions

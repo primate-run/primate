@@ -22,10 +22,10 @@ npm install @primate/go
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import go from "@primate/go";
 
-export default config({
+export default app({
   modules: [go()],
 });
 ```
@@ -423,9 +423,9 @@ users := core.Array[core.Dict]{
 
 ```ts
 import go from "@primate/go";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     go({
       // use `.golang` as associated file extension

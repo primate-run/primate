@@ -19,7 +19,7 @@ value at runtime — including `app.config()`, `app.env()`, `app.views`, and
 `app.root` — see the [Application] page.
 
 For the exact factory signature, accepted input shape, defaults, and validation
-rules, see the [`primate/config` API reference](/api/config).
+rules, see the [`primate/app` API reference](/api/config).
 
 ### App options
 
@@ -55,9 +55,9 @@ that load adjacent WebAssembly modules, native addons, or data files that would
 otherwise be separated from the package by bundling.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   build: {
     external: ["satori", "@resvg/resvg-js"],
   },
@@ -74,9 +74,9 @@ For example, a monorepo can resolve workspace packages directly from their
 TypeScript sources:
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   conditions: ["@primate/source"],
 });
 ```
@@ -91,10 +91,10 @@ the execution ledger; migration bodies may perform other one-time application
 transitions as well as database schema changes.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import db from "@/config/db";
 
-export default config({
+export default app({
   migrations: {
     table: "migration",
     db,
@@ -115,9 +115,9 @@ tree. Shared dependencies are duplicated rather than emitted as chunks shared
 across an access boundary.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   client: {
     partitions: {
       public: "/",
@@ -180,9 +180,9 @@ Named client entrypoints bundled from the `client` directory and injected into
 `templates/app.html` as placeholders.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   entrypoints: {
     css: "master.css",
     colorscheme: "colorscheme.ts",
@@ -253,9 +253,9 @@ An optional strict object containing separate network clocks, all expressed in
 whole milliseconds:
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   http: {
     timeout: {
       inactivity: 30_000,
@@ -342,9 +342,9 @@ supported, which copies the asset into the build output and replaces the import
 with its URL — useful for fonts and other binary assets referenced from CSS.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   loaders: {
     ".woff2": "file",
   },
@@ -356,10 +356,10 @@ A Pema object schema used to validate and type environment variables exposed
 through the application facade.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import p from "pema";
 
-export default config({
+export default app({
   env: {
     schema: p({
       API_TOKEN: p.string,

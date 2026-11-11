@@ -55,10 +55,10 @@ export default (options: Options = {}): Module => ({
 Register the module in `config/app.ts`:
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import myModule from "./my-module.ts";
 
-export default config({
+export default app({
   modules: [myModule({ verbose: true })],
 });
 ```
@@ -71,9 +71,9 @@ and be consumed without a separate package build. First enable the condition in
 `config/app.ts`:
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   conditions: ["@primate/source"],
 });
 ```
@@ -324,10 +324,10 @@ export default (): Module => ({
 Register it in `config/app.ts`:
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import requestLogger from "./request-logger.ts";
 
-export default config({
+export default app({
   modules: [requestLogger()],
 });
 ```

@@ -1,6 +1,6 @@
-import config from "primate/config";
+import app from "primate/app";
 import react from "@primate/react";
 
-export default config({
+export default app({
   modules: [react()],
 });

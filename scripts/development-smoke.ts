@@ -72,7 +72,7 @@ async function write_consumer() {
     },
   });
   await app.join("config/app.ts").write(`
-import config from "primate/config";
+import config from "primate/app";
 
 export default config({
   entrypoints: {

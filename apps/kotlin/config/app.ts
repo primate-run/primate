@@ -1,7 +1,7 @@
 import kotlin from "@primate/kotlin";
 import env from "@rcompat/env";
 import type { Module } from "primate";
-import config from "primate/config";
+import app from "primate/app";
 import database from "./db";
 import error_probe from "./error-probe";
 import session from "./session";
@@ -44,7 +44,7 @@ const session_transaction: Module = {
   },
 };
 
-export default config({
+export default app({
   conditions: ["@primate/source"],
   modules: [session_transaction, error_probe.module, kotlin({
     developmentArtifacts: ".primate/kotlin-build/compileSync/wasmJs/main/"

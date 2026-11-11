@@ -479,10 +479,10 @@ Enable it in `config/app.ts` by telling Primate which database should track
 applied migrations and which table to use:
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import db from "@/config/db";
 
-export default config({
+export default app({
   migrations: {
     table: "migration",
     db,
@@ -626,7 +626,7 @@ pending and may run again.
 First, back up the application database and move the configuration:
 
 ```ts
-export default config({
+export default app({
   migrations: { table: "migration", db },
 });
 ```

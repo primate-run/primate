@@ -1,4 +1,4 @@
-import config from "primate/config";
+import app from "primate/app";
 import python from "@primate/python";
 
-export default config({ modules: [python()] });
+export default app({ modules: [python()] });

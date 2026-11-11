@@ -1,6 +1,6 @@
 import svelte from "@primate/svelte";
 import type { Module } from "primate";
-import config from "primate/config";
+import app from "primate/app";
 import de from "../locales/de-DE.ts";
 import en from "../locales/en-US.ts";
 
@@ -16,7 +16,7 @@ const early_error: Module = {
   },
 };
 
-export default config({
+export default app({
   modules: [
     early_error,
     svelte(),

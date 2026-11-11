@@ -1,13 +1,13 @@
 import angular from "@primate/angular";
 import env from "@rcompat/env";
-import config from "primate/config";
+import app from "primate/app";
 import de from "../locales/de-DE.ts";
 import en from "../locales/en-US.ts";
 
 const ssr = env.try("SSR") !== "0";
 const csr = env.try("CSR") !== "0";
 
-export default config({
+export default app({
   client: {
     partitions: {
       public: "/",

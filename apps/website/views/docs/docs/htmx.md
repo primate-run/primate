@@ -18,10 +18,10 @@ npm install @primate/htmx
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import htmx from "@primate/htmx";
 
-export default config({
+export default app({
   modules: [
     htmx(),
   ],
@@ -170,9 +170,9 @@ Use `\${...}` to output literal `${...}` text in templates:
 
 ```ts
 import htmx from "@primate/htmx";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     htmx({
       // use the `client-side-templates` extension

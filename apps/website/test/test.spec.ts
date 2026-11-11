@@ -553,7 +553,7 @@ test.case("Configuration, Module, and App Facade APIs are navigable",
     await using tab = await browser.open();
     const pages = [
       ["/api/config", "Primate — Configuration API", [
-        ["config()", "config"],
+        ["app()", "app"],
         ["ConfigInput", "configinput"],
         ["input.build.external", "input-build-external"],
         ["input.conditions", "input-conditions"],
@@ -636,7 +636,7 @@ test.case("Configuration, Module, and App Facade APIs are navigable",
     await tab.goto("/api/config");
     let document = tab.window.document;
     const config_signature = [...document.querySelectorAll("main article pre")]
-      .find(block => block.textContent.includes("function config<"))!;
+      .find(block => block.textContent.includes("function app<"))!;
     for (const href of [
       "/api/config#configinput",
       "/api/app-facade#appfacade",
@@ -1074,6 +1074,8 @@ test.case("update endpoint identifies release lines", async assert => {
       "Upgrade Node environments to Node.js 26 or later.",
       "Move request has/try/get/set/delete calls to request.context; the "
         + "direct methods remain as deprecated aliases.",
+      "Replace application configuration imports from primate/config with "
+        + "primate/app.",
       "Remove backend SDK Pema imports and replace request-bag parsing "
         + "with explicit value access and application validation.",
       "Upgrade Python backend environments to Python 3.14 or later and "

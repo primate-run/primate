@@ -21,10 +21,10 @@ npm i @primate/htmx
 Load the HTMX module in your configuration.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import htmx from "@primate/htmx";
 
-export default config({
+export default app({
   modules: [
     htmx(),
   ],

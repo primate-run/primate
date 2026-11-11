@@ -1,11 +1,11 @@
 import native from "@primate/native";
 import python from "@primate/python";
 import svelte from "@primate/svelte";
-import config from "primate/config";
+import app from "primate/app";
 import de from "../locales/de-DE.ts";
 import en from "../locales/en-US.ts";
 
-export default config({
+export default app({
   conditions: ["@primate/source"],
   modules: [
     python(),

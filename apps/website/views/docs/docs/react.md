@@ -18,10 +18,10 @@ npm install @primate/react react react-dom
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import react from "@primate/react";
 
-export default config({
+export default app({
   modules: [
     react(),
   ],
@@ -496,9 +496,9 @@ export default function About() {
 
 ```ts
 import react from "@primate/react";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     react({
       // add `.react.tsx` to associated file extensions

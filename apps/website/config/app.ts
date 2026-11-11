@@ -1,10 +1,10 @@
 import markdown from "@primate/markdown";
 import marko from "@primate/marko";
-import config from "primate/config";
+import app from "primate/app";
 import markdown_options from "./markdown.options.ts";
 import website from "./Website.ts";
 
-export default config({
+export default app({
   conditions: ["@primate/source"],
   http: {
     host: "0.0.0.0",

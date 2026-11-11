@@ -4,11 +4,11 @@ title: Configuration API
 
 # Configuration API
 
-`primate/config` validates application configuration and returns the
+`primate/app` validates application configuration and returns the
 application facade exported by `config/app.ts`.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 ```
 
 This page is a lookup for accepted keys, defaults, and validation. See the
@@ -16,10 +16,10 @@ This page is a lookup for accepted keys, defaults, and validation. See the
 the [Modules guide](/docs/modules) for writing extensions, and the
 [`AppFacade` API](/api/app-facade) for the returned value.
 
-## `config()`
+## `app()`
 
 ```ts api-types
-function config<
+function app<
   P extends EnvSchema = EnvSchema,
   const I extends I18NConfig | undefined = undefined,
   const T extends Record<string, string> = Record<string, string>,
@@ -40,9 +40,9 @@ produce migration diagnostics instead of being ignored.
 
 ```ts
 // config/app.ts
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   http: { port: 8080 },
 });
 ```
@@ -50,9 +50,13 @@ export default config({
 ## `ConfigInput`
 
 `ConfigInput` is an inferred supporting type, not a named export from
-`primate/config`. The following expanded shape represents the current public
+`primate/app`. The following expanded shape represents the current public
 input contract; generic refinements preserve partition, environment, i18n, and
 database inference.
+
+`primate/config` remains a deprecated compatibility entrypoint. Calling its
+factory emits a diagnostic directing applications to `primate/app`; it
+otherwise uses the same implementation and validation behavior.
 
 ```ts api-types
 type ConfigInput<P, I, T, D> = {

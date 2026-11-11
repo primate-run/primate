@@ -1,7 +1,7 @@
-import config from "primate/config";
+import app from "primate/app";
 import db from "./db.ts";
 
-export default config({
+export default app({
   migrations: {
     table: "migration",
     db,

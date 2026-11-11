@@ -1,6 +1,6 @@
 import type { Setup } from "@primate/core";
 import core from "@primate/core";
-import config from "primate/config";
+import config from "primate/app";
 
 core.logger.deprecate("legacy config", "supported config");
 

@@ -21,10 +21,10 @@ npm i @primate/handlebars
 Load the Handlebars module in your configuration.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import handlebars from "@primate/handlebars";
 
-export default config({
+export default app({
   modules: [
     handlebars(),
   ],

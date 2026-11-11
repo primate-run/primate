@@ -21,9 +21,9 @@ npm i @primate/eta
 Load the Eta module in your configuration.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import eta from "@primate/eta";
-export default config({
+export default app({
   modules: [
     eta(),
   ],

@@ -18,10 +18,10 @@ npm install @primate/vue vue
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import vue from "@primate/vue";
 
-export default config({
+export default app({
   modules: [
     vue(),
   ],
@@ -503,9 +503,9 @@ onMounted(() => {
 
 ```ts
 import vue from "@primate/vue";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     vue({
       // add `.component.vue` to associated file extensions

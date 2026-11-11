@@ -18,10 +18,10 @@ npm install @primate/handlebars
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import handlebars from "@primate/handlebars";
 
-export default config({
+export default app({
   modules: [
     handlebars(),
   ],
@@ -107,9 +107,9 @@ Access the props in the template:
 
 ```ts
 import handlebars from "@primate/handlebars";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     handlebars({
       // add `.handlebars` to associated extensions

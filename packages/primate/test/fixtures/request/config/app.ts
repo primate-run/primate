@@ -1,5 +1,5 @@
 import type { Module } from "primate";
-import config from "primate/config";
+import config from "primate/app";
 
 let starts = 0;
 

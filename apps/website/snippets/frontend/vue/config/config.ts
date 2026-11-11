@@ -1,6 +1,6 @@
-import config from "primate/config";
+import app from "primate/app";
 import vue from "@primate/vue";
 
-export default config({
+export default app({
   modules: [vue()],
 });

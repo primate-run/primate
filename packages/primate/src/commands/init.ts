@@ -217,7 +217,7 @@ type AppChoices = {
 };
 
 function app_config_imports(choices: AppChoices) {
-  const config = `import config from "primate/config";`;
+  const config = `import config from "primate/app";`;
   const frontend = choices.frontends.length > 0
     ? choices.frontends
       .map(i => `import ${to_ident(i)} from "@primate/${i}";`)

@@ -1,6 +1,6 @@
 import markdown from "@primate/markdown";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [markdown()],
 });

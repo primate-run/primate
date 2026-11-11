@@ -1,7 +1,7 @@
 import go from "@primate/go";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     go(),
   ],

@@ -1,6 +1,6 @@
 import type { Module } from "@primate/core";
 import svelte from "@primate/svelte";
-import config from "primate/config";
+import config from "primate/app";
 
 const errors: Module = {
   name: "source-map-errors",

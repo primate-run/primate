@@ -22,10 +22,10 @@ npm install @primate/python
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import python from "@primate/python";
 
-export default config({
+export default app({
   modules: [python()],
 });
 ```
@@ -387,9 +387,9 @@ def get(request):
 
 ```ts
 import python from "@primate/python";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     python({
       // use `.python` as associated file extension

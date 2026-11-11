@@ -20,10 +20,10 @@ npm install @primate/markdown
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import markdown from "@primate/markdown";
 
-export default config({
+export default app({
   modules: [
     markdown(),
   ],
@@ -202,9 +202,9 @@ You must have a frontend installed and configured in your `config/app.ts`.
 
 ```ts
 import markdown from "@primate/markdown";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     markdown({
       // add `.markdown` to associated file extensions

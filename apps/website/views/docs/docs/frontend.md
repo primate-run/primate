@@ -102,10 +102,10 @@ Configure it:
 
 ```ts
 // config/app.ts
-import config from "primate/config";
+import app from "primate/app";
 import react from "@primate/react";
 
-export default config({
+export default app({
   modules: [react()],
 });
 ```
@@ -138,12 +138,12 @@ export default route({
 Multiple frontends can coexist; each handles its own files.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import react from "@primate/react";
 import markdown from "@primate/markdown";
 import htmx from "@primate/htmx";
 
-export default config({
+export default app({
   modules: [react(), markdown(), htmx()],
 });
 ```

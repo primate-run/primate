@@ -21,10 +21,10 @@ npm install @primate/angular @angular/core @angular/common
 Load the Angular module in your configuration.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import angular from "@primate/angular";
 
-export default config({
+export default app({
   modules: [
     angular(),
   ],

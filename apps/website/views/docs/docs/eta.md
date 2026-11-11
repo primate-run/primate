@@ -18,10 +18,10 @@ npm install @primate/eta
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import eta from "@primate/eta";
 
-export default config({
+export default app({
   modules: [
     eta(),
   ],
@@ -106,9 +106,9 @@ Access the props in the template:
 
 ```ts
 import eta from "@primate/eta";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     eta({
       // add `.eta.html` to associated file extensions

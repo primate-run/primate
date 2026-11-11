@@ -7,12 +7,15 @@ const source_bin = root.join("src/bin.ts").path;
 const fixtures = root.join("test/fixtures");
 const deprecated = fixtures.join("strict-deprecation");
 const reference = fixtures.join("strict-reference");
+const legacy_config = fixtures.join("legacy-config");
 
 async function clean() {
-  await Promise.all([deprecated, reference].map(async fixture => {
-    const output = fixture.join("build");
-    if (await output.exists()) await output.remove({ recursive: true });
-  }));
+  await Promise.all(
+    [deprecated, reference, legacy_config].map(async fixture => {
+      const output = fixture.join("build");
+      if (await output.exists()) await output.remove({ recursive: true });
+    }),
+  );
 }
 
 async function run(cwd: string, args: string[]) {
@@ -52,6 +55,16 @@ test.case("strict build handles only build-time deprecations", async assert => {
     assert(handler_reference.success).true();
     assert(handler_reference.output.includes("request.get() is deprecated"))
       .false();
+
+    const ordinary_legacy = await run(legacy_config.path, ["build"]);
+    assert(ordinary_legacy.success).true();
+    assert(ordinary_legacy.output)
+      .includes("primate/config is deprecated; use primate/app instead");
+
+    const strict_legacy = await run(legacy_config.path, ["build", "--strict"]);
+    assert(strict_legacy.success).false();
+    assert(strict_legacy.output)
+      .includes("strict build failed with 1 deprecation");
   } finally {
     await clean();
   }

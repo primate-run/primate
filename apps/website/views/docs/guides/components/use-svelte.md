@@ -21,10 +21,10 @@ npm i @primate/svelte svelte
 Load the Svelte module in your configuration.
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import svelte from "@primate/svelte";
 
-export default config({
+export default app({
   modules: [
     svelte(),
   ],

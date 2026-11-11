@@ -19,9 +19,9 @@ Activate the module in your configuration.
 
 ```js
 import marko from "@primate/marko";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [marko()],
 });
 ```

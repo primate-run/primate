@@ -18,10 +18,10 @@ npm install @primate/svelte svelte
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import svelte from "@primate/svelte";
 
-export default config({
+export default app({
   modules: [
     svelte(),
   ],
@@ -461,9 +461,9 @@ Use Svelte's `<svelte:head>` to manage document head elements.
 
 ```ts
 import svelte from "@primate/svelte";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     svelte({
       // add `.component.svelte` to associated file extensions

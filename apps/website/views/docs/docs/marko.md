@@ -18,10 +18,10 @@ npm install @primate/marko marko
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import marko from "@primate/marko";
 
-export default config({
+export default app({
   modules: [
     marko(),
   ],
@@ -428,9 +428,9 @@ rerenders when switching languages.
 
 ```ts
 import marko from "@primate/marko";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     marko({
       // add `.marko.html` to associated file extensions

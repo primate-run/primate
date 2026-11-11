@@ -22,10 +22,10 @@ npm install @primate/ruby
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import ruby from "@primate/ruby";
 
-export default config({
+export default app({
   modules: [ruby()],
 });
 ```
@@ -383,9 +383,9 @@ greeting = "Hello, #{name}!"
 
 ```ts
 import ruby from "@primate/ruby";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [
     ruby({
       // use `.ruby` as associated file extension

@@ -5,13 +5,13 @@ import solid from "@primate/solid";
 import svelte from "@primate/svelte";
 import vue from "@primate/vue";
 import env from "@rcompat/env";
-import config from "primate/config";
+import app from "primate/app";
 import frontends from "../lib/frontends.ts";
 
 const ssr = env.try("SSR") !== "0";
 const csr = env.try("CSR") !== "0";
 
-export default config({
+export default app({
   conditions: ["@primate/runtime", "@primate/source"],
   modules: [
     react({ ssr, csr, extensions: [frontends.all[0].extension] }),

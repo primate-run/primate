@@ -51,9 +51,9 @@ Add Maven Central to `settings.gradle.kts`, then enable the adapter:
 
 ```ts
 import kotlin from "@primate/kotlin";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   modules: [kotlin()],
 });
 ```

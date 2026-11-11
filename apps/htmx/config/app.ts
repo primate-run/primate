@@ -1,7 +1,7 @@
 import htmx from "@primate/htmx";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({
+export default app({
   conditions: ["@primate/source"],
   modules: [
     htmx({

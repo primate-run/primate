@@ -22,10 +22,10 @@ npm install @primate/angular @angular/core @angular/common @angular/compiler
 ### Configure
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import angular from "@primate/angular";
 
-export default config({
+export default app({
   modules: [
     angular(),
   ],
@@ -530,10 +530,10 @@ export default class Page implements OnInit {
 ### Example
 
 ```ts
-import config from "primate/config";
+import app from "primate/app";
 import angular from "@primate/angular";
 
-export default config({
+export default app({
   modules: [
     angular({
       extensions: [".component.ts", ".ng.ts"],

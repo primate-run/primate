@@ -1,4 +1,4 @@
-import config from "primate/config";
+import app from "primate/app";
 import eta from "@primate/eta";
 
-export default config({ modules: [eta()] });
+export default app({ modules: [eta()] });

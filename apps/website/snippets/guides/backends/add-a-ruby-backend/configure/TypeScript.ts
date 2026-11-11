@@ -1,4 +1,4 @@
 import ruby from "@primate/ruby";
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({ modules: [ruby()] });
+export default app({ modules: [ruby()] });

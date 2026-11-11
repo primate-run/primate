@@ -5,7 +5,7 @@ title: App Facade API
 # App Facade API
 
 `primate/AppFacade` is a type-only entrypoint for the value returned by
-[`config()`](/api/config#config) and exported from `config/app.ts`.
+[`app()`](/api/config#app) and exported from `config/app.ts`.
 
 ```ts
 import type AppFacade from "primate/AppFacade";

@@ -19,7 +19,7 @@ async function fixture(root: string, declare: boolean) {
   await writeFile(`${dir.path}/config/app.ts`, declare
     ? `
 import native from "@primate/native";
-import config from "primate/config";
+import config from "primate/app";
 import declare from "../sidecar-module.ts";
 
 export default config({
@@ -28,7 +28,7 @@ export default config({
 `
     : `
 import native from "@primate/native";
-import config from "primate/config";
+import config from "primate/app";
 
 export default config({
   modules: [native()],

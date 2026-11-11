@@ -1,0 +1,14 @@
+{
+  "extends": "primate/tsconfig",
+  "compilerOptions": {
+    "customConditions": [
+      "@primate/source"
+    ],
+    "types": [
+      "primate"
+    ]
+  },
+  "include": [
+    "${configDir}/config"
+  ]
+}
