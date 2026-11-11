@@ -4,9 +4,6 @@ import route from "primate/route";
 
 export default route({
   get() {
-    return response.json([
-      { name: "Donald" },
-      { name: "John" },
-    ], { status: http.Status.CREATED });
+    return response.json({ ok: true }, { status: http.Status.CREATED });
   },
 });

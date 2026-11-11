@@ -20,7 +20,9 @@ import type {
 Helpers return [`ResponseFunction`](#responsefunction) values that Primate
 executes with the current serving app and request. See the
 [Responses guide](/docs/responses) for implicit response conversion and
-walkthroughs.
+walkthroughs. The signatures below describe the JS/TS module. Equivalent Go,
+Python, Ruby, and Kotlin route examples use their backend SDKs and are linked
+under each supported helper.
 
 ## `response.text()`
 
@@ -30,6 +32,8 @@ text(body: string, init?: ResponseInit): ResponseFunction<never>;
 
 Returns a plain-text response function. The default status is `200`, and
 `Content-Type` is set to `text/plain`.
+
+[s=responses/text/explicit]
 
 ## `response.json()`
 
@@ -41,6 +45,8 @@ Serializes `body` with `JSON.stringify` when the response function executes.
 The default status is `200`, and `Content-Type` is set to
 `application/json`. Serialization errors propagate through request error
 handling. The second type parameter retains `T` for route-client inference.
+
+[s=responses/json/explicit]
 
 ## `response.binary()`
 
@@ -55,6 +61,9 @@ Streams a Blob, readable stream, or `@rcompat/fs` streamable source. It defaults
 to `application/octet-stream` and an attachment filename of `default.bin`.
 Named sources use their sanitized, length-limited name in `Content-Disposition`.
 Blobs also set `Content-Length` and use their non-empty MIME type.
+The Wasm backend SDKs accept bytes rather than the JS/TS streamable sources.
+
+[s=responses/binary/explicit]
 
 ## `response.redirect()`
 
@@ -73,6 +82,8 @@ The response has an empty body, `Content-Length: 0`, and
 During client navigation, Primate returns `204` and carries the destination and
 original redirect status in Primate headers. Ordinary requests receive the
 configured status and `Location` header.
+
+[s=responses/redirect/explicit]
 
 **Throws:** For invalid origin-form paths, control characters, backslashes,
 non-HTTP(S) protocols, unapproved external origins, invalid byte limits, or a
@@ -142,6 +153,8 @@ Renders a component reference or registered view name. Props default to an
 empty object. Primate selects the frontend integration from the component or
 filename extension and throws a missing-frontend diagnostic when none matches.
 
+[s=responses/view/simple]
+
 ## `response.page()`
 
 ```ts api-types
@@ -154,6 +167,8 @@ page<Props extends Dict>(
 Renders the component collocated with the current route or layout. Props
 default to an empty object. Calling the returned function outside a matched
 route/layout context throws a page-context diagnostic.
+Page support in the Go, Python, Ruby, and Kotlin SDKs is tracked separately in
+#358; do not use the JS/TS page example in those backends.
 
 ## `ViewOptions`
 
@@ -191,6 +206,8 @@ Renders an error HTML page. Defaults are body `"Not Found"`, template
 `"error.html"`, and status `404`. Development responses also inject the live
 reload listener. This is an ordinary response and does not throw.
 
+[s=responses/error/simple]
+
 ## `response.abort()`
 
 ```ts
@@ -208,6 +225,10 @@ defaults to `null`; `status` is required. Primate handles it without invoking
 the error route, error logger, or module error observers. A `HEAD` request keeps
 status and headers but strips the body. Call `response.abort(...)` directly;
 do not prefix it with `throw`.
+The four Wasm SDKs return an explicit abort descriptor rather than invoking
+JS/TS control-flow abort from a nested helper.
+
+[s=responses/abort]
 
 ## `response.null()`
 
@@ -216,6 +237,8 @@ null(): ResponseFunction<never>;
 ```
 
 Returns a response function producing an empty `204` response.
+
+[s=responses/null]
 
 ## `response.defer()`
 
@@ -228,6 +251,8 @@ Initial document rendering awaits it. Client navigation sends immediate props
 first and resolves or rejects the deferred prop through the streamed navigation
 response. The wrapper observes rejection early without changing the promise
 consumed by rendering.
+This helper is for JS/TS page and layout props; the foreign SDKs do not yet
+support deferred page props.
 
 ## `Deferred`
 
@@ -251,6 +276,8 @@ Creates a `text/event-stream` response. The setup callback runs when the stream
 starts and may return cleanup, which runs once on server close or client
 disconnect.
 
+[s=responses/sse]
+
 ## `SSESource`
 
 ```ts
@@ -264,6 +291,8 @@ type SSESource = {
 `send(data)` emits the default event; `send(name, data)` emits a named event.
 Data is JSON-serialized. Event names must be non-empty and contain no control
 characters. Sends after close are ignored; `close()` is idempotent.
+Go uses `source.SendEvent(name, data)` for named events. The foreign SDKs accept
+JSON-serializable values for default events as well as named events.
 
 ## `response.ws()`
 
@@ -274,6 +303,13 @@ ws(actions: Actions): ResponseFunction<never>;
 Upgrades the original request with the `@rcompat/http` WebSocket actions
 object. Runtime support and action examples are in the
 [Responses guide](/docs/responses#websocket).
+
+[s=responses/ws]
+
+Kotlin callbacks use `Response.WS.Actions` with `Response.WS.Message.Text` and
+`.Binary`; Go uses `response.WebSocketActions`. Python and Ruby pass callback
+maps. The Ruby Wasm VM currently does not initialize under Bun 1.4.4; use Node
+or Deno for Ruby routes.
 
 ## `ResponseFunction`
 

@@ -6,5 +6,5 @@ import (
 )
 
 var _ = route.Get(func(request route.Request) any {
-	return response.View("Counter.jsx")
+	return response.View("Counter.jsx", nil)
 })

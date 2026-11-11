@@ -215,6 +215,9 @@ end
 
 ## Responses
 
+See the [cross-language response examples](/docs/responses) for equivalent
+Go, Python, Ruby, Kotlin, and JS/TS routes.
+
 The Ruby SDK supports explicit abort, binary, error, JSON, null, redirect, SSE,
 text, view, and WebSocket responses. SSE setup and cleanup callbacks and
 WebSocket lifecycle callbacks remain live across the Wasm boundary; Core owns

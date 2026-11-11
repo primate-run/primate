@@ -122,6 +122,24 @@ test.case("grouped website sections preserve public URLs", async assert => {
   assert(is.null(document.querySelector("rss > channel > item"))).false();
 });
 
+test.case("response docs render supported language tabs", async assert => {
+  await using tab = await browser.open();
+  for (const path of ["/api/response", "/docs/responses"]) {
+    await tab.goto(path);
+    const { document } = tab.window;
+    const tabs = [...document.querySelectorAll(".tabbed")];
+    assert(tabs.length > 0).true();
+    const websocket = tabs.find(element =>
+      element.textContent.includes("Response.WS.Actions"));
+    assert(is.null(websocket)).false();
+    for (const language of ["TypeScript", "Go", "Kotlin", "Python", "Ruby"]) {
+      assert([...(websocket?.querySelectorAll(".captions button") ?? [])]
+        .some(button => button.textContent.trim() === language)).true();
+    }
+    assert(websocket?.querySelectorAll("pre.shiki").length).equals(5);
+  }
+});
+
 test.case("docs menu lists supported frontends, not retired ones",
   async assert => {
     await using tab = await browser.open();

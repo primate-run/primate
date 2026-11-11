@@ -20,6 +20,7 @@ const sorting = [
   "TypeScript",
   "JavaScript",
   "Go",
+  "Kotlin",
   "Python",
   "Ruby",
   "SQLite",

@@ -6,7 +6,7 @@ import (
 )
 
 var _ = route.Get(func(_ route.Request) any {
-	return response.Redirect("https://primate.run", 303)
+	return response.Redirect("/login", 303)
 })
 
 var _ = route.Post(func(_ route.Request) any {

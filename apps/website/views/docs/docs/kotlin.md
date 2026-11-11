@@ -160,6 +160,9 @@ Kotlin coroutine suspension or a host Promise.
 
 ## Responses
 
+See the [cross-language response examples](/docs/responses) for equivalent
+Go, Python, Ruby, Kotlin, and JS/TS routes.
+
 Return strings, booleans, numbers, lists, maps with string keys, or `null`.
 These become normal Primate responses. Kotlin `Long` and `ULong` values must fit
 JavaScript's safe integer range.

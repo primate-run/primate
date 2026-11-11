@@ -8,7 +8,9 @@ WHATWG `Response`. You can return simple values ("implicit" responses) or use
 explicit handlers from `primate/response` when you need to control all
 aspects of the response.
 
-For exact helper overloads, options, defaults, and exported types, see the
+The language tabs below show equivalent routes where supported. Go, Python,
+Ruby, and Kotlin use their backend SDKs rather than importing `primate/response`.
+For exact TypeScript helper overloads, options, defaults, and exported types, see the
 [`primate/response` API reference](/api/response).
 
 |Return value|Handler|Response|Notes|
@@ -55,6 +57,9 @@ Primate attempts to read the source's name and MIME type if available. Use the
 explicit `binary` handler for more options.
 
 [s=responses/binary/explicit]
+
+The foreign SDKs accept byte arrays for explicit binary responses; the JS/TS
+helper additionally accepts streamable sources.
 
 Use rcompat's `FileRef` to conveniently load a file from disk and stream it out.
 
@@ -119,6 +124,9 @@ This is useful for replacing parts of the page whilst retaining the HTML templat
 Render a frontend component collocated with the current route using
 `response.page`. This keeps the route handler and its page component next to each
 other.
+
+Page responses for Go, Python, Ruby, and Kotlin are tracked in #358 and are not
+available in their SDKs yet. The following examples are JS/TS only.
 
 [s=responses/page/simple]
 
@@ -238,6 +246,11 @@ if (project === undefined) {
 `throw response.abort(...)`. It accepts either an options object with a required
 HTTP status or a native `Response`.
 
+In Go, Python, Ruby, and Kotlin, return the SDK's abort response from a route
+handler instead; these backends do not expose JS/TS control-flow `abort()`.
+
+[s=responses/abort]
+
 An abort is expected control flow. It bypasses `+error`, error logging, and
 `onError`, and does not cause the router to try a less-specific route. For an
 ordinary response from a route handler, continue to return a value such as
@@ -250,6 +263,10 @@ Upgrade a `GET` request to `ws:` and handle `open`, `message`, and `close`
 events.
 
 [s=responses/ws]
+
+Go and Kotlin expose typed socket callbacks; Python and Ruby use callback maps.
+Each connection stays live across the Wasm boundary. The Ruby Wasm VM currently
+does not initialize under Bun 1.4.4; use Node or Deno for Ruby routes.
 
 ## Server‑sent events
 
@@ -273,7 +290,9 @@ return response.sse(source => {
 
 Named events must use a non-empty, single-line name without control characters.
 Call `source.send(data)` with one string argument to send a default `message`
-event without a custom event name.
+event without a custom event name in JS/TS. The foreign SDKs accept JSON-serializable
+values and encode them before passing them to Core; Go names events with
+`SendEvent(name, data)`.
 
 Call `source.close()` to end the stream from the server. This closes the
 response cleanly and runs the returned cleanup function. Cleanup runs exactly
@@ -281,9 +300,17 @@ once whether the server closes the stream or the client disconnects.
 
 For app-level pub/sub, use [`primate/events`](/docs/events) and return the
 unsubscribe function from the SSE setup.
+For a longer JS/TS example see [Stream events with SSE](/guides/responses/stream-events-with-sse);
+the SDK-specific callback signatures are shown in the language tabs above.
 
 ## Response
 
 Return a custom `Response`.
 
 [s=responses/Response]
+
+Native WHATWG `Response` objects are a JS/TS return option, not an SDK helper
+in the four Wasm backends. Use their explicit response types instead. An empty
+`204` response has its own cross-language helper:
+
+[s=responses/null]
