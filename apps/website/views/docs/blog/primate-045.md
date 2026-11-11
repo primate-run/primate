@@ -264,14 +264,17 @@ but emits a deprecation each time its factory is called. Ordinary builds report
 that use and continue, while `primate build --strict` fails when configuration
 evaluation calls the deprecated factory.
 
+You can also import the `AppFacade` type from `primate/app` for typed helpers.
+The existing `primate/AppFacade` type import continues to work.
+
 [API overview]: /api
 [Stores]: /api/store
 [routes]: /api/route
 [requests]: /api/request
 [responses]: /api/response
-[configuration]: /api/config
+[configuration]: /api/app
 [module lifecycle]: /api/module
-[application facade]: /api/app-facade
+[application facade]: /api/app
 [sessions]: /api/session
 [i18n]: /api/i18n
 [navigation]: /api/navigate

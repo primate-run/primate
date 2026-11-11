@@ -94,9 +94,8 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/api/navigate", "main article"],
     ["/api/events", "main article"],
     ["/api/test", "main article"],
-    ["/api/config", "main article"],
+    ["/api/app", "main article"],
     ["/api/module", "main article"],
-    ["/api/app-facade", "main article"],
     ["/api/store", "main article"],
     ["/api/changelog", "main article"],
     ["/blog", "main.blog"],
@@ -241,9 +240,8 @@ test.case("API overview links every public reference", async assert => {
     "/api/navigate",
     "/api/events",
     "/api/test",
-    "/api/config",
+    "/api/app",
     "/api/module",
-    "/api/app-facade",
     "/api/store",
   ]) {
     assert(is.null(document.querySelector(`main article a[href="${href}"]`)))
@@ -607,11 +605,11 @@ test.case("Request API exposes the application request contract",
     assert(guide_html.includes("RequestBody reference")).false();
   });
 
-test.case("Configuration, Module, and App Facade APIs are navigable",
+test.case("App and Module APIs are navigable",
   async assert => {
     await using tab = await browser.open();
     const pages = [
-      ["/api/config", "Primate — Configuration API", [
+      ["/api/app", "Primate — App API", [
         ["app()", "app"],
         ["ConfigInput", "configinput"],
         ["input.build.external", "input-build-external"],
@@ -631,6 +629,19 @@ test.case("Configuration, Module, and App Facade APIs are navigable",
         ["input.loaders", "input-loaders"],
         ["input.entrypoints", "input-entrypoints"],
         ["input.modules", "input-modules"],
+        ["Returned application facade", "returned-application-facade"],
+        ["AppFacade", "appfacade"],
+        ["app.i18n", "app-i18n"],
+        ["app.config()", "app-config"],
+        ["app.migrate()", "app-migrate"],
+        ["MigrationDeclaration", "migrationdeclaration"],
+        ["app.env()", "app-env"],
+        ["app.views", "app-views"],
+        ["ViewBag", "viewbag"],
+        ["app.root", "app-root"],
+        ["app.log", "app-log"],
+        ["AppLogger", "applogger"],
+        ["Browser availability", "browser-availability"],
       ]],
       ["/api/module", "Primate — Module API", [
         ["Module", "module"],
@@ -647,20 +658,6 @@ test.case("Configuration, Module, and App Facade APIs are navigable",
         ["RequestError", "requesterror"],
         ["RequestErrorPhase", "requesterrorphase"],
         ["RequestErrorFrame", "requesterrorframe"],
-      ]],
-      ["/api/app-facade", "Primate — App Facade API", [
-        ["AppFacade", "appfacade"],
-        ["app.i18n", "app-i18n"],
-        ["app.config()", "app-config"],
-        ["app.migrate()", "app-migrate"],
-        ["MigrationDeclaration", "migrationdeclaration"],
-        ["app.env()", "app-env"],
-        ["app.views", "app-views"],
-        ["ViewBag", "viewbag"],
-        ["app.root", "app-root"],
-        ["app.log", "app-log"],
-        ["AppLogger", "applogger"],
-        ["Browser availability", "browser-availability"],
       ]],
     ] as const;
 
@@ -692,13 +689,13 @@ test.case("Configuration, Module, and App Facade APIs are navigable",
       }
     }
 
-    await tab.goto("/api/config");
+    await tab.goto("/api/app");
     let document = tab.window.document;
     const config_signature = [...document.querySelectorAll("main article pre")]
       .find(block => block.textContent.includes("function app<"))!;
     for (const href of [
-      "/api/config#configinput",
-      "/api/app-facade#appfacade",
+      "/api/app#configinput",
+      "/api/app#appfacade",
     ]) {
       assert(is.null(config_signature.querySelector(
         `a.api-type[href="${href}"]`,
@@ -714,18 +711,26 @@ test.case("Configuration, Module, and App Facade APIs are navigable",
     ))).false();
 
     for (const path of [
-      "/api/config.md",
+      "/api/app.md",
       "/api/module.md",
-      "/api/app-facade.md",
     ]) {
       const markdown = await tab.fetch(path);
       assert(markdown.status).equals(200);
       assert(await markdown.text()).includes("```ts api-types");
     }
+    for (const old of ["config", "app-facade"]) {
+      for (const suffix of ["", ".md"]) {
+        const missing = await tab.fetch(`/api/${old}${suffix}`);
+        assert(missing.status).equals(404);
+      }
+    }
+    await tab.goto("/api");
+    await tab.click('main article a[href="/api/app"]');
+    assert(tab.pathname()).equals("/api/app");
     for (const [guide, href] of [
-      ["/docs/configuration", "/api/config"],
+      ["/docs/configuration", "/api/app"],
       ["/docs/modules", "/api/module"],
-      ["/docs/application", "/api/app-facade"],
+      ["/docs/application", "/api/app"],
     ]) {
       const response = await tab.fetch(guide);
       assert(response.status).equals(200);
@@ -940,10 +945,10 @@ test.case("I18N API documents catalogs and translator contracts",
       'main article a[href="/docs/i18n"]',
     ))).false();
     assert(is.null(document.querySelector(
-      'main article a[href="/api/config#input-i18n"]',
+      'main article a[href="/api/app#input-i18n"]',
     ))).false();
     assert(is.null(document.querySelector(
-      'main article a[href="/api/app-facade#app-i18n"]',
+      'main article a[href="/api/app#app-i18n"]',
     ))).false();
 
     const markdown = await tab.fetch("/api/i18n.md");

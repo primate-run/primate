@@ -9,7 +9,7 @@ app-level utilities that are useful from server code, especially in route
 handlers.
 
 For exact server/browser signatures and errors, see the
-[`AppFacade` API reference](/api/app-facade).
+[`AppFacade` API reference](/api/app).
 
 Use it when you need access to:
 * configuration values

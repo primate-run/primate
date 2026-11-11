@@ -50,16 +50,12 @@ export default {
           title: "Test Application",
         },
         {
-          href: "/config",
-          title: "Configuration",
+          href: "/app",
+          title: "App",
         },
         {
           href: "/module",
           title: "Module",
-        },
-        {
-          href: "/app-facade",
-          title: "App Facade",
         },
         {
           href: "/store",

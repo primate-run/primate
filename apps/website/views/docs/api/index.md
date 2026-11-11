@@ -22,11 +22,9 @@ runtime services, framework configuration, testing, and data stores.
 - [Events](/api/events) — Subscribe to browser lifecycle and navigation events.
 - [Test Application](/api/test) — Build an application test harness and make
   in-process requests.
-- [Configuration](/api/config) — Define application configuration and runtime
-  settings.
+- [App](/api/app) — Define application configuration and use its returned
+  runtime facade.
 - [Module](/api/module) — Create modules and register lifecycle hooks.
-- [App Facade](/api/app-facade) — Use the application runtime facade available
-  to modules.
 - [Store](/api/store) — Define database-backed records, relations, and queries.
 
 See the [`primate` changelog](/api/changelog) for package release history.

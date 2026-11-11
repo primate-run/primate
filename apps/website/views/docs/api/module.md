@@ -24,7 +24,7 @@ interface Module {
 ```
 
 - `name` identifies the module in diagnostics and must be unique within the
-  configured [`modules`](/api/config#input-modules) array.
+  configured [`modules`](/api/app#input-modules) array.
 - `setup` runs synchronously when Primate creates the module and registers its
   callbacks through [`Setup`](#setup). It does not run the callbacks itself.
 

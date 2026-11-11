@@ -73,11 +73,11 @@ const api_types: Record<string, { href: string; title: string }> = {
     title: "Query operators for bigint fields",
   },
   AppFacade: {
-    href: "/api/app-facade#appfacade",
+    href: "/api/app#appfacade",
     title: "Application configuration and runtime facade",
   },
   AppLogger: {
-    href: "/api/app-facade#applogger",
+    href: "/api/app#applogger",
     title: "Application logger",
   },
   ClientMethod: {
@@ -89,11 +89,11 @@ const api_types: Record<string, { href: string; title: string }> = {
     title: "Browser route interface",
   },
   ConfigInput: {
-    href: "/api/config#configinput",
+    href: "/api/app#configinput",
     title: "Application configuration input",
   },
   ConfigValue: {
-    href: "/api/app-facade#app-config",
+    href: "/api/app#app-config",
     title: "Value inferred from a configuration path",
   },
   Deferred: {
@@ -138,7 +138,7 @@ const api_types: Record<string, { href: string; title: string }> = {
     title: "Completed navigation source",
   },
   MigrationDeclaration: {
-    href: "/api/app-facade#migrationdeclaration",
+    href: "/api/app#migrationdeclaration",
     title: "Application migration declaration",
   },
   Method: { href: "/api/route#method", title: "Supported HTTP method" },
@@ -275,7 +275,7 @@ const api_types: Record<string, { href: string; title: string }> = {
     title: "Handler with route options",
   },
   ViewBag: {
-    href: "/api/app-facade#viewbag",
+    href: "/api/app#viewbag",
     title: "Loaded server view registry",
   },
   ViewOptions: {

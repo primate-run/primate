@@ -19,7 +19,7 @@ value at runtime — including `app.config()`, `app.env()`, `app.views`, and
 `app.root` — see the [Application] page.
 
 For the exact factory signature, accepted input shape, defaults, and validation
-rules, see the [`primate/app` API reference](/api/config).
+rules, see the [`primate/app` API reference](/api/app).
 
 ### App options
 
