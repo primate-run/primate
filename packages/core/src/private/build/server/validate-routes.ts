@@ -7,10 +7,11 @@ import * as esbuild from "esbuild";
 // Exclude framework startup, assets, migrations, and view generation. Route
 // modules themselves (and their imports) are trusted application code and may
 // run top-level initialization in the validator subprocess.
+// Keep native-addon resolution: route imports need the same staged bindings
+// as the server bundle, even though validation never invokes their handlers.
 const unrelated = new Set([
   "primate/server/assets",
   "primate/server/migrations",
-  "primate/server/native-addons",
   "primate/server/views",
   "primate/server/virtual/templates",
   "primate/server/live-reload",

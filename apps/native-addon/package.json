@@ -1,0 +1,23 @@
+{
+  "name": "@app/native-addon",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "primate build",
+    "test": "proby",
+    "test:bun": "bunx --bun proby",
+    "test:deno": "deno run -A npm:proby"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "primate": "workspace:^"
+  },
+  "devDependencies": {
+    "@rcompat/env": "^0.28.0",
+    "@rcompat/fs": "^0.39.0",
+    "@rcompat/io": "^0.16.0",
+    "@rcompat/is": "^0.14.0",
+    "@rcompat/runtime": "^0.24.0",
+    "@rcompat/test": "^0.22.0"
+  }
+}

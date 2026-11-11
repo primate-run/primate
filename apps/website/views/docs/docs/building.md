@@ -61,6 +61,11 @@ including when building for a different runtime. The validator uses the build
 host's runtime conditions; target-specific declarations still need testing on
 their target runtime.
 
+Route validation retains the server build's native add-on resolution. Imports
+such as `@resvg/resvg-js` do not need a validator-only externalization override.
+Ship the generated `build/native/` bindings alongside `build/server.js` when
+your build produces them; the bindings must match the deployment platform.
+
 ### Serve a Build
 
 ```bash

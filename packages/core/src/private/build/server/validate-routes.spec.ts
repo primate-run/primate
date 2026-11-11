@@ -38,8 +38,8 @@ async function link_packages() {
         name: "startup-sentinel",
         setup({ onServe }) {
           onServe(async () => {
-            const file = process.env.PRIMATE_VALIDATION_STARTUP;
-            if (file !== undefined) await fs.ref(file).write("started");
+            await fs.ref(${JSON.stringify(fixture.join("server-started").path)})
+              .write("started");
           });
         },
       }],
@@ -56,7 +56,7 @@ async function clean() {
 test.ended(async () => {
   await clean();
   if (await config_file.exists()) await config_file.remove();
-  const startup = fixture.join("development-started");
+  const startup = fixture.join("server-started");
   if (await startup.exists()) await startup.remove();
   if (await node_modules.exists()) await node_modules.remove();
 });
@@ -83,7 +83,6 @@ test.case("production validates declarations but never starts the server",
     const startup_sentinel = fixture.join("server-started");
     if (await sentinel.exists()) await sentinel.remove();
     if (await startup_sentinel.exists()) await startup_sentinel.remove();
-    process.env.PRIMATE_VALIDATION_STARTUP = startup_sentinel.path;
     const startup = `import fs from "@rcompat/fs";
       const sentinel = fs.ref(${JSON.stringify(sentinel.path)});
       await sentinel.write((await sentinel.exists()
@@ -128,7 +127,6 @@ test.case("production validates declarations but never starts the server",
           .false();
       }
     } finally {
-      delete process.env.PRIMATE_VALIDATION_STARTUP;
       if (await sentinel.exists()) await sentinel.remove();
       if (await startup_sentinel.exists()) await startup_sentinel.remove();
     }
@@ -165,16 +163,15 @@ test.case("development reports the same invalid route declaration",
       await route_file.directory.createDirectory();
       await route_file.write(declaration(false));
       const script = `import build from "@primate/core/build";
-        import fs from "@rcompat/fs";
-        await build(fs.ref(process.cwd()), { mode: "development" });`;
-      const startup = fixture.join("development-started");
+        import runtime from "@rcompat/runtime";
+        await build(runtime.cwd(), { mode: "development" });`;
+      const startup = fixture.join("server-started");
       if (await startup.exists()) await startup.remove();
       const child = io.spawn(runtime.bin, [
         "--conditions=@primate/source",
         "--input-type=module", "--eval", script,
       ], {
         cwd: fixture.path,
-        env: { ...process.env, PRIMATE_VALIDATION_STARTUP: startup.path },
         timeout: 10_000,
       });
       let diagnostic = "";
@@ -204,7 +201,7 @@ test.case("development reports the same invalid route declaration",
         .false();
     } finally {
       await clean();
-      const startup = fixture.join("development-started");
+      const startup = fixture.join("server-started");
       if (await startup.exists()) await startup.remove();
     }
   });
@@ -214,7 +211,7 @@ test.case("TypeScript declarations evaluate imported option helpers",
     await link_packages();
     await clean();
     const route_source = `import route from "primate/route";
-      import { options } from "../lib/options.js";
+      import options from "../lib/options.js";
       export default route({
         post: route.with({ ...options }, () => "not called"),
       });`;
@@ -222,7 +219,7 @@ test.case("TypeScript declarations evaluate imported option helpers",
     await helper_file.directory.createDirectory();
     await typescript_route.write(route_source);
     await helper_file.write(`import p from "pema";
-      export const options = { body: p({ message: p.string }) };`);
+      export default { body: p({ message: p.string }) };`);
     try {
       let failed = false;
       try {
@@ -241,7 +238,7 @@ test.case("TypeScript declarations evaluate imported option helpers",
       assert(failed).true();
       await helper_file.write(`import p from "pema";
         setInterval(() => {}, 1000);
-        export const options = {
+        export default {
           body: p({ message: p.string }),
           contentType: "application/json",
         };`);
@@ -252,6 +249,59 @@ test.case("TypeScript declarations evaluate imported option helpers",
       await clean();
     }
   });
+
+test.case("route validation retains native-addon resolution", async assert => {
+  await link_packages();
+  await clean();
+  const wrapper = node_modules.join("validation-native-wrapper");
+  const binding = node_modules.join("validation-native-binding");
+  const binary = `fixture.${runtime.os}-${runtime.arch}.node`;
+  const contents = "fixture binding must not execute during validation\n";
+  try {
+    await wrapper.createDirectory();
+    await binding.createDirectory();
+    await wrapper.join("package.json").writeJSON({
+      name: "validation-native-wrapper",
+      main: "index.cjs",
+    });
+    await wrapper.join("index.cjs").write(`module.exports = {
+      load() { return require("validation-native-binding"); },
+    };`);
+    await binding.join("package.json").writeJSON({
+      name: "validation-native-binding",
+      main: binary,
+    });
+    await binding.join(binary).write(contents);
+    const imported = 'import addon from "validation-native-wrapper";';
+    await route_file.directory.createDirectory();
+    await route_file.write(`${imported}
+      import route from "primate/route";
+      export default route({ get: () => addon.load() });`);
+
+    await build(fixture, { mode: "production" });
+    assert(await output.join("server.js").exists()).true();
+    assert(await output.join("native", binary).text()).equals(contents);
+    assert(await fixture.join("server-started").exists()).false();
+    assert(await output.join(".primate-validate-routes.js").exists()).false();
+
+    await route_file.write(`${imported}\n${declaration(false)}`);
+    let failed = false;
+    try {
+      await build(fixture, { mode: "production" });
+    } catch (error) {
+      failed = true;
+      assert(String(error).includes(
+        "body schema requires contentType to be set")).true();
+    }
+    assert(failed).true();
+    assert(await output.join("server.js").exists()).false();
+    assert(await output.join(".primate-validate-routes.js").exists()).false();
+  } finally {
+    await clean();
+    await wrapper.remove();
+    await binding.remove();
+  }
+});
 
 function mock_app(contents: string) {
   return {

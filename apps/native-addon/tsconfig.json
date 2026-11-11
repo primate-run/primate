@@ -1,0 +1,5 @@
+{
+  "extends": "primate/tsconfig",
+  "include": ["config", "routes", "test"],
+  "exclude": ["node_modules", "build"]
+}

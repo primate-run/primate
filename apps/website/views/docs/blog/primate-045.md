@@ -196,6 +196,13 @@ silently omitting them. The application guide also uses `app.views.get()` in
 place of obsolete `app.view()` examples. Route exports now expose only supported
 operations; typed HTTP methods and route behavior are unchanged.
 
+## Native add-on route validation fix
+
+Production route validation now retains native add-on resolution, fixing builds
+that failed with `No loader is configured for ".node" files` when a route
+imported packages such as `@resvg/resvg-js`. Declaration checks remain enabled,
+and native bindings still ship with the production output in `build/native/`.
+
 ## Node.js 26 minimum
 
 Primate now requires Node.js 26 or later. Upgrade Node environments before
