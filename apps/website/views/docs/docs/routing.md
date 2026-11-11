@@ -363,19 +363,20 @@ Hooks often compute values that downstream hooks and route handlers need (auth
 user, locale, feature flags, request IDs, etc.). Use **request context** to
 attach those derived values to the request as it flows through the hook chain.
 
-Set context in a hook with `request.set()`:
+Set context in a hook with `request.context.set()`:
 
 ```ts
 // routes/+hook.ts
 import route from "primate/route";
 
 export default route.hook((request, next) => {
-  request.set("user", { id: 1, name: "John" });
+  request.context.set("user", { id: 1, name: "John" });
   return next(request);
 });
 ```
 
-Read it in nested hooks or route handlers with `request.get()` or `request.try()`:
+Read it in nested hooks or route handlers with `request.context.get()` or
+`request.context.try()`:
 
 ```ts
 // routes/dashboard/index.ts
@@ -383,15 +384,15 @@ import route from "primate/route";
 
 export default route({
   get(request) {
-      const user = request.get<{ id: number; name: string }>("user");
+      const user = request.context.get<{ id: number; name: string }>("user");
       return { greeting: `Hello, ${user.name}` };
   },
 });
 ```
 
 !!!
-`RequestFacade` context is **mutable**. `request.set(...)` updates the current
-request's context for downstream hooks and the route handler.
+`RequestFacade` context is **mutable**. `request.context.set(...)` updates the
+current request's context for downstream hooks and the route handler.
 !!!
 
 For the full API and semantics, see

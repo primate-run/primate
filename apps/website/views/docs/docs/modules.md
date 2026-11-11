@@ -216,7 +216,7 @@ request-processing phase.
 setup({ onError }) {
   onError(async ({ frames, phase, request, route }) => {
     const incident = await report({ frames, phase, route });
-    request.set("incident", incident.id);
+    request.context.set("incident", incident.id);
   });
 }
 ```
@@ -229,9 +229,9 @@ setup({ onError }) {
 | `route` | `string \| undefined` | matched route template, never a concrete pathname |
 | `phase` | `"match" \| "handler" \| "layout" \| "render" \| "error-handler" \| "handle"` | processing phase that failed |
 
-The hook remains inside request context. Values attached with `request.set()`
-are therefore available to the application's `+error` route, which can show an
-opaque incident ID without exposing the cause.
+The hook remains inside request context. Values attached with
+`request.context.set()` are therefore available to the application's `+error`
+route, which can show an opaque incident ID without exposing the cause.
 
 Each error observer runs in registration order. If one observer fails, Primate
 logs that failure and continues with the remaining observers. Observer return
@@ -265,14 +265,16 @@ setup({ onHandle }) {
       return new Response("Unauthorized", { status: 401 });
     }
     // pass a modified request downstream using request context
-    return next(request.set("auth.token", token));
+    request.context.set("auth.token", token);
+    return next(request);
   });
 }
 ```
 
 The callback receives the same `RequestFacade` available in route handlers.
 Attach derived values (authenticated user, feature flags, locale) with
-`request.set()` so route handlers can read them with `request.get()`.
+`request.context.set()` so route handlers can read them with
+`request.context.get()`.
 
 !!!
 `onHandle` runs for every request, including static assets. Keep the callback
@@ -349,7 +351,8 @@ export default (): Module => {
       });
 
       onHandle((request, next) => {
-        return next(request.set("apiKey", apiKey));
+        request.context.set("apiKey", apiKey);
+        return next(request);
       });
     },
   };

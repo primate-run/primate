@@ -23,6 +23,7 @@ type RequestFacade = {
   method: Method;
   body: RequestBody;
   cookies: RequestBag;
+  context: RequestContext;
   headers: RequestBag;
   original: Request;
   path: RequestBag;
@@ -31,15 +32,18 @@ type RequestFacade = {
   url: URL;
 
   forward(to: string, headers?: Dict<string>): Promise<Response>;
+  toJSON(): RequestView;
+};
+
+type RequestContext = {
   has(key: string): boolean;
   try<T>(key: string): T | undefined;
   get<T>(key: string): T;
   set<T>(
     key: string,
     value: T | ((prev: T | undefined) => T),
-  ): RequestFacade;
-  delete(key: string): RequestFacade;
-  toJSON(): RequestView;
+  ): RequestContext;
+  delete(key: string): RequestContext;
 };
 ```
 
@@ -165,7 +169,7 @@ forward(to: string, headers?: Dict<string>): Promise<Response>;
 The body is the original request stream. Forward before consuming it through a
 body reader, and disable route body parsing when the route is only a proxy.
 
-## `request.has()`
+## `request.context.has()`
 
 Checks whether the request context contains a key.
 
@@ -175,7 +179,7 @@ has(key: string): boolean;
 
 This tests key presence, even when the stored value is `undefined`.
 
-## `request.try()`
+## `request.context.try()`
 
 Reads a typed request-context value without requiring it to exist.
 
@@ -186,7 +190,7 @@ try<T>(key: string): T | undefined;
 The generic is a caller assertion; context keys do not carry a shared runtime
 schema.
 
-## `request.get()`
+## `request.context.get()`
 
 Reads a required typed request-context value.
 
@@ -197,31 +201,36 @@ get<T>(key: string): T;
 **Throws:** `Error("Missing context key: …")` when the key is absent. A present
 key whose value is `undefined` does not throw.
 
-## `request.set()`
+## `request.context.set()`
 
-Stores or updates a request-context value and returns the same facade for
+Stores or updates a request-context value and returns the same context facade for
 chaining.
 
 ```ts api-types
-set<T>(key: string, value: T): RequestFacade;
+set<T>(key: string, value: T): RequestContext;
 set<T>(
   key: string,
   update: (prev: T | undefined) => T,
-): RequestFacade;
+): RequestContext;
 ```
 
 The callback form receives the previous value or `undefined`. Context is
 request-scoped, server-only, and may contain non-serializable values.
 
-## `request.delete()`
+## `request.context.delete()`
 
 Removes a request-context key and returns the same facade.
 
 ```ts api-types
-delete(key: string): RequestFacade;
+delete(key: string): RequestContext;
 ```
 
 Deleting a missing key has no effect.
+
+The direct `request.has()`, `try()`, `get()`, `set()`, and `delete()` methods
+remain functional deprecated aliases. Each actual alias call emits a runtime
+deprecation with its `request.context` replacement. Update application code to
+the context facade; merely referencing an alias does not emit a diagnostic.
 
 ## `request.toJSON()`
 

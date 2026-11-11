@@ -175,12 +175,12 @@ are likewise server-only.
 
 |Method|Description|
 |--------|-------------|
-|`request.set(key, value)`| Set a context value |
-|`request.set<T>(key, fn)`| Update a context value with a function |
-|`request.get<T>(key)`| Get a context value (throws if missing) |
-|`request.try<T>(key)`| Get a context value or `undefined` |
-|`request.has(key)` | Check if a context key exists |
-|`request.delete(key)`| Remove a context key |
+|`request.context.set(key, value)`| Set a context value |
+|`request.context.set<T>(key, fn)`| Update a context value with a function |
+|`request.context.get<T>(key)`| Get a context value (throws if missing) |
+|`request.context.try<T>(key)`| Get a context value or `undefined` |
+|`request.context.has(key)` | Check if a context key exists |
+|`request.context.delete(key)`| Remove a context key |
 
 !!!
 Context is **not** part of the underlying WHATWG `Request`. `request.forward()`
@@ -195,6 +195,7 @@ import route from "primate/route";
 
 export default route.hook(async (request, next) => {
   const user = await authenticate(request);
-  return next(request.set("auth.user", user));
+  request.context.set("auth.user", user);
+  return next(request);
 });
 ```

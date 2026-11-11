@@ -530,7 +530,7 @@ export default class ServeApp extends App {
 
   async request(request: Request) {
     try {
-      return await handle(this, parse(request));
+      return await handle(this, parse(request, this.log));
     } catch (error) {
       this.log.error(error);
       return new Response(null, {

@@ -478,11 +478,11 @@ test.case("Request API exposes the application request contract",
       ["request.target", "request-target"],
       ["request.url", "request-url"],
       ["request.forward()", "request-forward"],
-      ["request.has()", "request-has"],
-      ["request.try()", "request-try"],
-      ["request.get()", "request-get"],
-      ["request.set()", "request-set"],
-      ["request.delete()", "request-delete"],
+      ["request.context.has()", "request-context-has"],
+      ["request.context.try()", "request-context-try"],
+      ["request.context.get()", "request-context-get"],
+      ["request.context.set()", "request-context-set"],
+      ["request.context.delete()", "request-context-delete"],
       ["request.toJSON()", "request-tojson"],
       ["RequestBody", "requestbody"],
       ["RequestBody.json()", "requestbody-json"],
@@ -1072,6 +1072,8 @@ test.case("update endpoint identifies release lines", async assert => {
     to: "0.45",
     todos: [
       "Upgrade Node environments to Node.js 26 or later.",
+      "Move request has/try/get/set/delete calls to request.context; the "
+        + "direct methods remain as deprecated aliases.",
       "Remove backend SDK Pema imports and replace request-bag parsing "
         + "with explicit value access and application validation.",
       "Upgrade Python backend environments to Python 3.14 or later and "

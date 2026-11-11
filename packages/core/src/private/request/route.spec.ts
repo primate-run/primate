@@ -404,7 +404,7 @@ test.case("observer context reaches the error route", async assert => {
     handler: () => { throw new Error("private"); },
   }), events);
   app.observe_error = async event => {
-    event.request.set("incident", "opaque-id");
+    event.request.context.set("incident", "opaque-id");
     events.push(event);
   };
 

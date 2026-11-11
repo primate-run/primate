@@ -2,6 +2,6 @@ import route from "primate/route";
 
 export default route({
   get(request) {
-    return request.get("foo");
+    return request.context.get("foo");
   },
 });

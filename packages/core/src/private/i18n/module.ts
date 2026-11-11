@@ -116,7 +116,8 @@ export default function i18n_module(config: Config) {
         };
 
         return storage().run(context, () => {
-          return next(request.set("i18n", context));
+          request.context.set("i18n", context);
+          return next(request);
         });
       });
     },

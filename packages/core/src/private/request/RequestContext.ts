@@ -1,37 +1,42 @@
-import type { Dict } from "@rcompat/type";
+import type RequestContextStore from "#request/RequestContextStore";
+import is from "@rcompat/is";
 
 export default class RequestContext {
-  #data = new Map<string, unknown>();
+  #context: RequestContextStore;
 
-  set<T>(key: string, value: T): void {
-    this.#data.set(key, value);
-  }
-
-  update<T>(key: string, fn: (prev: T | undefined) => T): void {
-    const prev = this.try<T>(key);
-    this.set(key, fn(prev));
+  constructor(context: RequestContextStore) {
+    this.#context = context;
   }
 
   has(key: string): boolean {
-    return this.#data.has(key);
+    return this.#context.has(key);
   }
 
   try<T>(key: string): T | undefined {
-    return this.#data.get(key) as T | undefined;
+    return this.#context.try<T>(key);
   }
 
   get<T>(key: string): T {
-    if (!this.#data.has(key)) throw new Error(`Missing context key: ${key}`);
-    return this.#data.get(key) as T;
+    return this.#context.get<T>(key);
   }
 
-  delete(key: string): void {
-    this.#data.delete(key);
+  set<T>(
+    key: string,
+    value: T | ((previous: T | undefined) => T),
+  ): RequestContext {
+    if (is.function(value)) {
+      this.#context.update<T>(
+        key,
+        value as (previous: T | undefined) => T,
+      );
+    } else {
+      this.#context.set(key, value);
+    }
+    return this;
   }
 
-  toJSON(): Dict {
-    const out: Dict = Object.create(null);
-    for (const [k, v] of this.#data) out[k] = v;
-    return out;
+  delete(key: string): RequestContext {
+    this.#context.delete(key);
+    return this;
   }
 }

@@ -17,7 +17,7 @@ export default route({
     header: request.headers.get("x-request-id"),
     path: request.path.get("id"),
     query: request.query.get("tag"),
-    route_hook: request.get("route-hook"),
-    starts: request.get("starts"),
+    route_hook: request.context.get("route-hook"),
+    starts: request.context.get("starts"),
   })),
 });

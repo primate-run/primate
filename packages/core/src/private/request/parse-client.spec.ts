@@ -10,7 +10,7 @@ test.case("client request serialization excludes credentials", assert => {
       "X-Proxy-Token": "proxy-secret",
     },
   }));
-  request.set("private", { token: "context-secret" });
+  request.context.set("private", { token: "context-secret" });
 
   const client = request.toJSON();
   const serialized = JSON.stringify(client);
@@ -25,7 +25,8 @@ test.case("client request serialization excludes credentials", assert => {
   assert(serialized.includes("context-secret")).false();
   assert(client.query).equals({ key: "value" });
 
-  assert(request.get("private")).equals({ token: "context-secret" });
+  assert(request.context.get("private"))
+    .equals({ token: "context-secret" });
 
   assert(request.headers.get("Authorization"))
     .equals("Bearer authorization-secret");

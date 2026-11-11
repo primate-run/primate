@@ -50,7 +50,7 @@ test.case("strict build handles only build-time deprecations", async assert => {
 
     const handler_reference = await run(reference.path, ["build", "--strict"]);
     assert(handler_reference.success).true();
-    assert(handler_reference.output.includes("runtime alias is deprecated"))
+    assert(handler_reference.output.includes("request.get() is deprecated"))
       .false();
   } finally {
     await clean();

@@ -1,8 +1,10 @@
 import RequestBag from "#request/RequestBag";
 import RequestBody from "#request/RequestBody";
 import RequestContext from "#request/RequestContext";
+import RequestContextStore from "#request/RequestContextStore";
 import type RequestFacade from "#request/RequestFacade";
 import sContext from "#request/sContext";
+import logger from "#logger";
 import type { Method } from "@rcompat/http";
 import is from "@rcompat/is";
 import type { Dict } from "@rcompat/type";
@@ -52,12 +54,17 @@ function path_bag(url: URL) {
   return new RequestBag(Object.create(null), "path", { raw: url.pathname });
 }
 
-function parse(request: Request): RequestFacade {
+function parse(
+  request: Request,
+  log: ReturnType<typeof logger> = logger(),
+): RequestFacade {
   const url = new URL(request.url);
+  const context = new RequestContextStore();
   const facade: RequestFacade = {
     body: new RequestBody(request),
     method: request.method.toLowerCase() as Method,
     cookies: cookie_bag(request),
+    context: new RequestContext(context),
     forward(to: string, headers?: Dict<string>) {
       return fetch(to, {
         body: request.body,
@@ -76,26 +83,27 @@ function parse(request: Request): RequestFacade {
     target: url.pathname + url.search,
     url,
     has(key) {
-      return this[sContext].has(key);
+      log.deprecate("request.has()", "request.context.has()");
+      return this.context.has(key);
     },
     try<T>(key: string) {
-      return this[sContext].try<T>(key);
+      log.deprecate("request.try()", "request.context.try()");
+      return this.context.try<T>(key);
     },
     get<T>(key: string) {
-      return this[sContext].get<T>(key);
+      log.deprecate("request.get()", "request.context.get()");
+      return this.context.get<T>(key);
     },
 
     set(key: string, value: unknown | ((prev: unknown) => unknown)) {
-      if (is.function(value)) {
-        this[sContext].update(key, value);
-      } else {
-        this[sContext].set(key, value);
-      }
+      log.deprecate("request.set()", "request.context.set()");
+      this.context.set(key, value);
       return this;
     },
 
     delete(key: string) {
-      this[sContext].delete(key);
+      log.deprecate("request.delete()", "request.context.delete()");
+      this.context.delete(key);
       return this;
     },
 
@@ -107,7 +115,7 @@ function parse(request: Request): RequestFacade {
       };
     },
 
-    [sContext]: new RequestContext(),
+    [sContext]: context,
   };
 
   return facade;

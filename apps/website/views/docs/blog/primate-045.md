@@ -29,6 +29,11 @@ Use `primate build --strict` to make deprecations actually called during the
 build fail with a nonzero exit status. Strict mode does not scan route handlers
 for references and does not turn later runtime warnings into failures.
 
+Request-scoped values now live under `request.context`: use
+`request.context.has()`, `try()`, `get()`, `set()`, and `delete()`. The direct
+request methods remain functional deprecated aliases and warn on every actual
+call. Move those calls to `request.context` when upgrading.
+
 ## Kotlin/Wasm backend
 
 Primate 0.45 adds Kotlin as a supported backend. Install `@primate/kotlin`, add

@@ -11,7 +11,7 @@ const lifecycle: Module = {
       if (request.url.pathname === "/handle-error") {
         throw new Error("handle failed");
       }
-      request.set("starts", starts);
+      request.context.set("starts", starts);
       const response = await next(request);
       response.headers.set("x-handle-hook", "yes");
       return response;
