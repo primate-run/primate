@@ -498,6 +498,47 @@ test.case("Route API exposes its linked public contract", async assert => {
   assert(guide_html).not.includes('href="/api/router"');
 });
 
+test.case("Route API authentication example awaits configured session",
+  async assert => {
+    await using tab = await browser.open();
+    const markdown = await tab.fetch("/api/route.md");
+    const source = (await markdown.text())
+      .match(/```ts\n(\/\/ routes\/admin\/\+hook\.ts[\s\S]*?)```/)?.[1];
+    if (is.undefined(source)) throw new Error("Missing Route API auth hook");
+
+    type AuthHook = (request: Request, next: (request: Request) => Response)
+      => Promise<Response>;
+    for (const [data, status] of [
+      [undefined, 401], [{}, 401], [{ user_id: 42 }, 200],
+    ] as const) {
+      const session = `export default { async try() {
+        await Promise.resolve(); return ${JSON.stringify(data)};
+      } };`;
+      // Execute the documented hook, replacing only its imports. The async
+      // session stub exposes a missing await; the request has no session API.
+      const executable = source
+        .replace('from "@/config/session"', `from ${JSON.stringify(
+          `data:text/javascript,${encodeURIComponent(session)}`,
+        )}`)
+        .replace('from "primate/route"',
+          `from ${JSON.stringify(import.meta.resolve("primate/route"))}`)
+        .replace('from "@rcompat/is"',
+          `from ${JSON.stringify(import.meta.resolve("@rcompat/is"))}`);
+      const { default: hook } = await import(
+        `data:text/javascript,${encodeURIComponent(executable)}`,
+      ) as { default: AuthHook };
+      const request = new Request("https://example.test/admin");
+      let calls = 0;
+      const response = await hook(request, received => {
+        assert(received).equals(request);
+        calls++;
+        return new Response("allowed");
+      });
+      assert(response.status).equals(status);
+      assert(calls).equals(status === 200 ? 1 : 0);
+    }
+  });
+
 test.case("Request API exposes the application request contract",
   async assert => {
     await using tab = await browser.open();

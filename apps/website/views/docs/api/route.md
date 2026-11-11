@@ -106,12 +106,18 @@ its response (or another valid response). A hook must return a
 [`ResponseLike`](#responselike), may call `next` at most once, and must not call
 `next` and then return `undefined`.
 
+This example assumes the configured session stores a `user_id` for an
+authenticated user. Await the session read before deciding whether to continue:
+
 ```ts
 // routes/admin/+hook.ts
+import session from "@/config/session";
+import is from "@rcompat/is";
 import route from "primate/route";
 
 export default route.hook(async (request, next) => {
-  if (!request.session.get("user")) return new Response(null, { status: 401 });
+  const data = await session.try();
+  if (is.undefined(data?.user_id)) return new Response(null, { status: 401 });
   return next(request);
 });
 ```

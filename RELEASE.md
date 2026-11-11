@@ -49,9 +49,14 @@ branch; submit for review, never merge locally.
       only in the actual release candidate.
 - [ ] Review compatible dependency updates with
       `flog upgrade -r --dry-run --json`, apply approved updates with
-      `flog upgrade -r --yes --json`, and separately inspect majors using
-      `flog upgrade -r --latest --dry-run --json`. Adopt tested majors explicitly
-      or record why they are deferred; keep `flog.lock` in sync.
+      `flog upgrade -r --yes --json`. Separately inspect range-crossing updates
+      with `flog upgrade -r --latest` in a real terminal. It displays the plan
+      before asking to apply it: answer **N** for review only, and stop on any
+      reported dependency conflicts. Flog 0.1.15 does not allow `--latest` with
+      `--dry-run`, `--json`, or `--yes`. After review, select approved dependencies
+      with `flog upgrade -r --latest <dependency ...>` and confirm only their
+      intended changes. Test adopted majors or record why they are deferred;
+      keep `flog.lock` in sync.
 - [ ] Seed deliberate package versions; review the registry-backed
       `flog bump --dry-run --json`, then apply the exact plan with
       `flog bump --yes --json`. Check its output, run `flog lock` and
