@@ -1,5 +1,6 @@
 import test from "@primate/test";
 import env from "@rcompat/env";
+import fs from "@rcompat/fs";
 import is from "@rcompat/is";
 import p from "pema";
 import ParseError from "pema/ParseError";
@@ -281,6 +282,9 @@ test.case("package changelog renders its owned release history",
     assert(source.status).equals(200);
     const markdown = await source.text();
     assert(markdown).includes("# Package changelog");
+    const owned = await fs.ref(import.meta.dirname)
+      .join("../../../packages/primate/CHANGELOG.md").text();
+    assert(markdown).equals(owned);
     assert(markdown).not.includes(
       "JSON request-body fields now require top-level object schemas",
     );

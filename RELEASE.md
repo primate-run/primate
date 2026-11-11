@@ -143,6 +143,20 @@ operator must authorize publication and deployment.
 
       It must select exactly the intended public release set with no overrides
       or incomplete-release-set exceptions.
+- [ ] Save the **successful** `flog publish ... --dry-run --json` result to a
+      file and run `flog run check:changelogs -- /path/to/publish-plan.json`.
+      For each selected package with an existing package-owned `CHANGELOG.md`,
+      verify its exact intended package version, real release date and accurate
+      notes against the merged diff, including maintenance patches. Do not
+      require entries from packages not selected or create placeholder
+      changelogs. For a genuinely metadata-only publication, record the reason
+      in the release task and pass
+      `--metadata-only=package-name:reason for metadata-only publication`;
+      review that exception explicitly. The guard checks entry presence and
+      nonempty text, not whether the prose is factually correct.
+- [ ] Run the website changelog test and production website build. The test
+      compares `/api/changelog.md` to `packages/primate/CHANGELOG.md`; inspect
+      the rendered `/api/changelog` page and links when that changelog changes.
 - [ ] Submit the task with `rp task submit --push --file ...`. Do not merge
       locally or commit directly to the target/release branch.
 
@@ -150,7 +164,9 @@ operator must authorize publication and deployment.
 
 After review and server-side merge, use a clean checkout of the exact merged
 SHA and repeat the version, lock, test/build, artifact and publish preflights.
-Then pause for explicit operator authorization.
+Repeat the publish dry-run changelog check against the exact merged source.
+Then pause for explicit operator authorization. Neither a passing changelog
+check nor a dry run authorizes publication.
 
 - [ ] Publish the reviewed set with Flog (normally
       `flog publish -r --tag latest --access public --yes --json`). Complete npm

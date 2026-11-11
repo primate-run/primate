@@ -38,6 +38,15 @@ Review compatible dependency updates with
 Range-crossing updates require a real terminal and explicit confirmation with
 `flog upgrade -r --latest`.
 
+When preparing a package for publication, update its existing
+`packages/<name>/CHANGELOG.md` with the **intended package version**, release
+date and verified user-facing changes (including maintenance fixes). Packages
+without a changelog do not need a placeholder; do not invent release notes.
+After versions are staged, use the release checklist in [RELEASE.md](RELEASE.md)
+to check the selected packages against a successful Flog publish dry run and
+verify the website changelog page. An explicitly documented metadata-only
+publication may use the check's named, reasoned exception.
+
 [flog-installer]: https://flog.run/docs/installer
 
 ## Coding style

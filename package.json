@@ -22,6 +22,7 @@
   },
   "scripts": {
     "build": "flog build --workspace='./{packages,apps,backends}/**' --no-bail --jobs auto",
+    "check:changelogs": "node scripts/check-changelogs.ts",
     "build:backends": "flog build --workspace='./backends/**' --no-bail --jobs auto",
     "build:packages": "flog build --workspace='./packages/**' --no-bail --jobs auto",
     "build:apps": "flog build --workspace='./apps/**' --no-bail --jobs auto",

@@ -2511,9 +2511,17 @@
           "specifier": "^0.16.0",
           "resolution": "@rcompat/io@0.16.0"
         },
+        "@rcompat/is": {
+          "specifier": "^0.14.0",
+          "resolution": "@rcompat/is@0.14.0"
+        },
         "@rcompat/runtime": {
           "specifier": "^0.23.0",
           "resolution": "@rcompat/runtime@0.23.0"
+        },
+        "@rcompat/test": {
+          "specifier": "^0.22.0",
+          "resolution": "@rcompat/test@0.22.0"
         }
       }
     }
