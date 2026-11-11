@@ -32,6 +32,7 @@ if [ -n "${PRIMATE_MAVEN_USERNAME:-}" ]; then
     -e PRIMATE_MAVEN_SIGNING_PASSWORD \
     -v "$ROOT:/workspace:Z" \
     -v "$CACHE:$CONTAINER_HOME:Z" \
+    -v /usr/lib/libatomic.so.1:/usr/lib/x86_64-linux-gnu/libatomic.so.1:ro \
     -w /workspace/backends/kotlin \
     "$IMAGE" gradle --no-daemon "$@"
 fi
@@ -43,6 +44,7 @@ if [ -n "${PRIMATE_RELEASE_REVISION:-}" ]; then
     -e PRIMATE_RELEASE_REVISION \
     -v "$ROOT:/workspace:Z" \
     -v "$CACHE:$CONTAINER_HOME:Z" \
+    -v /usr/lib/libatomic.so.1:/usr/lib/x86_64-linux-gnu/libatomic.so.1:ro \
     -w /workspace/backends/kotlin \
     "$IMAGE" gradle --no-daemon "$@"
 fi
@@ -52,5 +54,6 @@ exec podman run --rm --userns=keep-id --user "$HOST_UID:$HOST_GID" \
   -e JAVA_TOOL_OPTIONS="-Duser.home=$CONTAINER_HOME" \
   -v "$ROOT:/workspace:Z" \
   -v "$CACHE:$CONTAINER_HOME:Z" \
+  -v /usr/lib/libatomic.so.1:/usr/lib/x86_64-linux-gnu/libatomic.so.1:ro \
   -w /workspace/backends/kotlin \
   "$IMAGE" gradle --no-daemon "$@"

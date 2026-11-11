@@ -14,6 +14,10 @@ flog run --workspace @primate/kotlin-sdk test
 
 These commands use a digest-pinned Gradle 9.2.1/JDK 21 container through
 `gradle.sh`; Gradle and a JDK do not need to be installed on the host.
+The pinned image lacks `libatomic.so.1`, which its downloaded Node runtime
+requires. Both the command launcher and persistent Tooling helper mount the
+host's `/usr/lib/libatomic.so.1` into the container; that file must exist on
+the Podman host.
 The launcher runs as the invoking host UID and primary GID. Its mounted home and
 Gradle cache default to
 `${XDG_CACHE_HOME:-$HOME/.cache}/primate-kotlin-gradle`, or to
