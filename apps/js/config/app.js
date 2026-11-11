@@ -1,9 +1,9 @@
 import svelte from "@primate/svelte";
-import config from "primate/config";
+import app from "primate/app";
 import de from "../locales/de-DE.js";
 import en from "../locales/en-US.js";
 
-export default config({
+export default app({
   conditions: ["@primate/source"],
   modules: [
     svelte(),

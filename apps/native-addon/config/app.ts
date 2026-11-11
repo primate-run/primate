@@ -1,3 +1,3 @@
-import config from "primate/config";
+import app from "primate/app";
 
-export default config({ conditions: ["@primate/source"] });
+export default app({ conditions: ["@primate/source"] });

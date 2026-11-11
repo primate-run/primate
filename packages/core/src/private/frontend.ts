@@ -221,7 +221,7 @@ function frontend_module<
         const views = prepared.views;
 
         const $request = request.toJSON();
-        const i18n = request.try<ContextData>("i18n");
+        const i18n = request.context.try<ContextData>("i18n");
         const $props = init.layouts
           ? {
             views: await fn.async.map(views, ({ name }) => normalize(name)),

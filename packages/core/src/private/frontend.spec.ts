@@ -1,4 +1,5 @@
 import frontend from "#frontend";
+import logger from "#logger";
 import type { Loader } from "#build/Loader";
 import read_deferred from "#client/deferred";
 import defer from "#response/defer";
@@ -111,15 +112,23 @@ test.case("CSR navigation streams deferred props", async assert => {
   const request = parse(new Request("http://localhost/page", {
     headers: { Accept: "application/json" },
   }));
+  request.context.set("i18n", { locale: "de-DE" });
   const headers: [string, string][] = [
     ["Set-Cookie", "first=one; Path=/"],
     ["Set-Cookie", "second=two; Path=/"],
   ];
-  const immediate = await view_response!("Page.test", {}, { headers })(
-    app as never,
-    {},
-    request,
-  ) as Response;
+  const { immediate, deprecations } = await logger.scope(async () => {
+    const log = logger();
+    const response = await view_response!("Page.test", {}, { headers })(
+      app as never,
+      {},
+      request,
+    ) as Response;
+    return { immediate: response, deprecations: log.deprecations };
+  });
+  assert(deprecations).equals([]);
+  const client = await immediate.clone().json();
+  assert(client.modules.i18n.locale).equals("de-DE");
   assert(immediate.headers.get("content-type")).equals("application/json");
   assert(immediate.headers.getSetCookie()).equals([
     "first=one; Path=/",

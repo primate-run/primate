@@ -12,7 +12,7 @@ const title = {
 
 export default route({
   get(request) {
-    const locale = request.get<I18NContext>("i18n").locale;
+    const locale = request.context.get<I18NContext>("i18n").locale;
     return response.view("i18n/Index.marko", {
       locale,
       title: title[locale],

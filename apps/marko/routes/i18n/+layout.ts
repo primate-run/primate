@@ -8,7 +8,7 @@ type I18NContext = {
 export default route({
   get(request) {
     return response.view("i18n/Layout.marko", {
-      locale: request.get<I18NContext>("i18n").locale,
+      locale: request.context.get<I18NContext>("i18n").locale,
     });
   },
 });
