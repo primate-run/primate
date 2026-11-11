@@ -1355,6 +1355,33 @@ test.case(
   },
 );
 
+test.case("the 0.45 draft prioritizes its three main subjects",
+  async assert => {
+    await using tab = await browser.open();
+    await tab.goto("/blog/primate-045");
+    const { document } = tab.window;
+
+    assert(document.querySelector("main article h1")?.textContent).equals(
+      "Primate 0.45: SQL transactions, Kotlin backend and iOS apps",
+    );
+    const headings = [...document.querySelectorAll("main article h2")]
+      .map(heading => heading.textContent.trim());
+    assert(headings.slice(0, 4)).equals([
+      "SQL transactions",
+      "Kotlin backend",
+      "iOS apps",
+      "Backend SDK updates",
+    ]);
+
+    for (const href of [
+      "/api/store#sql-transactions",
+      "/docs/kotlin",
+      "/docs/building#ios-apps",
+    ]) {
+      assert(is.null(document.querySelector(`a[href="${href}"]`))).false();
+    }
+  });
+
 test.case("missing blog posts remain unroutable", async assert => {
   await using tab = await browser.open();
   const post = await tab.fetch("/blog/missing-post");
