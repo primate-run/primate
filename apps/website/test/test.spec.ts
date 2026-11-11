@@ -1141,6 +1141,8 @@ test.case("update endpoint identifies release lines", async assert => {
       "Upgrade Python backend environments to Python 3.14 or later and "
         + "Ruby backend environments to Ruby 4.0 or later.",
       "Upgrade Go backend environments to Go 1.27 or later.",
+      "Upgrade Go backend SDK imports and module path to primate.run/go "
+        + "v0.7.0; upgrade Python and Ruby primate-run SDKs to 0.7.0.",
       "Await session create/get/try/set/destroy calls in routes and hooks; "
         + "update Go routes to use session.From(request) and handle errors.",
       "Resolve route files that collide after lowercasing their URL paths, "

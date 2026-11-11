@@ -38,5 +38,5 @@ test.case("async", async assert => {
 test.case("uses in-tree Python SDK wheel", async assert => {
   await using tab = await browser.open();
   assert(await tab.text("/packages/source"))
-    .equals("emfs:/tmp/primate_run-0.6.2-py3-none-any.whl");
+    .equals("emfs:/tmp/primate_run-0.7.0-py3-none-any.whl");
 });

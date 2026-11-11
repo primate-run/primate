@@ -10,7 +10,7 @@ primate = importlib.import_module("primate")
 
 class ImportTest(unittest.TestCase):
   def test_version(self):
-    self.assertEqual(primate.__version__, "0.6.2")
+    self.assertEqual(primate.__version__, "0.7.0")
 
   def test_public_exports(self):
     self.assertEqual(

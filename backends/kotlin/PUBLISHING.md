@@ -6,8 +6,10 @@ SDK; they must never be versioned or released independently.
 
 ## Release inputs
 
-- `-PprimateKotlinVersion=<version>` must match the coordinated npm release
-  version selected by release task #347.
+- `-PprimateKotlinVersion=<version>` selects the reviewed Kotlin SDK release
+  version (for 0.45, stage `0.7.0` through release task #347). It is independent
+  of the `@primate/kotlin` npm adapter's version. Local SDK and consumer builds
+  use `0.7.0` too; publication still requires separate approval.
 - `PRIMATE_RELEASE_REVISION` is the exact merged monorepo commit recorded in the
   POM SCM tag and release provenance.
 - The release script fixes the Central namespace to `run.primate`.

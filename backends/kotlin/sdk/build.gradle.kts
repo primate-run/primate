@@ -11,7 +11,7 @@ group = "run.primate"
 version =
   providers
     .gradleProperty("primateKotlinVersion")
-    .orElse("0.14.0-SNAPSHOT")
+    .orElse("0.7.0")
     .get()
 
 kotlin {

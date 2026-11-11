@@ -119,6 +119,10 @@ defaults a bundle needs to launch. See [Building] for the full configuration.
 
 ## Backend SDK updates
 
+Primate 0.45 pairs with the Go `v0.7.0` module and Python and Ruby `0.7.0`
+packages. These are separate backend SDK versions, not the Primate npm adapter
+versions. Upgrade the matching SDK when upgrading an application's backend.
+
 The Go SDK's canonical module path changes from `github.com/primate-run/go` to
 `primate.run/go`. Existing Go applications should update their module
 requirement and imports:

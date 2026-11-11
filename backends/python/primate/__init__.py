@@ -7,7 +7,7 @@ from .session import Session
 from .uploaded_file import UploadedFile
 from .url import URL
 
-__version__ = "0.6.2"
+__version__ = "0.7.0"
 __all__ = [
   "I18N",
   "Route",

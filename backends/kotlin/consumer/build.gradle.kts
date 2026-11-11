@@ -10,6 +10,6 @@ kotlin {
   }
 
   sourceSets.wasmJsMain.dependencies {
-    implementation("run.primate:kotlin:0.14.0-SNAPSHOT")
+    implementation("run.primate:kotlin:0.7.0")
   }
 }

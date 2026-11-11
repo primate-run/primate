@@ -44,7 +44,7 @@ Add the Primate Ruby dependency:
 # Gemfile
 source "https://rubygems.org"
 
-gem "primate-run", "~> 0.6.2"
+gem "primate-run", "~> 0.7.0"
 ```
 
 Install dependencies to vendor/bundle (required for WASM):
