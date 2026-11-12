@@ -21,6 +21,20 @@ test.ended(() => browser.close());
 const description = (document: Document) => document.head
   .querySelector('meta[name="description"]')?.getAttribute("content");
 
+test.case("homepage tabs leave space around their code", async assert => {
+  await using tab = await browser.open();
+  await tab.goto("/");
+  const panels = tab.window.document.querySelectorAll(
+    ".feature__demo .tabbed .tabs pre",
+  );
+  assert(panels.length > 0).true();
+  for (const panel of panels) {
+    const style = tab.window.getComputedStyle(panel);
+    assert(parseFloat(style.paddingTop) > 0).true();
+    assert(parseFloat(style.paddingLeft) > 0).true();
+  }
+});
+
 test.case("resolves deferred homepage guides", async assert => {
   if (!csr) return;
   await using tab = await browser.open();
