@@ -1,6 +1,6 @@
 {
   "name": "@primate/go",
-  "version": "0.14.0",
+  "version": "0.15.0-pre",
   "description": "Go backend for Primate",
   "homepage": "https://primate.run/docs/go",
   "bugs": "https://github.com/primate-run/primate/issues",

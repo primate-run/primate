@@ -232,12 +232,14 @@ test.case("Go module proxy uses Repopack release discovery", async assert => {
 
   const list = await tab.fetch("/primate.run/go/@v/list");
   assert(list.status).equals(200);
-  assert(await list.text()).equals("");
+  const versions = (await list.text()).trim().split("\n");
   assert(list.headers.get("cache-control") ?? "").equals("public, max-age=60");
 
   const latest = await tab.fetch("/primate.run/go/@latest");
-  assert(latest.status).equals(404);
-  assert(latest.headers.get("cache-control") ?? "").equals("no-store");
+  assert(latest.status).equals(200);
+  assert(versions).includes((await latest.json()).Version);
+  assert(latest.headers.get("cache-control") ?? "")
+    .equals("public, max-age=60");
 
   const invalid = await tab.fetch("/primate.run/go/@v/current.zip");
   assert(invalid.status).equals(404);
