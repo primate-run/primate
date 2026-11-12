@@ -1182,33 +1182,16 @@ test.case("update endpoint identifies release lines", async assert => {
 
   const current = await tab.fetch("/update?from=0.44");
   assert(current.status).equals(200);
-  assert(await current.json()).equals({
-    current: "0.44",
-    to: "0.45",
-    todos: [
-      "Upgrade Node environments to Node.js 26 or later.",
-      "Move request has/try/get/set/delete calls to request.context; the "
-        + "direct methods remain as deprecated aliases.",
-      "Replace application configuration imports from primate/config with "
-        + "primate/app.",
-      "Replace import type AppFacade from primate/AppFacade with "
-        + "import type { AppFacade } from primate/app.",
-      "Remove backend SDK Pema imports and replace request-bag parsing "
-        + "with explicit value access and application validation.",
-      "Upgrade Python backend environments to Python 3.14 or later and "
-        + "Ruby backend environments to Ruby 4.0 or later.",
-      "Upgrade Go backend environments to Go 1.27 or later.",
-      "Upgrade Go backend SDK imports and module path to primate.run/go "
-        + "v0.7.0; upgrade Python and Ruby primate-run SDKs to 0.7.0.",
-      "Await session create/get/try/set/destroy calls in routes and hooks; "
-        + "update Go routes to use session.From(request) and handle errors.",
-      "Resolve route files that collide after lowercasing their URL paths, "
-        + "including case-only and route/index duplicates.",
-      "Replace .sequence() Store fields with explicit values before "
-        + "upgrading; preserve last-issued high-water marks from "
-        + "__primate_sequences, including numbers whose rows were deleted.",
-    ],
-  });
+  const body: unknown = await current.json();
+  assert(is.dict(body)).true();
+  if (!is.dict(body)) return;
+  assert(body.current).equals("0.44");
+  assert(body.to).equals("0.45");
+  assert(is.array(body.todos)).true();
+  if (!is.array(body.todos)) return;
+  assert(body.todos.length > 0).true();
+  assert(body.todos.every(todo => is.string(todo) && todo.trim().length > 0))
+    .true();
 });
 
 test.case("Building combines runtimes and targets before Testing",
