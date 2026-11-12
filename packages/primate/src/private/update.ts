@@ -1,10 +1,16 @@
+import cli from "@rcompat/cli";
 import is from "@rcompat/is";
 import version, { type Version } from "#private/version";
+
+type Todo = {
+  packages: string[];
+  todo: string;
+};
 
 type Update = {
   current: string;
   to: null | string;
-  todos: string[];
+  todos: Todo[];
 };
 
 type Fetch = (input: string | URL | Request, init?: RequestInit) =>
@@ -13,6 +19,7 @@ type Fetch = (input: string | URL | Request, init?: RequestInit) =>
 const MAX_RESPONSE_SIZE = 256 * 1024;
 const URL = "https://primate.run/update";
 const LINE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/u;
+const PACKAGE = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/u;
 
 function safe_text(value: unknown): value is string {
   if (!is.text(value)) return false;
@@ -27,11 +34,45 @@ function line(value: unknown): value is string {
   return is.text(value) && LINE.test(value);
 }
 
+function todo(value: unknown): value is Todo {
+  if (!is.dict(value) || !is.array(value.packages)
+    || value.packages.length === 0
+    || value.packages.every((pkg: unknown) =>
+      is.text(pkg) && PACKAGE.test(pkg)) !== true
+    || new Set(value.packages).size !== value.packages.length
+    || !safe_text(value.todo) || value.todo.trim().length === 0) {
+    return false;
+  }
+  return true;
+}
+
+function package_names(manifest: unknown) {
+  if (!is.dict(manifest)) throw new Error("invalid application manifest");
+  const names = new Set<string>();
+  for (const field of ["dependencies", "devDependencies",
+    "optionalDependencies", "peerDependencies"]) {
+    const dependencies = manifest[field];
+    if (is.dict(dependencies)) {
+      for (const name of Object.keys(dependencies)) names.add(name);
+    }
+  }
+  return names;
+}
+
+function select(update: Update, packages?: ReadonlySet<string>): Update {
+  if (is.undefined(packages)) return update;
+  return {
+    ...update,
+    todos: update.todos.filter(item => item.packages.some(pkg =>
+      packages.has(pkg))),
+  };
+}
+
 function parse(value: unknown, from: string): Update {
   if (!is.dict(value)) throw new Error("invalid update response");
   const { current, to, todos } = value;
   if (!line(current) || !(is.null(to) || line(to))
-    || !is.array(todos) || !todos.every(safe_text)
+    || !is.array(todos) || !todos.every(todo)
     || is.null(to) && (from !== current || todos.length > 0)
     || !is.null(to) && !version.adjacent(from, to)) {
     throw new Error("invalid update response");
@@ -113,7 +154,12 @@ async function load(from: string, fetcher: Fetch = globalThis.fetch) {
   }
 }
 
-function render(installed: Version, update: Update) {
+function render(
+  installed: Version,
+  update: Update,
+  color = false,
+  packages_filter?: ReadonlySet<string>,
+) {
   const lines = [
     `Installed: ${installed.raw}`,
     `Current:   ${update.current}`,
@@ -123,14 +169,35 @@ function render(installed: Version, update: Update) {
     lines.push("This application is on the current stable release line.");
   } else {
     lines.push(`Next:      ${update.to}`, "", "Upgrade todos:");
-    update.todos.forEach((todo, index) => {
-      lines.push(`  ${index + 1}. ${todo}`);
-    });
+    const groups = new Map<string, string[]>();
+    for (const { packages, todo: instruction } of update.todos) {
+      for (const pkg of packages) {
+        if (!is.undefined(packages_filter) && !packages_filter.has(pkg)) {
+          continue;
+        }
+        const group = groups.get(pkg) ?? [];
+        group.push(instruction);
+        groups.set(pkg, group);
+      }
+    }
+    if (groups.size === 0) {
+      lines.push("", "No upgrade todos for this application's packages.");
+    }
+    for (const [pkg, instructions] of groups) {
+      lines.push("", color ? cli.fg.bold(pkg) : pkg);
+      for (const instruction of instructions) {
+        const text = color
+          ? instruction.replace(/`([^`]+)`/gu,
+            (_, code: string) => cli.fg.cyan(code))
+          : instruction;
+        lines.push(`  - ${text}`);
+      }
+    }
   }
   return lines.join("\n");
 }
 
-const update = { load, parse, render };
+const update = { load, package_names, parse, render, select };
 
-export type { Fetch, Update };
+export type { Fetch, Todo, Update };
 export default update;

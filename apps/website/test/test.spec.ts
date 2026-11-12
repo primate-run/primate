@@ -1190,7 +1190,11 @@ test.case("update endpoint identifies release lines", async assert => {
   assert(is.array(body.todos)).true();
   if (!is.array(body.todos)) return;
   assert(body.todos.length > 0).true();
-  assert(body.todos.every(todo => is.string(todo) && todo.trim().length > 0))
+  assert(body.todos.every(todo => is.dict(todo)
+    && is.array(todo.packages)
+    && todo.packages.length > 0
+    && todo.packages.every(pkg => is.string(pkg) && pkg.length > 0) === true
+    && is.string(todo.todo) && todo.todo.trim().length > 0) === true)
     .true();
 });
 

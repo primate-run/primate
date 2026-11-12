@@ -40,14 +40,53 @@ test.case("reports one configured next release", assert => {
   const result = update.parse({
     current: "0.45",
     to: "0.45",
-    todos: ["Apply the actual 0.45 change", "Run the focused tests"],
+    todos: [
+      { packages: ["primate"], todo: "Apply the actual 0.45 change" },
+      { packages: ["@primate/go"], todo: "Run the focused tests" },
+    ],
   }, "0.44");
 
   assert(update.render(installed, result))
     .includes("Current:   0.45")
     .includes("Next:      0.45")
-    .includes("1. Apply the actual 0.45 change")
-    .includes("2. Run the focused tests");
+    .includes("primate\n  - Apply the actual 0.45 change")
+    .includes("@primate/go\n  - Run the focused tests");
+});
+
+test.case("groups shared todos and highlights code", assert => {
+  const installed = version.parse("0.44.3");
+  const result = update.parse({
+    current: "0.45",
+    to: "0.45",
+    todos: [
+      { packages: ["primate"], todo: "Use `primate/app`." },
+      { packages: ["@primate/go", "@primate/ruby"],
+        todo: "Replace `parse()`." },
+    ],
+  }, "0.44");
+  assert(update.render(installed, result)).includes(
+    "primate\n  - Use `primate/app`.\n\n@primate/go\n"
+      + "  - Replace `parse()`.\n\n@primate/ruby\n  - Replace `parse()`.",
+  );
+  assert(update.render(installed, result, true)).includes(
+    "\x1b[1mprimate\x1b[0m\n  - Use \x1b[36mprimate/app\x1b[0m.",
+  );
+  const app_packages = update.package_names({
+    dependencies: { "@primate/go": "^0.13.0" },
+    devDependencies: { "@primate/ruby": "^0.13.0" },
+  });
+  assert([...app_packages]).equals(["@primate/go", "@primate/ruby"]);
+  const filtered = update.render(installed, result, false, app_packages);
+  assert(filtered).not.includes("primate\n  - Use");
+  assert(filtered).includes("@primate/go\n  - Replace `parse()`.");
+  assert(filtered).includes("@primate/ruby\n  - Replace `parse()`.");
+  assert(update.render(installed, result, false, new Set()))
+    .includes("No upgrade todos for this application's packages.");
+  assert(update.select(result, app_packages).todos).equals([
+    { packages: ["@primate/go", "@primate/ruby"],
+      todo: "Replace `parse()`." },
+  ]);
+  assert(update.select(result).todos).equals(result.todos);
 });
 
 test.case("requests only the installed release line", async assert => {
@@ -82,6 +121,19 @@ test.case("rejects malformed and non-linear update responses", assert => {
     to: null,
     todos: ["unexpected"],
   }, "0.44")).throws("invalid update response");
+  for (const malformed of [
+    { packages: [], todo: "do something" },
+    { packages: ["primate", "primate"], todo: "do something" },
+    { packages: ["Invalid Package"], todo: "do something" },
+    { packages: ["primate"], todo: "" },
+    { packages: ["primate"], todo: "unsafe\u001b[2Jtext" },
+  ]) {
+    assert(() => update.parse({
+      current: "0.45",
+      to: "0.45",
+      todos: [malformed],
+    }, "0.44")).throws("invalid update response");
+  }
   assert(() => update.parse({
     current: "0.46",
     to: "0.46",
@@ -90,7 +142,7 @@ test.case("rejects malformed and non-linear update responses", assert => {
   assert(() => update.parse({
     current: "0.45",
     to: "0.45",
-    todos: ["safe\u001b[2Junsafe"],
+    todos: [{ packages: ["primate"], todo: "safe\u001b[2Junsafe" }],
   }, "0.44")).throws("invalid update response");
 });
 

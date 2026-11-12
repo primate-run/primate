@@ -251,6 +251,11 @@ moving an application to Primate 0.45. Bun and Deno remain supported.
 
 ## Deprecation diagnostics
 
+`primate update` now shows guidance for the packages in your application. Use
+`primate update --all` for every package; API names are highlighted in a
+terminal and stay backticked in plain output. Use `primate update --json` for
+scripts.
+
 Primate can now report deprecated API use with `app.log.deprecate()`. Each
 diagnostic names the supported replacement and appears every time the deprecated
 operation runs. Calls made during a build are identified separately so build

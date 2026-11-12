@@ -89,6 +89,12 @@ release, when one exists:
 primate update
 ```
 
+Todos are grouped by the packages in your application's `package.json`. Use
+`primate update --all` to see every package's guidance. In a terminal, API
+names are highlighted; redirected output and `NO_COLOR` retain backticks. Use
+`primate update --json` for a machine-readable response, or combine it with
+`--all` for the complete unfiltered response.
+
 The command is read-only. It does not install packages, edit application files,
 run migrations or execute returned todos. It never skips release lines; after
 manually completing one update, run it again to request the next transition.
