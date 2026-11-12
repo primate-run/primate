@@ -38,6 +38,10 @@ export default class AngularApp {
     const props = root.toProps(data);
 
     try {
+      // Angular 22.2.6 reads ngServerMode during browser bootstrap even when
+      // its server-only global has never been initialized.
+      (globalThis as typeof globalThis & { ngServerMode?: boolean })
+        .ngServerMode ??= false;
       this.#app = await bootstrapApplication(RootView, {
         providers: [
           ...providers,

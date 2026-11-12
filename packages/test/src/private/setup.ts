@@ -61,6 +61,7 @@ export default function setup(dirname: string, setup_options: Options = {}) {
       const browser = new Browser({
         settings: {
           enableJavaScriptEvaluation: true,
+          enableCSSFileLoading: true,
           suppressInsecureJavaScriptEnvironmentWarning: true,
         },
       });
@@ -135,6 +136,9 @@ export default function setup(dirname: string, setup_options: Options = {}) {
     const browser = new Browser({
       settings: {
         enableJavaScriptEvaluation: true,
+        // The test browser needs app stylesheets; Happy DOM 21 disables them
+        // by default. Requests to the test origin use the app interceptor.
+        enableCSSFileLoading: true,
         fetch: {
           interceptor: {
             async beforeAsyncRequest({ request: intercepted, window }) {

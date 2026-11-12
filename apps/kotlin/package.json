@@ -26,10 +26,10 @@
   "devDependencies": {
     "@primate/test": "workspace:^",
     "@rcompat/assert": "^0.16.0",
-    "@rcompat/env": "^0.28.0",
+    "@rcompat/env": "^0.29.0",
     "@rcompat/fs": "^0.39.0",
     "@rcompat/io": "^0.16.0",
     "@rcompat/is": "^0.14.0",
-    "@rcompat/runtime": "^0.23.0"
+    "@rcompat/runtime": "^0.24.0"
   }
 }

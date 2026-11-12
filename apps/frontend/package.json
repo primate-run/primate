@@ -25,7 +25,7 @@
     "@primate/svelte": "workspace:^",
     "@primate/vue": "workspace:^",
     "@rcompat/assert": "^0.16.0",
-    "@rcompat/env": "^0.28.0",
+    "@rcompat/env": "^0.29.0",
     "marko": "^6.4.0",
     "pema": "workspace:^",
     "primate": "workspace:^",

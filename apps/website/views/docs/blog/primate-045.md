@@ -244,6 +244,9 @@ that failed with `No loader is configured for ".node" files` when a route
 imported packages such as `@resvg/resvg-js`. Declaration checks remain enabled,
 and native bindings still ship with the production output in `build/native/`.
 
+Angular client navigation also initializes with Angular 22.2.6, including
+client-only rendering and hydration.
+
 ## Node.js 26 minimum
 
 Primate now requires Node.js 26 or later. Upgrade Node environments before
