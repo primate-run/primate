@@ -230,6 +230,10 @@ test.case("Go module proxy uses Repopack release discovery", async assert => {
     'content="primate.run/go mod https://primate.run"',
   );
 
+  const redirect = await tab.fetch("/go", { redirect: "manual" });
+  assert(redirect.status).equals(302);
+  assert(redirect.headers.get("location")).equals("/docs/go");
+
   const list = await tab.fetch("/primate.run/go/@v/list");
   assert(list.status).equals(200);
   const versions = (await list.text()).trim().split("\n");
