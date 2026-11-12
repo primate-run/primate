@@ -139,7 +139,7 @@ extension.
 [s=responses/page/component]
 
 Page responses accept props and optional view options, as with `view`. The
-foreign SDKs accept JSON-serializable props; deferred props are JS/TS only.
+foreign SDKs accept JSON-serializable props.
 
 Layouts can use `response.page` too. A `+layout.ts` route looks for a collocated
 `+layout` component, such as `+layout.tsx`, `+layout.svelte`, or

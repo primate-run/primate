@@ -1,14 +1,12 @@
 ---
 title: "Primate 0.45: SQL transactions, Kotlin backend and iOS apps"
-epoch: 1793793600
+epoch: 1794471977
 author: terrablue
 ---
 
-Primate 0.45 brings coordinated transactions to SQL stores, adds Kotlin as
-a supported backend, and introduces native iOS application targets. It also
-updates the Go, Python, and Ruby SDKs, adds in-process request testing, expands
-the API reference, and provides actionable deprecation diagnostics for
-upgrades.
+Primate 0.45 brings SQL transactions, a Kotlin backend, and native iOS apps.
+It also adds in-process request testing, expands the API reference, and provides
+actionable deprecation diagnostics for upgrades.
 
 !!!
 If you're new to Primate, we recommend reading the [quickstart] page to get
@@ -17,33 +15,24 @@ started.
 
 ## SQL transactions
 
-PostgreSQL, MySQL, Oracle, and SQLite stores can share a transaction when they
-use the same database instance. There is no need to change imported store
-modules or pass a transaction to every call. This withdrawal route validates
-its request body, locks the account for the balance check, and updates the
-account and its ledger together:
+One transaction can span multiple stores using the same PostgreSQL, MySQL,
+Oracle, or SQLite database instance. Existing store imports participate when
+called in the transaction's asynchronous context.
+This withdrawal route validates its request body, locks the account for the
+balance check, and updates the account and its ledger together:
 
 [s=transactions/withdrawal-route]
 
-`db.transaction()` starts the transaction; Primate does not start one around
-each request or store call. `await tx.commit()` saves all its changes. If the
-scope ends without a commit, `await using` waits for rollback before the
-surrounding error handler runs. Nested transactions on the same database are
-rejected, and work that outlives the scope fails rather than silently running
-outside the transaction.
-
-Returning the `409` response without calling `commit()` first causes async
-disposal to await rollback and release the lock before the handler completes.
-If either write throws, disposal likewise rolls back before Primate invokes its
-error handling. On success, the route commits before returning `201`; the SQL
-commit is durable even if later HTTP delivery fails.
+`db.transaction()` starts a transaction. `await tx.commit()` saves its changes.
+If the scope ends without a commit, whether through an early return or an
+error, `await using` waits for rollback and lock release before the handler
+completes or error handling begins. Once committed, the SQL changes remain
+durable even if HTTP delivery later fails.
 
 PostgreSQL, MySQL, and Oracle provide held row locks with their native
 lock strengths. SQLite uses a database-wide `BEGIN IMMEDIATE` fence, so its
-`Store.lock()` returns the requested row under that fence rather than claiming
-a row-level lock. MemoryDB, JSONDB, and MongoDB do not support this transaction
-API. See the [Store transaction reference] for lifecycle, errors, and backend
-details.
+`Store.lock()` returns the requested row under that fence. See the
+[Store transaction reference] for lifecycle, errors, and backend details.
 
 [Store transaction reference]: /api/store#sql-transactions
 
@@ -70,8 +59,7 @@ fun main() {
 
 Kotlin routes support all Primate HTTP methods, content types, repeated
 filenames, and dynamic paths. During development, Primate reuses the project's
-Gradle connection across route edits; there is no separate service to install
-or manage.
+Gradle connection across route edits.
 
 The SDK exposes requests, redirects, errors, views, and suspending sessions with
 ordinary Kotlin maps. Request, transaction, and session context remains attached
@@ -86,7 +74,7 @@ disconnect cleanup, and socket upgrades.
 All four SDKs can now return a page response with props, selecting the frontend
 component collocated with the active route without specifying its filename.
 For example, a Kotlin `Response.Page(mapOf("name" to "Ada"))` in `Index.kt`
-renders its adjacent `Index.svelte`. Deferred page props remain JS/TS only.
+renders its adjacent `Index.svelte`.
 For Kotlin, register `kotlin()` before the frontend module in app configuration
 when both files share the `Index` basename.
 
@@ -125,77 +113,18 @@ defaults a bundle needs to launch. See [Building] for the full configuration.
 ## Backend SDK updates
 
 Primate 0.45 pairs with the Go `v0.7.0` module and Python and Ruby `0.7.0`
-packages. These are separate backend SDK versions, not the Primate npm adapter
-versions. Upgrade the matching SDK when upgrading an application's backend.
+packages.
 
-The Go SDK's canonical module path changes from `github.com/primate-run/go` to
-`primate.run/go`. Existing Go applications should update their module
-requirement and imports:
+Session reads and writes now use asynchronous Store operations. Create and read
+a session in your backend:
 
-```bash
-go get primate.run/go@latest
-go mod tidy
-```
+[s=blog/backend-sessions]
 
-```go
-// Before
-import "github.com/primate-run/go/route"
+Sessions join an active transaction on the same database instance. A rolled-back
+session change is discarded with the transaction; outside one, each write
+commits independently. See [Sessions] for cookie and transaction details.
 
-// After
-import "primate.run/go/route"
-```
-
-The Go SDK now requires Go 1.27 or later. The Ruby gem and Python package remain
-named `primate-run`; existing Ruby `require "primate/..."` paths and Python
-`primate` imports do not change.
-
-The Go, Python, and Ruby SDKs no longer bundle their separate Pema
-implementations. Their request bags retain direct value access, but remove the
-Pema-specific `Parse` or `parse` methods. Before upgrading, remove imports of
-the backend SDK Pema modules and replace request-bag parsing with explicit value
-access plus the validation library appropriate for your application.
-
-Session reads and writes are now asynchronous Store operations. Await
-`session.create()`, `get()`, `try()`, `set()` and `destroy()` in TypeScript and
-JavaScript routes; Python session methods are coroutines, Go routes use
-`s := session.From(request)` and handle returned errors, and Ruby methods wait
-for their JS promises. Operations join an active transaction on the same
-database instance. Rolled-back creation or destruction does not send a cookie;
-a committed change can still be attached to an error response. Outside a
-transaction, an awaited write commits independently, and HTTP delivery cannot
-be atomic with a SQL commit.
-
-Route paths now have one lowercase identity across backends. Source files keep
-their exact names: `Route.js` maps to `/route`, `ExtendedRoute.kt` maps to
-`/extendedroute` (not `/extended-route`), and `extended-route/Index.kt` maps to
-`/extended-route`. Static matching is case-insensitive, while dynamic values
-retain their spelling. A build now rejects files that resolve to the same
-lowercase route, even across extensions or HTTP methods. Before upgrading,
-rename or remove case-only duplicates and route/index conflicts; filenames in
-collision diagnostics preserve their original case.
-
-The Python SDK now requires Python 3.14 or later, and the Ruby SDK requires Ruby
-4.0 or later. Upgrade those runtimes before installing the corresponding 0.45
-backend SDK releases.
-
-## Store sequence removal
-
-Primate 0.45 removes `.sequence()` from Pema unsigned integers and removes
-framework-managed Store field numbering. Applications using this API in 0.44
-must replace those declarations with ordinary unsigned fields (such as `p.u32`)
-and explicitly supply their values before upgrading. Choose and verify an
-application-owned numbering strategy appropriate to the workload; Primate does
-not replace the allocator with another automatic mechanism.
-
-Back up and inspect the existing `__primate_sequences` table or MongoDB
-collection before switching writers. Its durable last-issued numbers may exceed
-the maximum still present in your Store table if rows were deleted. Preserve
-that high-water information when moving to application-managed numbering;
-`MAX(number)` alone does not prevent reuse. Stop or fence old writers during the
-cutover. Primate will not drop, update, or migrate existing sequence-counter
-storage in 0.45. Only remove it yourself after confirming no prior writer needs
-it and your new allocator has retained all necessary high-water values. Native
-generated primary keys and UUIDs are unaffected.
+[Sessions]: /docs/sessions#concurrent-requests
 
 ## In-process tests
 
@@ -219,40 +148,73 @@ See [Testing] and the [`primate/test` API reference] for details.
 [Testing]: /docs/testing
 [`primate/test` API reference]: /api/test
 
-## API references
+## More improvements
 
-The [API overview] now leads to references for [Stores], [routes], [requests],
-and [responses], as well as [configuration], [module lifecycle], and the
-[application facade]. References for [sessions], [i18n], [navigation], and
-[events] make the rest of the framework easier to explore. The API area also
-includes the [`primate` changelog], starting with the 0.44.0 release history.
+The [API overview] now links to expanded references for [Stores], [routes],
+[requests], [responses], [sessions], and more, alongside the [`primate`
+changelog].
 
-The website also has a refreshed design across the homepage, documentation,
-guides, and blog, with clearer navigation, more readable examples, and a more
-consistent light and dark appearance. On documentation pages, the sidebar now
-stops before the footer.
-
-Builds now reject `route.hook()` exports outside `+hook` files instead of
-silently omitting them. The application guide also uses `app.views.get()` in
-place of obsolete `app.view()` examples. Route exports now expose only supported
-operations; typed HTTP methods and route behavior are unchanged.
-
-## Native add-on route validation fix
+The homepage, documentation, guides, and blog have a refreshed design.
 
 Production route validation now retains native add-on resolution, fixing builds
-that failed with `No loader is configured for ".node" files` when a route
-imported packages such as `@resvg/resvg-js`. Declaration checks remain enabled,
-and native bindings still ship with the production output in `build/native/`.
+that failed when a route imported a native add-on such as `@resvg/resvg-js`.
 
 Angular client navigation also initializes with Angular 22.2.6, including
 client-only rendering and hydration.
 
-## Node.js 26 minimum
+## Migration
+
+### Runtime requirements
 
 Primate now requires Node.js 26 or later. Upgrade Node environments before
-moving an application to Primate 0.45. Bun and Deno remain supported.
+moving an application to Primate 0.45. Bun and Deno remain supported. The Go SDK
+requires Go 1.27 or later, the Python SDK requires Python 3.14 or later, and the
+Ruby SDK requires Ruby 4.0 or later.
 
-## Deprecation diagnostics
+### Backend SDKs and routes
+
+Upgrade the matching SDK when upgrading an application's backend. The Go SDK's
+module path changes from `github.com/primate-run/go` to `primate.run/go`; update
+the module requirement and imports:
+
+```bash
+go get primate.run/go@latest
+go mod tidy
+```
+
+```go
+// Before
+import "github.com/primate-run/go/route"
+
+// After
+import "primate.run/go/route"
+```
+
+The Go, Python, and Ruby SDKs remove their Pema-specific `Parse` or `parse`
+methods and bundled Pema modules. Replace their imports and request-bag parsing
+with direct value access and your application's validation library.
+
+Route paths now have one lowercase identity across backends. Source filenames
+keep their spelling:
+
+| Source file | Route path |
+| --- | --- |
+| `Route.js` | `/route` |
+| `ExtendedRoute.kt` | `/extendedroute` |
+| `extended-route/Index.kt` | `/extended-route` |
+
+Static matching is case-insensitive, while dynamic values retain their
+spelling. Before upgrading, resolve filenames that map to the same lowercase
+route, including route/index conflicts across extensions or HTTP methods.
+
+### PostgreSQL raw client
+
+`@primate/postgresql` now uses postgres.js 4. If you use `db.client` directly,
+replace `db.client.array(values)` with the array itself in interpolated queries.
+Cast the parameter when PostgreSQL cannot infer its array type, for example
+`${values}::int[]`. Store operations do not require this change.
+
+### Deprecation diagnostics
 
 `primate update` now shows guidance for the packages in your application. Use
 `primate update --all` for every package; API names are highlighted in a
@@ -285,6 +247,18 @@ The `primate/AppFacade` type-only entrypoint is removed. Replace
 `import type AppFacade from "primate/AppFacade"` with
 `import type { AppFacade } from "primate/app"` for typed helpers.
 
+Builds now reject `route.hook()` exports outside `+hook` files. Use
+`app.views.get()` in place of `app.view()`.
+
+The `.sequence()` Store field helper introduced in 0.44 is removed. If you used
+it, replace it with an ordinary unsigned field and supply its values yourself;
+preserve any previously issued sequence values when changing allocators.
+
+## Fin
+
+If you like Primate, consider [joining our Discord server][discord], visiting us
+in [#primate on irc.libera.chat][irc], or starring us on [GitHub].
+
 [API overview]: /api
 [quickstart]: /docs/quickstart
 [Stores]: /api/store
@@ -299,3 +273,6 @@ The `primate/AppFacade` type-only entrypoint is removed. Replace
 [navigation]: /api/navigate
 [events]: /api/events
 [`primate` changelog]: /api/changelog
+[discord]: https://discord.gg/RSg4NNwM4f
+[irc]: https://web.libera.chat#primate
+[GitHub]: https://github.com/primate-run/primate

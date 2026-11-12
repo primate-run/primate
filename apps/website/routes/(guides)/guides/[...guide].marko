@@ -104,7 +104,6 @@ static function parseSection(html: string) {
 
   .guide-grid {
     display: grid;
-    gap: 2.4rem;
   }
 
   .guide-row {
@@ -114,6 +113,10 @@ static function parseSection(html: string) {
     align-items: start;
     padding: 2.4rem 0;
     border-top: 1px solid var(--border);
+  }
+
+  .guide-row:first-child {
+    border-top: 0;
   }
 
   .guide-row .col {

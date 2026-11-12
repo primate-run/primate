@@ -178,25 +178,19 @@ numbers for other Store fields.
 
 ## Transactions
 
-SQL stores can share a transaction started from their configured
-database. Imported store modules participate automatically when they use the
-same database instance and run in the transaction's asynchronous context. A
-route can validate input, lock a record for a decision, update related stores,
-and return the HTTP result from one transaction scope:
+Start a transaction with `db.transaction()` on a PostgreSQL, MySQL, Oracle, or
+SQLite database instance. Imported store modules using that instance
+participate when called in the transaction's asynchronous context. A route can
+validate input, lock a record for a decision, update related stores, and return
+the HTTP result from one transaction scope:
 
 [s=transactions/withdrawal-route]
 
-There is no automatic transaction around a request or individual store call.
 If control leaves the `await using` block without a successful `commit()`,
-async disposal waits for rollback before the surrounding error handler runs.
-After a successful commit, disposal only ends the scope; it does not roll the
-committed work back.
-
-In this route, returning `409` before `commit()` makes async disposal await the
-rollback and release the account lock before the handler completes. If either
-write rejects, disposal also rolls back before Primate's error handling runs.
-The successful path commits first and then returns `201`; HTTP delivery itself
-is not part of the SQL transaction.
+whether through an early return or an error, async disposal waits for
+rollback and lock release before the handler completes or error handling
+begins. After a successful commit, disposal ends the scope. Committed SQL
+changes remain durable even if HTTP delivery later fails.
 
 PostgreSQL, MySQL, and Oracle hold database row locks for
 `Store.lock()`. SQLite instead takes a database-wide `BEGIN IMMEDIATE` write

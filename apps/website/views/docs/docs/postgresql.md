@@ -45,6 +45,10 @@ an advisory lock was acquired. Rejection reports the loss but cannot cancel
 application work already running in the callback. Use application-level
 cancellation or fencing when work must stop after lock loss.
 
+`db.client` exposes the raw postgres.js 4 client. For raw queries, pass arrays
+directly instead of calling the removed `client.array()` method. Cast an array
+parameter when its type cannot be inferred, for example `${values}::int[]`.
+
 ## Options
 
 | option   | type     | default       | description     |

@@ -6,11 +6,10 @@ title: Kotlin backend
 
 Primate compiles ordinary Kotlin route files with Kotlin/Wasm. Handlers may
 suspend, use Kotlin coroutines, access requests and sessions, and return Kotlin
-values directly.
+values directly. Production routes run on Node, Bun, and Deno.
 
-For a first route and configuration, follow [Add a Kotlin backend]. The SDK
-coordinate shown below is planned for 0.45 and must be confirmed against the
-published Maven version before installing; it is not yet on Maven Central.
+For a first route and configuration, follow [Add a Kotlin backend]. The Kotlin
+SDK `run.primate:kotlin` is published on Maven Central.
 
 [Add a Kotlin backend]: /guides/backends/add-a-kotlin-backend
 
@@ -22,8 +21,8 @@ Install the Primate adapter:
 npm install @primate/kotlin
 ```
 
-Install JDK 21 and create a Gradle wrapper. Configure a Kotlin Multiplatform
-`wasmJs` executable in `build.gradle.kts`:
+Use JDK 25 or later with current compatible Gradle and Kotlin releases.
+Configure a Kotlin Multiplatform `wasmJs` executable in `build.gradle.kts`:
 
 ```kotlin
 @file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
@@ -44,7 +43,7 @@ kotlin {
     kotlin.srcDir("routes")
     kotlin.srcDir(".primate-kotlin/src")
     dependencies {
-      implementation("run.primate:kotlin:0.14.0")
+      implementation("run.primate:kotlin:0.7.0")
       implementation(
         "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
       )
@@ -64,48 +63,16 @@ export default app({
 });
 ```
 
-The adapter generates application bootstrap source in `.primate-kotlin`.
-During development it automatically starts one private Gradle Tooling API
-helper for the application and reuses its project connection to run
-`compileDevelopmentExecutableKotlinWasmJs`. The helper is packaged with the
-adapter; it is not a service to install or configure. It uses the application's
-Gradle wrapper to discover the exact Gradle installation and JVM, starts only
-when compilation is first required, and stops with the Primate process. Builds
-and tests use `compileProductionExecutableKotlinWasmJs` through the ordinary
-command path and never start the helper.
+Primate watches Kotlin routes and Gradle sources and compiles incremental
+changes into one application-wide Wasm module. Development builds use a managed
+helper; production builds and tests run Gradle normally.
 
-Both modes produce one application-wide Wasm module. Gradle performs
-incremental source compilation; the generated source is only rewritten when
-the route tree changes. Primate does not enable Gradle's configuration cache.
-Applications that want it must opt in through their own Gradle configuration,
-for example with `org.gradle.configuration-cache=true` in
-`gradle.properties`.
-
-The adapter watches routes, conventional `src` and `buildSrc` sources, and
-Gradle build/settings/properties files. Use the `inputs` option to list every
-source or configuration path when a project uses a different layout. Use
-`command`, `bootstrap`, or `artifacts` when its production Gradle command or
-output layout also differs. Use `developmentCommand` and
-`developmentArtifacts` to override the corresponding development settings.
-Custom command or artifact settings use the command path unless a compatible
-`developmentToolingCommand` is also explicitly configured. Set
-`developmentTooling: false` to select the command path directly. If an
-automatic Tooling helper fails, Primate restarts it once and then reports the
-failure; it does not silently switch compilation mechanisms.
-
-The reused connection improves warm development builds, but does not make
-Kotlin compilation instantaneous. In a matched 0.45 fixture run using the same
-Gradle 9.2.1 distribution, cache, project, executable task, and host, five warm
-route edits through Tooling took 2.5–3.6 seconds (2.53-second median). Five
-edits through an ordinary warmed Gradle CLI/daemon took 3.7–4.3 seconds
-(3.87-second median). Tooling saved about 1.34 seconds at the median in this
-run. Cold starts took 27.3 seconds through Tooling and 24.0 seconds through the
-CLI; graceful shutdown took 0.82 seconds and 0.02 seconds respectively. The
-Tooling helper used about 213 MB RSS, in addition to roughly 522 MB for its
-Gradle provider and 1007 MB for the Kotlin compiler daemon. The warmed CLI used
-roughly 501 MB and 960 MB for its corresponding daemons. These measurements are
-environment specific; project size, Gradle configuration, caches, and the
-installed JDK will change them.
+For a nonstandard project layout, use `inputs` to specify watched paths and
+`command`, `bootstrap`, or `artifacts` to customize the build. Use
+`developmentCommand` and `developmentArtifacts` for development-specific
+overrides. Custom commands or artifacts use the command path unless you also
+configure `developmentToolingCommand`; set `developmentTooling: false` to use
+the command path directly.
 
 ## Routes
 
@@ -123,9 +90,8 @@ fun main() {
 }
 ```
 
-This file serves `/extended-route`. Route paths use Primate's shared lowercase
-filesystem policy: no Kotlin-specific aliases or case conversion are added.
-Dynamic directories work normally; for example,
+This file serves `/extended-route`. Route paths follow Primate's lowercase
+filesystem policy. For example,
 `routes/users/[id]/Index.kt` matches `/users/42`.
 
 `Route` supports `get`, `post`, `put`, `delete`, `patch`, `head`, `connect`,
@@ -170,19 +136,16 @@ See the [cross-language response examples](/docs/responses) for equivalent
 Go, Python, Ruby, Kotlin, and JS/TS routes.
 
 Return strings, booleans, numbers, lists, maps with string keys, or `null`.
-These become normal Primate responses. Kotlin `Long` and `ULong` values must fit
-JavaScript's safe integer range.
+These become normal Primate responses. Keep Kotlin `Long` and `ULong` values
+within JavaScript's safe integer range.
 
 The Kotlin SDK supports explicit abort, binary, error, JSON, null, redirect,
-SSE, text, view, and WebSocket responses. SSE sources and WebSocket callbacks
-use live handles across the Wasm boundary; Core owns the actual stream and
-socket transport. `Response.Page(props, options)` renders the page collocated
-with the current route, such as `Index.svelte` beside `Index.kt`; both maps
-default to empty. Deferred page props are not available in Kotlin.
-Add the appropriate frontend module (for example, `@primate/svelte`) to the
-app configuration **after** `kotlin()` so the `.kt` route wins when both files
-share the `Index` basename. This does not change existing Kotlin apps unless
-they opt in to collocated pages.
+SSE, text, view, and WebSocket responses. `Response.Page(props, options)`
+renders the page collocated with the current route, such as `Index.svelte`
+beside `Index.kt`. For collocated pages, register the frontend module (for
+example, `@primate/svelte`) **after** `kotlin()` so the `.kt` route handles the
+shared `Index` basename. SSE and WebSocket callbacks stay active while streams
+and sockets are open.
 The SSE callback infers its source type; when storing a source, use
 `Response.SSE.Source`. WebSocket callbacks use `Response.WS.Actions`,
 `Response.WS.Message`, and `Response.WS.Socket`.
@@ -199,9 +162,8 @@ Route.get { Response.View("profile.svelte", mapOf("name" to "Ada")) }
 
 ## Sessions
 
-Session data is an ordinary `Map<String, Any?>`; JSON wire details remain
-internal to the SDK. All operations suspend and must be called from a suspending
-handler.
+Session data is an ordinary `Map<String, Any?>`. Call session operations from a
+suspending handler.
 
 ```kotlin
 Route.post { request ->
@@ -213,11 +175,5 @@ Route.post { request ->
 Available operations are `create`, `get`, `tryGet`, `set`, and `destroy`.
 They use Primate's configured session store and join an active transaction on
 the same database. Rolled-back lifecycle changes do not emit a session cookie.
-
-## Build requirements
-
-Primate 0.45 supports Kotlin 2.4.21, Gradle 9.2.1, JDK 21, and
-`kotlinx-coroutines` 1.11.0. Production route execution is supported on Node,
-Bun, and Deno.
 
 [Documentation]: https://kotlinlang.org/docs/wasm-overview.html

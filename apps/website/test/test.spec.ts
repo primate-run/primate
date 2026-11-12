@@ -169,12 +169,25 @@ test.case("Kotlin backend guide renders setup and route snippets",
     assert(tab.pathname()).equals("/guides/backends/add-a-kotlin-backend");
     assert(document.querySelector("h1.guide-title")?.textContent)
       .equals("Add a Kotlin backend");
+    const rows = [...document.querySelectorAll("main.guide .guide-row")];
+    assert(rows.length).equals(5);
+    for (const [index, heading] of [
+      "1) Install",
+      "2) Configure Gradle",
+      "3) Configure Primate",
+      "4) Write a route",
+    ].entries()) {
+      assert(rows[index + 1]?.querySelector("h3")?.textContent.trim()
+        .startsWith(heading)).true();
+      assert(is.null(rows[index + 1]?.querySelector(".guide-code pre.shiki")))
+        .false();
+    }
     const snippets = [...document.querySelectorAll("main.guide pre.shiki")];
     assert(snippets.length).equals(5);
     for (const text of [
       "@primate/kotlin",
       "mavenCentral()",
-      "run.primate:kotlin:0.14.0",
+      "run.primate:kotlin:0.7.0",
       "modules: [kotlin()]",
       "Route.get",
     ]) {
@@ -1185,7 +1198,7 @@ test.case("update endpoint identifies release lines", async assert => {
   const body: unknown = await current.json();
   assert(is.dict(body)).true();
   if (!is.dict(body)) return;
-  assert(body.current).equals("0.44");
+  assert(body.current).equals("0.45");
   assert(body.to).equals("0.45");
   assert(is.array(body.todos)).true();
   if (!is.array(body.todos)) return;
@@ -1196,6 +1209,10 @@ test.case("update endpoint identifies release lines", async assert => {
     && todo.packages.every(pkg => is.string(pkg) && pkg.length > 0) === true
     && is.string(todo.todo) && todo.todo.trim().length > 0) === true)
     .true();
+
+  const latest = await tab.fetch("/update?from=0.45");
+  assert(latest.status).equals(200);
+  assert(await latest.json()).equals({ current: "0.45", to: null, todos: [] });
 });
 
 test.case("Building combines runtimes and targets before Testing",
@@ -1478,7 +1495,7 @@ test.case("blog epochs preserve dates and newest-first order", async assert => {
   assert(draft >= 0 && previous > draft).true();
 
   for (const [index, iso, date] of [
-    [draft, "2026-11-04", "04 Nov 2026"],
+    [draft, "2026-11-12", "12 Nov 2026"],
     [previous, "2026-11-01", "01 Nov 2026"],
   ] as const) {
     const time = entries[index].querySelector("time");
@@ -1518,8 +1535,29 @@ test.case("the 0.45 draft prioritizes its three main subjects",
       "/api/store#sql-transactions",
       "/docs/kotlin",
       "/docs/building#ios-apps",
+      "/docs/sessions#concurrent-requests",
     ]) {
       assert(is.null(document.querySelector(`a[href="${href}"]`))).false();
+    }
+
+    const sessions = [...document.querySelectorAll("main article .tabbed")]
+      .find(element => element.textContent.includes("Session.create") === true);
+    assert(is.null(sessions)).false();
+    assert([...sessions!.querySelectorAll(".captions button")]
+      .map(button => button.textContent.trim()))
+      .equals(["TypeScript", "Go", "Kotlin", "Python", "Ruby"]);
+    assert(sessions?.querySelectorAll("pre.shiki").length).equals(5);
+
+    const paths = [...document.querySelectorAll("main article table tr")]
+      .map(row => row.textContent.trim());
+    for (const [source, path] of [
+      ["Route.js", "/route"],
+      ["ExtendedRoute.kt", "/extendedroute"],
+      ["extended-route/Index.kt", "/extended-route"],
+    ]) {
+      assert(paths.some(row => row.includes(source) === true
+        && row.includes(path) === true))
+        .true();
     }
   });
 

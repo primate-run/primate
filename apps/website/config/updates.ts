@@ -9,7 +9,7 @@ type Updates = {
 };
 
 const updates: Updates = {
-  current: "0.44",
+  current: "0.45",
   transitions: {
     "0.44": {
       to: "0.45",
@@ -26,6 +26,12 @@ const updates: Updates = {
         {
           packages: ["primate"],
           todo: "Replace `primate/config` imports with `primate/app`.",
+        },
+        {
+          packages: ["@primate/postgresql"],
+          todo: "Replace `db.client.array(values)` with `values` in raw "
+            + "postgres.js queries; cast the parameter when its array type "
+            + "cannot be inferred (for example, `::int[]`).",
         },
         {
           packages: ["primate"],

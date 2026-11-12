@@ -586,10 +586,9 @@ and balance update together:
 
 [s=transactions/withdrawal-route]
 
-Only `db.transaction()` starts a transaction. Primate does not automatically
-start one for a request or store operation. Every store using that exact
+`db.transaction()` opens a scoped transaction. Every store using that exact
 database instance in the current asynchronous context routes its reads,
-relations, writes, batches, generated keys, and sequences through the pinned
+relations, writes, batches, and generated keys through the pinned
 transaction executor. Schema creation, deletion, introspection, and alteration
 are outside this contract.
 
@@ -599,11 +598,10 @@ automatically: uncommitted work is rolled back and that rollback is awaited;
 committed work is never rolled back. `end()` is idempotent, so calling it
 explicitly before async disposal is safe.
 
-Returning `409` from the example without committing causes async disposal to
-await rollback and release the lock before the handler completes. A rejected
-insert or update follows the same rollback path before application error
-handling. The successful path commits before returning `201`; committing the
-database and delivering the HTTP response are not one atomic operation.
+An early return or an error leaves the example's transaction
+uncommitted. Async disposal then waits for rollback and lock release before the
+handler completes or application error handling begins. Once committed, the
+SQL changes remain durable even if HTTP delivery later fails.
 
 Nested transactions for the same database instance reject with
 `transaction_nested`, including sibling work inherited through the same

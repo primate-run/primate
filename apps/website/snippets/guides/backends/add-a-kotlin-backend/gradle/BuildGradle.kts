@@ -16,7 +16,7 @@ kotlin {
     kotlin.srcDir("routes")
     kotlin.srcDir(".primate-kotlin/src")
     dependencies {
-      implementation("run.primate:kotlin:0.14.0")
+      implementation("run.primate:kotlin:0.7.0")
       implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     }
   }

@@ -169,7 +169,7 @@ default to an empty object. Calling the returned function outside a matched
 route/layout context throws a page-context diagnostic.
 Go, Python, Ruby, and Kotlin return their SDK's page descriptor with props
 and optional view options; Core still selects the current route's frontend page.
-Their props must be JSON-serializable, and deferred page props remain JS/TS only.
+Their props must be JSON-serializable.
 
 [s=responses/page/simple]
 
@@ -254,8 +254,7 @@ Initial document rendering awaits it. Client navigation sends immediate props
 first and resolves or rejects the deferred prop through the streamed navigation
 response. The wrapper observes rejection early without changing the promise
 consumed by rendering.
-This helper is for JS/TS page and layout props; the foreign SDKs do not yet
-support deferred page props.
+Use this helper with JS/TS page and layout props.
 
 ## `Deferred`
 

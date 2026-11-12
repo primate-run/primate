@@ -1,6 +1,25 @@
 # @primate/core changelog
 
-## 0.14.0-pre (unreleased)
+## 0.14.0 (2026-11-12)
+
+- Added scoped SQL Store transactions with explicit commit/rollback and held
+  locks for PostgreSQL, MySQL, Oracle, and SQLite. SQLite uses a database-wide
+  write fence rather than row-level locks; other Store drivers do not support
+  the transaction API.
+- Session operations now await Store-backed reads and writes, including inside
+  active transactions. Request context follows asynchronous handlers and
+  coroutine/Promise continuations.
+- Added lowercased route identity and collision detection across backends,
+  explicit page responses for non-JS backends, and live SSE/WebSocket response
+  handling at the Core boundary.
+- Removed automatic Store `.sequence()` fields. Preserve durable high-water
+  sequence values before switching to application-managed numbering.
+- Added the in-process application test boundary, native iOS build support,
+  and stricter route-hook and native-add-on validation.
+- Direct `@primate/core/db` consumers must import `sql_placeholders` and
+  `replace_sql_parameters` from its default aggregate; the runtime `Code` value
+  on `@primate/core/db/errors` is now `errors.Code` on its default aggregate.
+  The named `Code` type remains available.
 
 ### Keep generated route integration private
 
