@@ -1,3 +1,4 @@
+import go_release from "../config/go-release.ts";
 import test from "@primate/test";
 import env from "@rcompat/env";
 import fs from "@rcompat/fs";
@@ -241,6 +242,63 @@ test.case("Go module proxy uses Repopack release discovery", async assert => {
   const invalid = await tab.fetch("/primate.run/go/@v/current.zip");
   assert(invalid.status).equals(404);
 });
+
+test.case("Go module proxy resolves the public stable channel by number",
+  async assert => {
+    const channels = "https://repopack.com/api/v0/projects/primate/releases"
+      + "/products/primate-go/channels";
+    const requests: string[] = [];
+    const artifacts = [
+      { name: "primate.run/go/@v/list", url: "/go-list" },
+      { name: "primate.run/go/@latest", url: "/go-latest" },
+    ];
+    const fetcher: typeof fetch = async input => {
+      const url = String(input);
+      requests.push(url);
+      if (url === channels) return Response.json({
+        channels: [{ id: 2, name: "preview" }, { id: 7, name: "stable" }],
+      });
+      if (url === `${channels}/id-7`) return Response.json({
+        release: { artifacts },
+      });
+      if (url === "https://repopack.com/go-list") {
+        return new Response("v0.7.0\n");
+      }
+      if (url === "https://repopack.com/go-latest") {
+        return new Response('{"Version":"v0.7.0"}');
+      }
+      throw new Error(`unexpected release request: ${url}`);
+    };
+
+    const list = await go_release.current(
+      "primate.run/go/@v/list", "text/plain", fetcher,
+    );
+    assert(list?.status).equals(200);
+    assert(await list!.text()).equals("v0.7.0\n");
+    assert(list!.headers.get("cache-control")).equals("public, max-age=60");
+
+    const latest = await go_release.current(
+      "primate.run/go/@latest", "application/json", fetcher,
+    );
+    assert(latest?.status).equals(200);
+    assert(await latest!.json()).equals({ Version: "v0.7.0" });
+    assert(requests).equals([
+      channels, `${channels}/id-7`, "https://repopack.com/go-list",
+      channels, `${channels}/id-7`, "https://repopack.com/go-latest",
+    ]);
+
+    const missing = await go_release.current(
+      "primate.run/go/@latest", "application/json",
+      async () => Response.json({ channels: [] }),
+    );
+    assert(missing).equals(null);
+
+    const unavailable = await go_release.current(
+      "primate.run/go/@latest", "application/json",
+      async () => new Response("upstream error", { status: 503 }),
+    );
+    assert(unavailable?.status).equals(502);
+  });
 
 test.case("API overview links every public reference", async assert => {
   await using tab = await browser.open();
