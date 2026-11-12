@@ -117,23 +117,23 @@ deployment. A reviewed task or passing dry run is not publication approval.
 
 ## 2. Start the next development cycle
 
-Only **after** the release completes, create a separate reviewed task from its
-merged target branch with `rp task create --title "Start the Primate X.(Y+1)
-development cycle" --file /path/to/task.md --take`.
+After the release is complete, create a **separate reviewed task** from the
+merged target branch. This is a version-and-draft handoff, **not** another
+release-candidate verification run:
 
-- [ ] Confirm merged SHA and registry versions; leave stable refs untouched.
-      Advance `primate` and each other versioned workspace from **its own**
-      released version to its next minor `.0-pre`, including private workspaces.
-      Review `flog bump --help` and the registry-backed dry run; apply only the
-      reviewed transitive repairs with `flog bump --yes --json`, run `flog lock`
-      and verify all manifests, ranges and lock records. Do not publish.
-- [ ] Create the next release blog draft with author metadata and today's Unix
-      seconds `epoch` (to sort first), title `Primate VERSION: XXX, YYY and ZZZ`,
-      the quickstart callout, and three matching placeholder headings. These
-      are **not** release claims; replace them with verified highlights as work
-      merges.
-- [ ] Leave `apps/website/config/updates.ts` on the latest **shipped** line;
-      neither add a speculative transition nor advance `current` for `-pre`.
-      Run focused builds/lint and the package build graph, submit for review,
-      and record Flog version and checks. Do not publish, tag, deploy, modify a
-      release branch or publish the placeholder draft.
+1. Set `primate` and each other versioned workspace, including private ones,
+   to the next minor `.0-pre` from **its own** released version. Review
+   `flog bump --dry-run --json`, apply only the intended workspace repairs with
+   `flog bump --yes --json`, and confirm `flog lock` is up to date. Stop if the
+   plan includes unexpected changes.
+2. Add the next blog **placeholder** with author, today's Unix-seconds `epoch`,
+   a quickstart callout, and three matching title/section placeholders. Do not
+   claim features before they merge.
+3. Keep `apps/website/config/updates.ts` on the latest **shipped** line; add no
+   speculative transition. Check `git diff --check`, record the Flog version,
+   and submit for review. A version-and-Markdown-only task needs no package/app
+   build or test suite. If code changes are necessary, run only the focused
+   checks for that code; do not turn the handoff into a full release gate.
+
+Do not publish, tag, deploy, modify a stable branch, or publish the placeholder
+draft in this task.
