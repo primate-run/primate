@@ -1,6 +1,6 @@
 ---
 title: Release 0.30: Windows support, new path parameter style and other improvements
-epoch: 1708854056000
+epoch: 1708854056
 author: terrablue
 ---
 Today we're announcing the availability of the Primate 0.30 preview release.

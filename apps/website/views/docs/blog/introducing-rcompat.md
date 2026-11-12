@@ -1,6 +1,6 @@
 ---
 title: Introducing rcompat
-epoch: 1712966964000
+epoch: 1712966964
 author: terrablue
 ---
 Today we're officially introducing rcompat, a JavaScript interoperability

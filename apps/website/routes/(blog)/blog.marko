@@ -14,7 +14,7 @@ export interface Input {
 }
 
 static function iso(epoch: number) {
-  return new Date(epoch).toISOString().slice(0, 10);
+  return new Date(epoch * 1000).toISOString().slice(0, 10);
 }
 
 <Header title="Blog"/>

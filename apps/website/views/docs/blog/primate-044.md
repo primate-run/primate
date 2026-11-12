@@ -1,6 +1,6 @@
 ---
 title: Primate 0.44: guided upgrades, earlier route checks and JSON dictionaries
-epoch: 1793534400000
+epoch: 1793534400
 author: terrablue
 ---
 

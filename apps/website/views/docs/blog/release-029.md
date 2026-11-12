@@ -1,6 +1,6 @@
 ---
 title: Release 0.29: Angular and Marko, MySQL, WebSockets and Server-Sent Events
-epoch: 1707519387000
+epoch: 1707519387
 author: terrablue
 ---
 Today we're announcing the availability of the Primate 0.29 preview release.

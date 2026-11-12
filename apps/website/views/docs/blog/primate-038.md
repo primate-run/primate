@@ -1,6 +1,6 @@
 ---
 title: Primate 0.38: The route is the contract
-epoch: 1777628817000
+epoch: 1777628817
 author: terrablue
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: Release 0.22: Solid and Markdown support, build transformations
-epoch: 1692880155000
+epoch: 1692880155
 author: terrablue
 ---
 Today we're announcing the availability of the Primate 0.22 preview release.

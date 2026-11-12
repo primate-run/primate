@@ -1,6 +1,6 @@
 ---
 title: "Primate 0.45: SQL transactions, Kotlin backend and iOS apps"
-epoch: 1793793600000
+epoch: 1793793600
 author: terrablue
 ---
 

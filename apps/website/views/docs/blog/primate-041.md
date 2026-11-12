@@ -1,6 +1,6 @@
 ---
 title: Primate 0.41: Isolated client bundles, programmable navigation and production migrations
-epoch: 1790683200000
+epoch: 1790683200
 author: terrablue
 ---
 

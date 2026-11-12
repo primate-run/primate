@@ -1,6 +1,6 @@
 ---
 title: Primate 0.43: diamond migrations, deferred navigation and direct SQL
-epoch: 1793016000000
+epoch: 1793016000
 author: terrablue
 ---
 

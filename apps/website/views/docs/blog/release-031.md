@@ -1,6 +1,6 @@
 ---
 title: Release 0.31: new hot reload, projections and sorting in stores, new router
-epoch: 1714841883000
+epoch: 1714841883
 author: terrablue
 ---
 Today we're announcing the availability of the Primate 0.31 preview release.

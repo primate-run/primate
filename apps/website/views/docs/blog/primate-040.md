@@ -1,6 +1,6 @@
 ---
 title: Primate 0.40: Route pages, store enums, async schemas and events
-epoch: 1783861841000
+epoch: 1783861841
 author: terrablue
 ---
 

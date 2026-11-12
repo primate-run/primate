@@ -1,6 +1,6 @@
 ---
 title: Primate 0.33: Everything is typed, Grain backend and new website
-epoch: 1759064876000
+epoch: 1759064876
 author: terrablue
 ---
 

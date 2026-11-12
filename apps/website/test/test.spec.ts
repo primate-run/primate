@@ -1460,6 +1460,32 @@ test.case(
   },
 );
 
+test.case("blog epochs preserve dates and newest-first order", async assert => {
+  await using tab = await browser.open();
+  await tab.goto("/blog");
+  const { document } = tab.window;
+  const entries = [...document.querySelectorAll<HTMLAnchorElement>(
+    ".blog .entries .entry > a",
+  )];
+  const draft = entries.findIndex(entry =>
+    entry.getAttribute("href") === "/blog/primate-045");
+  const previous = entries.findIndex(entry =>
+    entry.getAttribute("href") === "/blog/primate-044");
+  assert(draft >= 0 && previous > draft).true();
+
+  for (const [index, iso, date] of [
+    [draft, "2026-11-04", "04 Nov 2026"],
+    [previous, "2026-11-01", "01 Nov 2026"],
+  ] as const) {
+    const time = entries[index].querySelector("time");
+    assert(time?.getAttribute("datetime")).equals(iso);
+    assert(time?.textContent.trim()).equals(date);
+    const post = await tab.fetch(entries[index].getAttribute("href")!);
+    assert(post.status).equals(200);
+    assert(await post.text()).includes(date);
+  }
+});
+
 test.case("the 0.45 draft prioritizes its three main subjects",
   async assert => {
     await using tab = await browser.open();

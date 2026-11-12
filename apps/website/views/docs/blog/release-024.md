@@ -1,6 +1,6 @@
 ---
 title: Release 0.24: Native Bun support
-epoch: 1695477283000
+epoch: 1695477283
 author: terrablue
 ---
 Today we're announcing the availability of the Primate 0.24 preview release.

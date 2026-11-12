@@ -4,8 +4,8 @@ const format: Intl.DateTimeFormatOptions = {
   year: "numeric",
 };
 
-const date = (epoch: string) =>
-  new Date(epoch).toLocaleDateString("en-AU", format);
+const date = (epoch: number) =>
+  new Date(epoch * 1000).toLocaleDateString("en-AU", format);
 const date_time = { date, format };
 
 export default date_time;

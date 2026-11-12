@@ -1,6 +1,6 @@
 ---
 title: Release 0.21: More stores, error routes, liveview, `create primate`, and new website
-epoch: 1690660448000
+epoch: 1690660448
 author: terrablue
 ---
 Today we're announcing the availability of the Primate 0.21 preview release.

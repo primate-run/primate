@@ -1,6 +1,6 @@
 ---
 title: Release 0.28: TypeScript/Ruby routes, Web Components, uploading files
-epoch: 1706390221000
+epoch: 1706390221
 author: terrablue
 ---
 Today we're announcing the availability of the Primate 0.28 preview release.

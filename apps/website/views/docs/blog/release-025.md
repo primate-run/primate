@@ -1,6 +1,6 @@
 ---
 title: Release 0.25: Native Deno support, I18N for Svelte/React/Solid
-epoch: 1698532413000
+epoch: 1698532413
 author: terrablue
 ---
 Today we're announcing the availability of the Primate 0.25 preview release.

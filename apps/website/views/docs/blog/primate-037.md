@@ -1,6 +1,6 @@
 ---
 title: Primate 0.37: Revised modules, database migrations, and typed environment access
-epoch: 1775308984000
+epoch: 1775308984
 author: terrablue
 ---
 
@@ -523,4 +523,3 @@ us on [GitHub].
 [discord]: https://discord.gg/RSg4NNwM4f
 [GitHub]: https://github.com/primate-run/primate
 [upcoming features]: https://github.com/primate-run/primate/milestone/10
-

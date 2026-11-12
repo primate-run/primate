@@ -1,6 +1,6 @@
 ---
 title: Release 0.32: Primate Native, support for Voby and Eta frontends
-epoch: 1722815387000
+epoch: 1722815387
 author: terrablue
 ---
 Today we're announcing the availability of the Primate 0.32 preview release.

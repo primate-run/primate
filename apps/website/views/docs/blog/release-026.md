@@ -1,6 +1,6 @@
 ---
 title: Release 0.26: Go Wasm routes, live reload, and HTMX extensions
-epoch: 1699820750000
+epoch: 1699820750
 author: terrablue
 ---
 Today we're announcing the availability of the Primate 0.26 preview release.

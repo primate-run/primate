@@ -1,6 +1,6 @@
 ---
 title: Release 0.23: Handlebars support, transactions, bundler code splitting
-epoch: 1694873522000
+epoch: 1694873522
 author: terrablue
 ---
 Today we're announcing the availability of the Primate 0.23 preview release.

@@ -1,6 +1,6 @@
 ---
 title: Testing TypeScript monorepos without a build step with `@rcompat/test` and `proby`
-epoch: 1775242664000
+epoch: 1775242664
 author: terrablue
 ---
 Primate relies on rcompat, a JS standard library that unifies divergent runtime

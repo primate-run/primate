@@ -42,7 +42,8 @@ branch; submit for review, never merge locally.
 
 - [ ] Finalize the release post against the merged diff, documentation and
       rendered preview. Verify examples, links, actual release date, quickstart
-      callout and three title highlights in the same order as their headings.
+      callout, Unix-seconds `epoch` frontmatter and three title highlights in
+      the same order as their headings.
       Update affected guides and package-owned changelogs. In
       `apps/website/config/updates.ts`, preserve supported transitions, include
       only actionable upgrade steps (or an empty list), and advance `current`
@@ -126,10 +127,11 @@ development cycle" --file /path/to/task.md --take`.
       Review `flog bump --help` and the registry-backed dry run; apply only the
       reviewed transitive repairs with `flog bump --yes --json`, run `flog lock`
       and verify all manifests, ranges and lock records. Do not publish.
-- [ ] Create the next release blog draft with author metadata and today's epoch
-      (to sort first), title `Primate VERSION: XXX, YYY and ZZZ`, the quickstart
-      callout, and three matching placeholder headings. These are **not**
-      release claims; replace them with verified highlights as work merges.
+- [ ] Create the next release blog draft with author metadata and today's Unix
+      seconds `epoch` (to sort first), title `Primate VERSION: XXX, YYY and ZZZ`,
+      the quickstart callout, and three matching placeholder headings. These
+      are **not** release claims; replace them with verified highlights as work
+      merges.
 - [ ] Leave `apps/website/config/updates.ts` on the latest **shipped** line;
       neither add a speculative transition nor advance `current` for `-pre`.
       Run focused builds/lint and the package build graph, submit for review,

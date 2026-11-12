@@ -1,6 +1,6 @@
 ---
 title: Primate 0.35: Server hot reload, standalone builds, server-client type safety
-epoch: 1763984643000
+epoch: 1763984643
 author: terrablue
 ---
 
