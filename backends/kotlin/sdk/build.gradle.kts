@@ -36,12 +36,18 @@ val javadocJar by tasks.registering(Jar::class) {
   from("docs")
 }
 
+val wasmJsJavadocJar by tasks.registering(Jar::class) {
+  archiveBaseName = "kotlin-wasm-js"
+  archiveClassifier = "javadoc"
+  from("docs")
+}
+
 val releaseRevision =
   providers.environmentVariable("PRIMATE_RELEASE_REVISION").orElse("HEAD")
 
 publishing {
   publications.withType<MavenPublication>().configureEach {
-    artifact(javadocJar)
+    artifact(if (name == "wasmJs") wasmJsJavadocJar else javadocJar)
     pom {
       name = "Primate Kotlin SDK"
       description = "Kotlin/Wasm backend SDK for Primate"
