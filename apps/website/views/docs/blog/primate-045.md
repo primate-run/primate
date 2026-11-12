@@ -273,8 +273,9 @@ but emits a deprecation each time its factory is called. Ordinary builds report
 that use and continue, while `primate build --strict` fails when configuration
 evaluation calls the deprecated factory.
 
-You can also import the `AppFacade` type from `primate/app` for typed helpers.
-The existing `primate/AppFacade` type import continues to work.
+The `primate/AppFacade` type-only entrypoint is removed. Replace
+`import type AppFacade from "primate/AppFacade"` with
+`import type { AppFacade } from "primate/app"` for typed helpers.
 
 [API overview]: /api
 [quickstart]: /docs/quickstart

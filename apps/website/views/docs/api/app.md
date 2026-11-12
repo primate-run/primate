@@ -271,8 +271,7 @@ migration database types. Prefer importing your configured instance; use
 `AppFacade` for annotations and helper signatures when appropriate.
 For a configured facade, `typeof configured` retains the inferred types;
 explicit `AppFacade<P, I, D>` type arguments can describe a helper's expected
-environment, localization and migration database. The existing
-`import type AppFacade from "primate/AppFacade"` remains available.
+environment, localization and migration database.
 
 ## `AppFacade`
 

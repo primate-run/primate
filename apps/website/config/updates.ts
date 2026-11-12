@@ -19,6 +19,8 @@ const updates: Updates = {
           + "direct methods remain as deprecated aliases.",
         "Replace application configuration imports from primate/config with "
           + "primate/app.",
+        "Replace import type AppFacade from primate/AppFacade with "
+          + "import type { AppFacade } from primate/app.",
         "Remove backend SDK Pema imports and replace request-bag parsing "
           + "with explicit value access and application validation.",
         "Upgrade Python backend environments to Python 3.14 or later and "

@@ -1,7 +1,6 @@
 import core from "@primate/core";
 import app from "primate/app";
 import type { AppFacade } from "primate/app";
-import type LegacyFacade from "primate/AppFacade";
 import legacy from "primate/config";
 import test from "@rcompat/test";
 import sqlite from "@primate/sqlite";
@@ -11,8 +10,7 @@ const typecheck = (_: () => void) => {};
 
 typecheck(() => {
   const defaults: AppFacade = app();
-  const compatible: LegacyFacade = defaults;
-  void compatible;
+  void defaults;
 
   const configured = app({
     client: { partitions: { public: "/" }, routes: { "/": "public" } },

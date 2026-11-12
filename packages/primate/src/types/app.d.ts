@@ -4,7 +4,7 @@ declare module "app:views" {
 }
 
 declare module "$:app" {
-  import type AppFacade from "primate/AppFacade";
+  import type { AppFacade } from "primate/app";
   const facade: AppFacade;
   export default facade;
 }
