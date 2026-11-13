@@ -156,11 +156,15 @@
   `master`. The release task must still audit the complete merged diff for
   omissions.
 - When a change may require user action during upgrade, review
-  `apps/website/config/updates.ts` and record the proposed actionable step in
-  the task and draft release guidance while developing the change. Do not expose
-  a speculative transition. Keep the live `current` value on the latest shipped
-  release until the actual release task; that task finalizes transitions against
-  the release blog and merged code.
+  `apps/website/config/updates.ts` and record actionable steps in the task and
+  draft release guidance. Prepare the corresponding next-release transitions
+  on `master` as part of the change; they need not wait for the release task.
+  `master` is development, not the source served at `https://primate.run`.
+  A future transition on `master` is not, by itself, premature stable exposure
+  or a review blocker, even when `current` still names the latest shipped line.
+  On the stable deployment source branch, keep `current` and transitions aligned
+  with shipped releases until the actual release task. That task finalizes
+  transitions against the release blog and merged code before stable deployment.
 
 ## Website deployment
 
@@ -171,6 +175,10 @@
 - The separate development app is `web-master` at
   `https://primate-master.repopack.app`; it tracks `master` and is not the
   stable release deployment target.
+- Before claiming a change exposes unreleased behavior on `primate.run`, check
+  the task's target branch and the stable app's configured source branch with
+  `rp --json app info web`. Do not equate code merged into `master` or served by
+  `web-master` with a stable deployment.
 - Its Containerfile is `apps/website/Containerfile`.
 - If deploying a stable release, ensure the `web` source branch contains the
   Containerfile, run `rp app deploy web`, verify its configured Repopack address,
