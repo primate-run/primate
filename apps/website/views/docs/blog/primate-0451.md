@@ -84,6 +84,11 @@ This maintenance line also includes the Go module proxy discovery correction
 and API documentation corrections merged after 0.45.0. It does not change the
 Go/Python/Ruby/Kotlin SDK compatibility line or require new SDK publications.
 
+## Acknowledgements
+
+The Primate team would like to thank [theskillwithin](https://github.com/theskillwithin)
+for reporting these security issues.
+
 ## Update dependencies and lockfiles
 
 The npm patch versions are:
