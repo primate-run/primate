@@ -460,6 +460,10 @@ test.case("Store API matches the public application surface", async assert => {
     "main article pre a.api-type",
   )) {
     const href = link.getAttribute("href")!;
+    if (href === "https://js.stdlib.run/api/type#dict") {
+      assert(link.textContent).equals("Dict");
+      continue;
+    }
     assert(/^(#|\/api\/store#)/.test(href)).true();
     assert(is.null(document.querySelector(new URL(link.href).hash))).false();
   }
@@ -1222,8 +1226,8 @@ test.case("Test Application API exposes the public in-process harness",
       assert(ids.has(new URL(link.href).hash.slice(1))).true();
     }
     const article = document.querySelector("main article")!.textContent;
-    assert(article).includes("It is distinct from the");
-    assert(article).includes("@primate/test package");
+    assert(article).includes("builds an application in testing mode");
+    assert(article).includes("The test application returned by test()");
     assert(is.null(document.querySelector(
       'main article a[href="/docs/testing"]',
     ))).false();

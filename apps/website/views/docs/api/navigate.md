@@ -49,7 +49,7 @@ await navigate("/projects/42", { replace: true });
 
 ## `NavigateOptions`
 
-Named type export accepted by [`navigate()`](#navigate).
+Options accepted by [`navigate()`](#navigate).
 
 ```ts
 type NavigateOptions = {
@@ -122,7 +122,7 @@ listener again.
 
 ## `NavigationListener`
 
-Named type export used by [`navigate.after()`](#navigate-after).
+Listener passed to [`navigate.after()`](#navigate-after).
 
 ```ts api-types
 type NavigationListener = (
@@ -134,7 +134,7 @@ Listeners run synchronously from the `primate:navigation-end` browser event.
 
 ## `NavigationEventDetail`
 
-Named completion payload type.
+Details passed to navigation listeners after a view change.
 
 ```ts api-types
 type NavigationEventDetail = {
@@ -154,7 +154,7 @@ type NavigationEventDetail = {
 type NavigationSource = "form" | "history" | "navigate" | "refresh";
 ```
 
-Named type export. Enhanced forms report `"form"`, Back/Forward reports
+Enhanced forms report `"form"`, Back/Forward reports
 `"history"`, links and direct `navigate()` calls report `"navigate"`, and
 successful refreshes report `"refresh"`.
 

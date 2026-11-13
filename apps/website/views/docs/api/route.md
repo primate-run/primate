@@ -12,9 +12,8 @@ server endpoint.
 import route from "primate/route";
 ```
 
-The supporting names on this page describe the inferred public contract; they
-are not additional named exports from `primate/route`. See the
-[Routing guide](/docs/routing) for filesystem conventions and walkthroughs.
+See the [Routing guide](/docs/routing) for filesystem conventions and
+walkthroughs.
 
 ## `route()`
 

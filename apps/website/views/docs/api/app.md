@@ -4,8 +4,8 @@ title: App API
 
 # App API
 
-`primate/app` validates application configuration and returns the
-application facade exported by `config/app.ts`.
+`primate/app` creates an application facade from your configuration. Export the
+result from `config/app.ts` to use it throughout your app.
 
 ```ts
 import app from "primate/app";
@@ -27,16 +27,11 @@ function app<
 >(input?: ConfigInput<P, I, T, D>): AppFacade<P, I, D>;
 ```
 
-**Parameters:** `input` is optional and defaults to `{}`. Pema validates it,
-applies defaults, and rejects invalid values. `http.timeout` is explicitly
-closed and rejects unknown members.
+**Parameters:** Optional configuration. Omitted settings use their defaults.
+Invalid input throws a validation error.
 
-**Returns:** An [`AppFacade<P, I, D>`](#appfacade) preserving the
-inferred environment, localization, and migration-database types.
-
-**Throws:** A Pema parse error for invalid configuration. Removed
-`db.migrations.autoapply`, `client.groups`, and numeric `http.timeout` forms
-produce migration diagnostics instead of being ignored.
+**Returns:** An [`AppFacade<P, I, D>`](#appfacade) with the inferred environment,
+localization, and migration-database types.
 
 ```ts
 // config/app.ts
@@ -49,18 +44,15 @@ export default app({
 
 ## `ConfigInput`
 
-`ConfigInput` is an inferred supporting type, not a named export from
-`primate/app`. The following expanded shape represents the current public
-input contract; generic refinements preserve partition, environment, i18n, and
-database inference.
-
-`primate/config` remains a deprecated compatibility entrypoint. Calling its
-factory emits a diagnostic directing applications to `primate/app`; it
-otherwise uses the same implementation and validation behavior.
+The following shape summarizes the configuration accepted by `app()`.
+TypeScript infers partition names, environment values, localization, and the
+migration database from your input.
 
 ```ts api-types
 type ConfigInput<P, I, T, D> = {
-  build?: { external?: string[] };
+  build?: {
+    external?: string[];
+  };
   conditions?: string[];
   client?: {
     partitions: T;
@@ -76,16 +68,26 @@ type ConfigInput<P, I, T, D> = {
       request?: number;
       headers?: number;
     };
-    ssl?: { cert?: string; key?: string };
-    static?: { root?: string };
+    ssl?: {
+      cert?: string;
+      key?: string;
+    };
+    static?: {
+      root?: string;
+    };
   };
   livereload?: {
     exclude?: string[];
     host?: string;
     port?: number;
   };
-  migrations?: { table: string; db: D };
-  env?: { schema?: ObjectType<P> };
+  migrations?: {
+    table: string;
+    db: D;
+  };
+  env?: {
+    schema?: ObjectType<P>;
+  };
   i18n?: I;
   loaders?: Record<string, "file">;
   entrypoints?: Record<string, string>;
@@ -96,7 +98,9 @@ type ConfigInput<P, I, T, D> = {
 ## `input.build.external`
 
 ```ts
-build?: { external?: string[] };
+build?: {
+  external?: string[];
+};
 ```
 
 Packages or import paths excluded from the production server bundle. The
@@ -109,8 +113,8 @@ available in the production installation.
 conditions?: string[];
 ```
 
-Additional package export conditions used by client and server builds. The
-default is `[]`; duplicate entries are rejected.
+Additional package export conditions used by client and server builds.
+Defaults to `[]`; entries must be unique.
 
 ## `input.client`
 
@@ -121,10 +125,10 @@ client?: {
 };
 ```
 
-Defines isolated client bundles and maps route prefixes to partition names.
-Both maps are required when `client` is present. Route values are constrained
-to inferred `partitions` keys. The complete prefix and isolation rules are in
-the [Configuration guide](/docs/configuration#client-partitions).
+Defines client partitions and maps route prefixes to partition names. Both
+maps are required when `client` is present, and each route must name a declared
+partition. See [Client partitions](/docs/configuration#client-partitions) for
+prefix and isolation rules.
 
 ## `input.http.csp`
 
@@ -140,8 +144,7 @@ Content-Security-Policy directives. No policy is emitted by default.
 headers?: Record<string, string>;
 ```
 
-Default response headers added while rendering application views. The default
-is no additional headers.
+Default response headers for rendered application views.
 
 ## `input.http.host`
 
@@ -157,8 +160,7 @@ Server host. Defaults to `HOST` from the environment, then `"localhost"`.
 port?: number;
 ```
 
-Unsigned valid TCP port. Defaults to numeric `PORT` from the environment, then
-`6161`.
+TCP port. Defaults to `PORT` from the environment, then `6161`.
 
 ## `input.http.timeout`
 
@@ -170,24 +172,28 @@ timeout?: {
 };
 ```
 
-Optional whole-millisecond network clocks. `inactivity` accepts `0` through
-`255000`; `request` and `headers` accept `0` through `2147483647`. Omitted
-members preserve runtime defaults. Runtime support and interactions are listed
-in the [Configuration guide](/docs/configuration#http-timeout).
+Network timeouts in whole milliseconds. `inactivity` accepts `0`–`255000`;
+`request` and `headers` accept `0`–`2147483647`. Omitted clocks use runtime
+defaults. See [HTTP timeouts](/docs/configuration#http-timeout) for how they
+interact.
 
 ## `input.http.ssl`
 
 ```ts
-ssl?: { cert?: string; key?: string };
+ssl?: {
+  cert?: string;
+  key?: string;
+};
 ```
 
-Certificate and private-key paths. HTTPS is active only when both are defined.
-Both values default to `undefined`.
+Certificate and private-key paths. HTTPS is active when both are set.
 
 ## `input.http.static.root`
 
 ```ts
-static?: { root?: string };
+static?: {
+  root?: string;
+};
 ```
 
 URL root under which files from the application `static` directory are served.
@@ -210,31 +216,35 @@ HTTP port when Primate resolves the live-reload endpoint.
 ## `input.migrations`
 
 ```ts
-migrations?: { table: string; db: DB };
+migrations?: {
+  table: string;
+  db: DB;
+};
 ```
 
-Configures the application migration ledger and preserves `db` in the returned
-facade's migration declaration type. There is no default migration ledger;
-migrations are applied explicitly rather than at server startup.
+Migration ledger table and database. The database type is preserved in
+[`app.migrate()`](#app-migrate) declarations. No ledger is configured by
+default.
 
 ## `input.env.schema`
 
-```ts
-env?: { schema?: ObjectType<EnvSchema> };
+```ts api-types
+env?: {
+  schema?: ObjectType<EnvSchema>;
+};
 ```
 
-Pema object schema for environment values. When present, values are parsed when
-the server facade is attached and [`app.env()`](/api/app#app-env)
-becomes key- and result-typed. The default is no schema.
+Pema object schema for environment values. With a schema, [`app.env()`](#app-env)
+is typed by key and parsed value. Omit it to read untyped environment values.
 
 ## `input.i18n`
 
-```ts
+```ts api-types
 i18n?: I18NConfig;
 ```
 
-Localization configuration. The default is `undefined`, which installs the
-missing-i18n facade. See the [`primate/i18n` API](/api/i18n) and
+Localization configuration. Without it, localization operations are unavailable.
+See the [`primate/i18n` API](/api/i18n) and
 [Internationalization guide](/docs/i18n).
 
 ## `input.loaders`
@@ -266,12 +276,10 @@ must be unique. See the [`Module` API](/api/module#module).
 
 ## Returned application facade
 
-The returned instance preserves the inferred environment, localization and
-migration database types. Prefer importing your configured instance; use
-`AppFacade` for annotations and helper signatures when appropriate.
-For a configured facade, `typeof configured` retains the inferred types;
-explicit `AppFacade<P, I, D>` type arguments can describe a helper's expected
-environment, localization and migration database.
+The value returned by `app()` gives server code access to configuration,
+environment variables, views, and logging. Export it from `config/app.ts`, then
+import it where you need it. Views, the project root, and the logger become
+available when the server starts.
 
 ## `AppFacade`
 
@@ -282,7 +290,7 @@ declare class AppFacade<
   D extends DB = DB,
 > {
   get i18n(): I18NRuntime<I>;
-  config<P extends string>(path: P): ConfigValue<P>;
+  config(path: string): unknown;
   migrate(value: MigrationDeclaration<D>): MigrationDeclaration<D>;
   env<K extends keyof T>(key: K): T[K]["infer"];
   get views(): ViewBag;
@@ -291,31 +299,25 @@ declare class AppFacade<
 }
 ```
 
-`ConfigValue`, `ViewBag`, and `AppLogger` are readable representations of
-inferred supporting contracts; they are not exports from `primate/app`.
-The constructor and framework attachment symbols are internal and are omitted.
-
 ## `app.i18n`
 
 ```ts
 get i18n(): I18NRuntime<I>;
 ```
 
-Localization facade inferred from `input.i18n`. This is the only facade member
-available in browser builds. Without i18n configuration, accessing localization
-operations uses the missing-i18n behavior. See the
-[`primate/i18n` API](/api/i18n) and
+Localization facade inferred from `input.i18n`. Available in both server and
+browser builds. Configure i18n before using its operations. See the
+[translator API](/api/i18n#i18ntranslator) and
 [Internationalization guide](/docs/i18n).
 
 ## `app.config()`
 
 ```ts
-config<P extends string>(path: P): ConfigValue<P>;
+config(path: string): unknown;
 ```
 
-Reads the parsed configuration through a dot-separated path. TypeScript infers
-the result for valid paths, including applied defaults. This method is
-server-only and throws when called from a browser build.
+Reads parsed configuration at a dot-separated path. The result type is inferred
+for known paths; for example, `http.port` returns a number. Server-only.
 
 ```ts
 import app from "@/config/app";
@@ -325,23 +327,22 @@ const port = app.config("http.port"); // number
 
 ## `app.migrate()`
 
-```ts
+```ts api-types
 migrate(
   value: MigrationDeclaration<D>,
 ): MigrationDeclaration<D>;
 ```
 
-Validates and normalizes an application migration declaration while preserving
-the configured migration database type. It requires an eight-character
-lowercase hexadecimal `id`, unique valid parent IDs, and an optional function
-`run`. Invalid declarations throw migration diagnostics. This method is
-server-only and throws in browser builds.
+Validates a migration declaration and preserves the configured database type.
+The `id` and parent IDs must be eight lowercase hexadecimal characters; parent
+IDs must be unique. `run` is optional. Server-only.
 
 ## `MigrationDeclaration`
 
-Supporting input/output type for [`app.migrate()`](#app-migrate).
+Declarations passed to and returned from [`app.migrate()`](#app-migrate) have
+this shape:
 
-```ts
+```ts api-types
 type MigrationDeclaration<D extends DB = DB> = {
   id: string;
   parents: readonly string[];
@@ -355,21 +356,18 @@ type MigrationDeclaration<D extends DB = DB> = {
 env<K extends keyof T>(key: K): T[K]["infer"];
 ```
 
-With [`env.schema`](/api/app#input-env-schema), returns the parsed value for
-a declared key and throws when the key is missing from the parsed environment.
-Without a schema, it reads the named environment value as `unknown`. Invalid
-schema input fails when the server facade is attached. `env()` is server-only
-and throws in browser builds.
+With [`env.schema`](#input-env-schema), returns a typed, parsed value and throws
+if the key is missing. Without a schema, returns the environment value as
+`unknown`. Server-only.
 
 ## `app.views`
 
-```ts
+```ts api-types
 get views(): ViewBag;
 ```
 
-The server's loaded view registry. It becomes available after the application
-facade is attached to the serving app; access before that point throws. This
-property is not available in browser builds.
+Registry of loaded server views. Available after the facade is attached to the
+server; absent in browser builds.
 
 ```ts
 const render = app.views.get<
@@ -379,8 +377,7 @@ const render = app.views.get<
 
 ## `ViewBag`
 
-Framework-owned supporting shape returned by [`app.views`](#app-views). It is
-not exported from `primate/app`.
+[`app.views`](#app-views) exposes loaded views through this registry:
 
 ```ts
 type ViewBag = {
@@ -399,26 +396,25 @@ the current registry.
 
 ## `app.root`
 
-```ts
+```ts api-types
 get root(): FileRef;
 ```
 
-Project-root filesystem reference from `@rcompat/fs`. It becomes available
-after server attachment and throws when used too early. In browser builds the
-getter always throws.
+Project-root filesystem reference from `@rcompat/fs`. Available after the
+facade is attached to the server. Server-only.
 
 ## `app.log`
 
-```ts
+```ts api-types
 get log(): AppLogger;
 ```
 
-Application logger attached to the serving app. It throws before server
-attachment and in browser builds.
+Application logger. Available after the facade is attached to the server.
+Server-only.
 
 ## `AppLogger`
 
-Supporting shape returned by [`app.log`](#app-log).
+[`app.log`](#app-log) provides these logging methods and properties:
 
 ```ts
 type AppLogger = {
@@ -438,21 +434,14 @@ type AppLogger = {
 };
 ```
 
-`trace`, `info`, and `warn` are tagged-template methods and notify registered
-module log hooks even when their level is below the console threshold. `print`
-and `system` write unclassified output. `error()` accepts an unknown thrown
-value.
-
-`deprecate()` reports that an API was actually used and names its supported
-replacement. It emits every time it is called, regardless of the configured log
-level. Calls made while building are also retained as build diagnostics for
-strict-build handling; runtime calls remain warnings and never become failures.
-The `deprecations` snapshot contains only diagnostics attributed to the active
-build. Deprecation log hooks receive the `"deprecation"` level.
+`trace`, `info`, and `warn` are tagged-template methods; registered log hooks
+receive their messages even when the console level hides them. `print` and
+`system` write unclassified output. `error()` accepts a thrown value.
+`deprecate()` reports use of an API and its replacement. `deprecations` contains
+the diagnostics collected in the active build scope.
 
 ## Browser availability
 
-The browser-conditioned `AppFacade` keeps the typed `i18n` getter. `config()`,
-`migrate()`, `env()`, `root`, and `log` throw explicit server-only errors;
-`views` is absent. Do not import server configuration or environment access
-into frontend code.
+In browser builds, `app.i18n` is available. `config()`, `migrate()`, `env()`,
+`root`, and `log` throw server-only errors; `views` is absent. Keep server
+configuration and environment access in server code.

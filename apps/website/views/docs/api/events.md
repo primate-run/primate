@@ -22,8 +22,7 @@ channel<Key, Event>(): EventChannel<Key, Event>;
 ```
 
 Creates an independent channel with no listeners. `Key` determines subscription
-routing and `Event` determines the emitted payload. The entrypoint has no named
-exports; `EventChannel` below is an inferred supporting type.
+routing and `Event` determines the emitted payload.
 
 ## `EventChannel`
 

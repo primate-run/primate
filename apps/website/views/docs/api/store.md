@@ -11,11 +11,8 @@ stores.
 import store from "primate/store";
 ```
 
-The declarations on this page use the same generic names as the implementation.
-`Store`, `StoreInput`, and the other supporting aliases describe the inferred
-public type; they are not additional named exports from `primate/store`. See
-[Types](#types) for their definitions and the [Stores guide](/docs/stores) for
-schema design, migrations, and longer examples.
+See [Types](#types) for schema and result shapes, and the
+[Stores guide](/docs/stores) for schema design, migrations, and longer examples.
 
 ## `store()`
 
@@ -628,8 +625,7 @@ make a batch insert atomic; that does not expose a public scoped transaction.
 
 ## Types
 
-These aliases explain the exact declarations above. They are documentation for
-the inferred `primate/store` surface, not named exports from that module.
+These types describe store inputs, records, relations, and query results.
 
 ## `StoreInput`
 

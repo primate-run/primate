@@ -60,6 +60,10 @@ const toIcon = (id: string) =>
 
 const api_types: Record<string, { href: string; title: string }> = {
   $Set: { href: "#set-t", title: "Fields accepted by Store.update()" },
+  Actions: {
+    href: "https://js.stdlib.run/api/http#actions",
+    title: "WebSocket lifecycle callbacks",
+  },
   AllowedFKType: {
     href: "#allowedpktype",
     title: "Pema types allowed for foreign keys",
@@ -88,13 +92,13 @@ const api_types: Record<string, { href: string; title: string }> = {
     href: "/api/route#clientroute",
     title: "Browser route interface",
   },
+  Dict: {
+    href: "https://js.stdlib.run/api/type#dict",
+    title: "String-keyed record",
+  },
   ConfigInput: {
     href: "/api/app#configinput",
     title: "Application configuration input",
-  },
-  ConfigValue: {
-    href: "/api/app#app-config",
-    title: "Value inferred from a configuration path",
   },
   Deferred: {
     href: "/api/response#deferred",
@@ -103,6 +107,10 @@ const api_types: Record<string, { href: string; title: string }> = {
   DateOperators: {
     href: "#where-t",
     title: "Query operators for datetime fields",
+  },
+  FileRef: {
+    href: "https://js.stdlib.run/api/fs#fileref",
+    title: "Portable filesystem reference",
   },
   ForeignKey: {
     href: "#store-key-foreign",
@@ -119,6 +127,10 @@ const api_types: Record<string, { href: string; title: string }> = {
   I18NTranslator: {
     href: "/api/i18n#i18ntranslator",
     title: "Typed translation facade",
+  },
+  JSONValue: {
+    href: "https://js.stdlib.run/api/type#jsonvalue",
+    title: "JSON-compatible value",
   },
   Module: { href: "/api/module#module", title: "Primate extension module" },
   NavigateOptions: {
@@ -143,12 +155,24 @@ const api_types: Record<string, { href: string; title: string }> = {
   },
   Method: { href: "/api/route#method", title: "Supported HTTP method" },
   ManyRelation: { href: "#relation", title: "To-many relation descriptor" },
+  MaybePromise: {
+    href: "https://js.stdlib.run/api/type#maybepromise",
+    title: "Synchronous or promised value",
+  },
   NumberOperators: {
     href: "#where-t",
     title: "Query operators for number fields",
   },
   OneRelation: { href: "#relation", title: "To-one relation descriptor" },
+  ObjectType: {
+    href: "/docs/pema/objects",
+    title: "Pema object schema",
+  },
   PKV: { href: "#pkv-t", title: "Store primary-key value" },
+  PartialDict: {
+    href: "https://js.stdlib.run/api/type#partialdict",
+    title: "String-keyed record with optional values",
+  },
   PrimaryKey: {
     href: "#store-key-primary",
     title: "Primary-key schema descriptor",
@@ -259,6 +283,10 @@ const api_types: Record<string, { href: string; title: string }> = {
   },
   StoreField: { href: "#storeinput", title: "Store schema field" },
   StoreInput: { href: "#storeinput", title: "Store schema input" },
+  Streamable: {
+    href: "https://js.stdlib.run/api/fs#streamable",
+    title: "Readable stream source",
+  },
   TestApp: {
     href: "/api/test#testapp",
     title: "In-process test application",
@@ -285,6 +313,10 @@ const api_types: Record<string, { href: string; title: string }> = {
   ViewResponse: {
     href: "/api/response#viewresponse",
     title: "Frontend view response factory",
+  },
+  ValidStatus: {
+    href: "https://js.stdlib.run/api/http#validstatus",
+    title: "HTTP status code",
   },
 };
 
