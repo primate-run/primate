@@ -44,6 +44,15 @@ requests. Status and headers are preserved; cancellation is not awaited.
 
 Placeholder for the third verified highlight.
 
+## Buffered request body limits
+
+The body limits shipped in [Primate 0.45.1] are also present in 0.46: **1 MiB**
+for JSON/form/text and **16 MiB total** for multipart/blob by default, with
+HTTP 413 on overflow. When upgrading from a version before 0.45.1, explicitly
+raise `http.body.limit`, `http.body.uploadLimit` or a handler's `limit` if your
+application accepts larger requests. These are buffered-reader limits, not a
+streaming upload API. Direct `request.original` reads bypass them.
+
 ## Type export migration
 
 Import `NavigationOptions` (formerly `NavigateOptions`) from
@@ -63,3 +72,4 @@ Import the database adapter type `DB` from `primate/db` and the localization
 configuration type `I18NConfig` from `primate/i18n`. Both are type-only exports.
 
 [quickstart]: /docs/quickstart
+[Primate 0.45.1]: /blog/primate-0451

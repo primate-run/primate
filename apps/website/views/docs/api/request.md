@@ -61,6 +61,15 @@ See the supported [`Method`](/api/route#method) union.
 
 Content-type-aware access to the incoming body.
 
+JSON, URL-encoded form and text readers are limited to **1 MiB**, and
+multipart/blob readers to **16 MiB** total by default, before decoding and
+validation. Configure `http.body.limit` and
+`http.body.uploadLimit`, or use `route.with({ limit: bytes }, handler)` to
+override a handler's limit. Received bytes are counted independently of
+`Content-Length`; overflow cancels reading and returns HTTP 413. These are
+buffered convenience readers, not streaming uploads. Direct reads through
+`request.original` bypass these limits.
+
 ```ts api-types
 request.body: RequestBody;
 ```

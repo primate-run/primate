@@ -1,6 +1,7 @@
 import type DB from "#db/DB";
 import type I18NConfig from "#i18n/Config";
 import type Module from "#Module";
+import body_limits from "#request/body-limits";
 import env from "@rcompat/env";
 import type { Dict } from "@rcompat/type";
 import type { ObjectType, Parsed } from "pema";
@@ -16,6 +17,12 @@ export default p({
     routes: p.dict(p.string),
   }).optional(),
   http: {
+    body: {
+      limit: p.uint.min(1).max(Number.MAX_SAFE_INTEGER)
+        .default(body_limits.defaults.limit),
+      uploadLimit: p.uint.min(1).max(Number.MAX_SAFE_INTEGER)
+        .default(body_limits.defaults.uploadLimit),
+    },
     csp: p.dict(p.array(p.string)).optional(),
     headers: p.dict().optional(),
     host: p.string.default(() => env.try("HOST") ?? "localhost"),

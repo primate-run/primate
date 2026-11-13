@@ -7,6 +7,7 @@ type MIMEValue = MIME[keyof MIME];
 type BodySchema = Parsed<unknown> | AsyncType;
 
 type RouteOptions = {
+  limit?: number;
   contentType?: MIMEValue;
   body?: BodySchema;
   path?: ObjectType | AsyncType;

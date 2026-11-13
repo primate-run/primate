@@ -449,6 +449,30 @@ test.case("does not observe expected request errors", async assert => {
   assert(events).equals([]);
 });
 
+test.case("body overflow returns 413 without an unexpected-error observation",
+  async assert => {
+    const events: RequestError[] = [];
+    const app = fake(async () => matched({
+      handler: () => { throw E.request_body_too_large(4); },
+    }), events);
+    const response = await route(app as any, request());
+    assert(response.status).equals(413);
+    assert(await response.json()).equals({
+      error: "request body exceeds 4 bytes",
+    });
+    assert(response.headers.get("connection")).equals(null);
+    assert(events).equals([]);
+  });
+
+test.case("body overflow in a handle hook also returns 413", async assert => {
+  const events: RequestError[] = [];
+  const app = fake(async () => matched(), events);
+  app.handle_hooks = [async () => { throw E.request_body_too_large(8); }];
+  const response = await handle(app as any, request());
+  assert(response.status).equals(413);
+  assert(events).equals([]);
+});
+
 test.case("observer context reaches the error route", async assert => {
   const events: RequestError[] = [];
   let correlation: string | undefined;

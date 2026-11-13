@@ -1744,6 +1744,22 @@ test.case("transaction examples render as route handlers", async assert => {
   }
 });
 
+test.case("published security post preserves credit and lockfile guidance",
+  async assert => {
+    await using tab = await browser.open();
+    const post = await tab.fetch("/blog/primate-0451");
+    assert(post.status).equals(200);
+    await tab.goto("/blog/primate-0451");
+    assert(tab.get('a[href="https://github.com/theskillwithin"]').exists())
+      .true();
+    const text = tab.get("main article").text() ?? "";
+    assert(text).includes("Update dependencies and lockfiles");
+    assert(text).includes("application/octet-stream");
+    assert(text).includes("flog upgrade");
+    const changelog = await tab.fetch("/api/changelog.md");
+    assert(await changelog.text()).includes("/blog/primate-0451");
+  });
+
 test.case("missing blog posts remain unroutable", async assert => {
   await using tab = await browser.open();
   const post = await tab.fetch("/blog/missing-post");

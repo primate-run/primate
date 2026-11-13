@@ -66,13 +66,17 @@ function with<O extends RouteOptions, R extends ResponseLike>(
 
 - `options.contentType` — Expected request media type.
 - `options.body` — Pema schema used to parse and validate the request body.
+- `options.limit` — Positive safe integer byte limit for this handler's body
+  reader, replacing both `http.body.limit` and `http.body.uploadLimit`.
+  It works without a body schema; overflow returns HTTP 413.
 - `options.path` — Pema object or async-object schema for path parameters.
 - `options.query` — Pema object or async-object schema for query parameters.
 - `handler` — Function called with a [`NarrowedRequest<O>`](#narrowedrequest).
 
 **Returns:** A [`WithResult<O, R>`](#withresult) consumed by [`route()`](#route).
 
-**Throws:** If `body` is present without `contentType`. At build time, Primate
+**Throws:** If `body` is present without `contentType`, or `limit` is not a
+positive safe integer. At build time, Primate
 also rejects path schema keys that do not exactly match the route's dynamic
 segments and query schema keys that collide case-insensitively.
 

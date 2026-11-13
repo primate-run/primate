@@ -1,7 +1,13 @@
 # @primate/core changelog
 
-## Unreleased
+## 0.14.1 (2026-11-13)
 
+- Bound buffered request bodies before decoding and validation: 1 MiB for
+  JSON/form/text and 16 MiB total for multipart/blob by default. Overflow
+  cancels reading and returns HTTP 413, including chunked requests without
+  `Content-Length`. Configure `http.body.limit`, `http.body.uploadLimit`, or
+  a handler's `route.with({ limit })` for larger requests. Direct reads through
+  `request.original` are not covered. This is not a streaming upload API.
 - Prevent dot-segment normalization from turning same-origin redirects into
   protocol-relative external targets in `Location` or `Primate-Redirect`.
   Explicit `allowExternal` behavior is unchanged.

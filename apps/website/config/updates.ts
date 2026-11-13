@@ -15,6 +15,13 @@ const updates: Updates = {
       to: "0.46",
       todos: [
         {
+          packages: ["primate", "@primate/core"],
+          todo: "If upgrading from before 0.45.1 and accepting larger bodies, "
+            + "raise `http.body.limit` (1 MiB JSON/form/text), "
+            + "`http.body.uploadLimit` (16 MiB multipart/blob), or the "
+            + "handler's `limit`; oversized buffered bodies return 413.",
+        },
+        {
           packages: ["primate"],
           todo: "Rename the `primate/navigate` type import `NavigateOptions` "
             + "to `NavigationOptions`.",

@@ -45,6 +45,9 @@ function build_body_requires_content_type() {
   const c = "route.with({ contentType: ..., body: ... })";
   return t`body schema requires ${b} to be set — declare a contentType in ${c}`;
 }
+function build_invalid_body_limit() {
+  return t`body limit must be a positive safe integer in bytes`;
+}
 function build_unrecognized_loader(seen: string) {
   const loaders = ["file"];
   return t`unrecognised loader ${seen}; supported loaders: ${loaders}`;
@@ -90,6 +93,7 @@ const BUILD = error.coded({
   build_previous_build_exists,
   build_no_path_schema,
   build_body_requires_content_type,
+  build_invalid_body_limit,
   build_unrecognized_loader,
   build_path_schema_mismatch,
   build_query_schema_key_collision,
@@ -195,6 +199,9 @@ function request_unparsable_mime(path: string, mime: string, cause: Error) {
 function request_body_already_parsed() {
   return t`body is already parsed`;
 }
+function request_body_too_large(limit: number) {
+  return t`request body exceeds ${limit} bytes`;
+}
 function request_bag_missing_key(bag: string, key: string) {
   return t`${bag} has no key ${key}`;
 }
@@ -206,6 +213,7 @@ const REQUEST = error.coded({
   request_unsupported_mime,
   request_unparsable_mime,
   request_body_already_parsed,
+  request_body_too_large,
   request_bag_missing_key,
   request_content_type_mismatch,
 });

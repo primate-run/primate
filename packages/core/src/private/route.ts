@@ -5,6 +5,7 @@ import type NarrowedRequest from "#route/NarrowedRequest";
 import type RouteHandler from "#route/Handler";
 import hook from "#route/hook";
 import type RouteOptions from "#route/Options";
+import body_limits from "#request/body-limits";
 import type { Method } from "@rcompat/http";
 import is from "@rcompat/is";
 
@@ -72,6 +73,9 @@ route.with = function <O extends RouteOptions, R extends ResponseLike>(
   options: O,
   handler: RouteHandler<O, R>,
 ): WithResult<O, R> {
+  if (is.defined(options.limit) && !body_limits.valid(options.limit)) {
+    throw E.build_invalid_body_limit();
+  }
   if (is.defined(options.body) && is.undefined(options.contentType)) {
     throw E.build_body_requires_content_type();
   }
