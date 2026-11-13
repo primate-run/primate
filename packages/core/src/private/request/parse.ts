@@ -1,5 +1,6 @@
 import RequestBag from "#request/RequestBag";
 import RequestBody from "#request/RequestBody";
+import type { BodyLimits } from "#request/body-limits";
 import RequestContext from "#request/RequestContext";
 import RequestContextStore from "#request/RequestContextStore";
 import type RequestFacade from "#request/RequestFacade";
@@ -57,11 +58,12 @@ function path_bag(url: URL) {
 function parse(
   request: Request,
   log: ReturnType<typeof logger> = logger(),
+  limits?: BodyLimits,
 ): RequestFacade {
   const url = new URL(request.url);
   const context = new RequestContextStore();
   const facade: RequestFacade = {
-    body: new RequestBody(request),
+    body: new RequestBody(request, undefined, limits),
     method: request.method.toLowerCase() as Method,
     cookies: cookie_bag(request),
     context: new RequestContext(context),

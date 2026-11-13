@@ -2,8 +2,19 @@ import errors from "#errors";
 import router from "#route/router";
 import test from "@rcompat/test";
 import p from "pema";
+import route from "#route";
 
 const Code = errors.Code;
+
+test.case("body limits reject invalid route values at registration", assert => {
+  const invalid = [0, -1, 1.5, Infinity, NaN, Number.MAX_SAFE_INTEGER + 1];
+  for (const limit of invalid) {
+    assert(() => route.with({ limit }, () => null))
+      .throws(Code.build_invalid_body_limit);
+    assert(() => router.add("/bad-limit", "post", () => null, { limit }))
+      .throws(Code.build_invalid_body_limit);
+  }
+});
 
 test.case("query schemas reject case-variant keys", assert => {
   const query = p({ sortBy: p.string, sortby: p.string });

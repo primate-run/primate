@@ -36,6 +36,8 @@ rules, see the [`primate/app` API reference](/api/app).
 |[http.host](#http-host)|`"localhost"`|server host|
 |[http.port](#http-port)|`6161`|server port|
 |[http.timeout](#http-timeout)|`undefined`|HTTP request and inactivity deadlines|
+|[http.body.limit](#http-body-limits)|`1048576`|Maximum JSON, form and text body bytes|
+|[http.body.uploadLimit](#http-body-limits)|`16777216`|Maximum multipart and binary body bytes|
 |[http.ssl.cert](#http-ssl-cert)|`undefined`|path to SSL certificate|
 |[http.ssl.key](#http-ssl-key)|`undefined`|path to SSL private key|
 |[http.static.root](#http-static-root)|`"/"`|web path of static assets|
@@ -246,6 +248,37 @@ The HTTP host to use. This value is directly passed to the runtime.
 
 ### `http.port`
 The HTTP port to use. This value is directly passed to the runtime.
+
+### HTTP body limits
+
+Buffered request-body readers are bounded before decoding or schema
+validation. `http.body.limit` defaults to **1 MiB** for
+`json()`, `form()`, `formEntries()` and `text()`. `http.body.uploadLimit`
+defaults to **16 MiB** for `multipart()` and `blob()`, including multipart
+boundaries, fields and file contents in the total. Both accept positive safe
+integer byte counts. Exceeding the applicable limit returns HTTP **413**.
+
+```ts
+import app from "primate/app";
+
+export default app({
+  http: {
+    body: {
+      limit: 2 * 1024 * 1024,
+      uploadLimit: 32 * 1024 * 1024,
+    },
+  },
+});
+```
+
+Actual received bytes are counted even without `Content-Length`. An oversized
+declared length is rejected before reading, and an overflowing stream is
+cancelled. `route.with({ limit: bytes }, handler)` replaces either limit for
+that handler, even without a body schema. Larger limits allow larger in-memory
+allocations; these readers are not a streaming upload API and do not impose
+per-file or per-part limits. Reads through `request.original` and forwarding
+its original stream bypass these convenience-reader limits. Timeouts and
+upstream transport/proxy limits remain separate controls.
 
 ### `http.timeout`
 

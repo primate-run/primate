@@ -1,5 +1,6 @@
 import E from "#errors";
 import canonical from "#route/canonical";
+import body_limits from "#request/body-limits";
 import group from "#route/group";
 import type RequestHook from "#module/RequestHook";
 import type RouteHandler from "#route/Handler";
@@ -31,6 +32,10 @@ class Router {
     assert.maybe.dict(options);
 
     if (is_hook_file(path)) throw E.hook_route_functions_not_allowed(path);
+
+    if (is.defined(options?.limit) && !body_limits.valid(options.limit)) {
+      throw E.build_invalid_body_limit();
+    }
 
     if (is.defined(options?.path)) {
       const declared = Object.keys(options.path.properties);

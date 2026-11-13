@@ -530,7 +530,8 @@ export default class ServeApp extends App {
 
   async request(request: Request) {
     try {
-      return await handle(this, parse(request, this.log));
+      return await handle(this, parse(request, this.log,
+        this.config("http.body")));
     } catch (error) {
       this.log.error(error);
       return new Response(null, {
@@ -619,7 +620,7 @@ export default class ServeApp extends App {
       }
       const handler = route_path.handler;
 
-      const { contentType, body, path, query } = route_path.options;
+      const { contentType, body, path, query, limit } = route_path.options;
 
       if (is.defined(contentType)) {
         const raw = request.headers.try("content-type") ?? "";
@@ -655,8 +656,10 @@ export default class ServeApp extends App {
             }),
           }
           : {}),
-        ...(is.defined(body) && is.defined(contentType)
-          ? { body: request.body[body_patch]({ contentType, schema: body }) }
+        ...(is.defined(body) || is.defined(limit)
+          ? { body: request.body[body_patch]({
+            contentType, schema: body, limit,
+          }) }
           : {}),
       });
 

@@ -158,6 +158,10 @@ export default async function (app: ServeApp, partial_request: RequestFacade) {
     if (caught instanceof LayoutFailure) phase = "layout";
     const aborted = abort.resolve(failure, request);
     if (is.defined(aborted)) return aborted;
+    if (std_error.CodeError.matches(failure, E.Code.request_body_too_large)) {
+      return response_json({ error: failure.message }, { status: 413 })(
+        app, {}, request) as Response;
+    }
     if (ParseError.is(failure)) {
       return response_json(failure.toJSON(),
         { status: http.Status.BAD_REQUEST })(app, {}, request) as Response;

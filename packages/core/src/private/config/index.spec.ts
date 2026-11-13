@@ -9,6 +9,23 @@ const Code = errors.Code;
 
 const typecheck = (_: () => void) => {};
 
+test.case("body defaults and configurable finite byte limits", assert => {
+  assert(config()[facade_symbols.config].http.body).equals({
+    limit: 1_048_576, uploadLimit: 16_777_216,
+  });
+  const configured = config({ http: { body: { limit: 8, uploadLimit: 16 } } });
+  assert(configured[facade_symbols.config].http.body)
+    .equals({ limit: 8, uploadLimit: 16 });
+  const partial = config({ http: { body: { limit: 8 } } });
+  assert(partial[facade_symbols.config].http.body)
+    .equals({ limit: 8, uploadLimit: 16_777_216 });
+  const invalid = [0, -1, 1.5, Infinity, NaN, Number.MAX_SAFE_INTEGER + 1];
+  for (const limit of invalid) {
+    assert(() => config({ http: { body: { limit } } })).throws();
+    assert(() => config({ http: { body: { uploadLimit: limit } } })).throws();
+  }
+});
+
 typecheck(() => {
   config({
     migrations: {
