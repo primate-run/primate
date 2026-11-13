@@ -7,7 +7,7 @@ title: Session API
 `primate/session` configures session cookies and storage and returns the facade
 used by route and hook code during a request.
 
-```ts
+```ts api-imports=/api/session
 import session from "primate/session";
 ```
 
@@ -46,10 +46,9 @@ export default session({ store: Session });
 
 ## `SessionConfig`
 
-Supporting input shape inferred by the factory; it is not a named export from
-`primate/session`.
+Configuration accepted by [`session()`](#session).
 
-```ts
+```ts api-types
 type SessionConfig = {
   cookie?: {
     httpOnly?: boolean;
@@ -117,7 +116,7 @@ when setting and clearing the cookie.
 
 ## `config.store`
 
-```ts
+```ts api-types
 store?: Store;
 ```
 
@@ -128,9 +127,7 @@ in-memory store for JSON-compatible object data.
 
 ## `SessionFacade`
 
-Request-scoped operation type returned by [`session()`](#session). This
-interface is exposed through the factory result but is not a named export from
-`primate/session`.
+Request-scoped session operations returned by [`session()`](#session).
 
 ```ts
 interface SessionFacade<T> {
@@ -226,6 +223,6 @@ atomic with a SQL commit.
 
 ## Browser availability
 
-The browser-conditioned factory returns an inert compatibility facade:
+In browser builds, the factory returns an inert facade:
 `exists` is `false`; mutating methods do nothing. Session state and persistence
 are server/request concerns, so do not use this facade as client state.

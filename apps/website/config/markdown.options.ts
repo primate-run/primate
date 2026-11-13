@@ -60,6 +60,10 @@ const toIcon = (id: string) =>
 
 const api_types: Record<string, { href: string; title: string }> = {
   $Set: { href: "#set-t", title: "Fields accepted by Store.update()" },
+  Actions: {
+    href: "https://js.stdlib.run/api/http#actions",
+    title: "WebSocket lifecycle callbacks",
+  },
   AllowedFKType: {
     href: "#allowedpktype",
     title: "Pema types allowed for foreign keys",
@@ -88,13 +92,17 @@ const api_types: Record<string, { href: string; title: string }> = {
     href: "/api/route#clientroute",
     title: "Browser route interface",
   },
+  Dict: {
+    href: "https://js.stdlib.run/api/type#dict",
+    title: "String-keyed record",
+  },
   ConfigInput: {
     href: "/api/app#configinput",
     title: "Application configuration input",
   },
-  ConfigValue: {
-    href: "/api/app#app-config",
-    title: "Value inferred from a configuration path",
+  DB: {
+    href: "/api/db#db",
+    title: "Database adapter interface",
   },
   ResponseDeferred: {
     href: "/api/response#responsedeferred",
@@ -103,6 +111,10 @@ const api_types: Record<string, { href: string; title: string }> = {
   DateOperators: {
     href: "#where-t",
     title: "Query operators for datetime fields",
+  },
+  FileRef: {
+    href: "https://js.stdlib.run/api/fs#fileref",
+    title: "Portable filesystem reference",
   },
   ForeignKey: {
     href: "#store-key-foreign",
@@ -119,6 +131,10 @@ const api_types: Record<string, { href: string; title: string }> = {
   I18NTranslator: {
     href: "/api/i18n#i18ntranslator",
     title: "Typed translation facade",
+  },
+  JSONValue: {
+    href: "https://js.stdlib.run/api/type#jsonvalue",
+    title: "JSON-compatible value",
   },
   Module: { href: "/api/module#module", title: "Primate extension module" },
   NavigationOptions: {
@@ -143,12 +159,24 @@ const api_types: Record<string, { href: string; title: string }> = {
   },
   Method: { href: "/api/route#method", title: "Supported HTTP method" },
   ManyRelation: { href: "#relation", title: "To-many relation descriptor" },
+  MaybePromise: {
+    href: "https://js.stdlib.run/api/type#maybepromise",
+    title: "Synchronous or promised value",
+  },
   NumberOperators: {
     href: "#where-t",
     title: "Query operators for number fields",
   },
   OneRelation: { href: "#relation", title: "To-one relation descriptor" },
+  ObjectType: {
+    href: "/docs/pema/objects",
+    title: "Pema object schema",
+  },
   PKV: { href: "#pkv-t", title: "Store primary-key value" },
+  PartialDict: {
+    href: "https://js.stdlib.run/api/type#partialdict",
+    title: "String-keyed record with optional values",
+  },
   PrimaryKey: {
     href: "#store-key-primary",
     title: "Primary-key schema descriptor",
@@ -259,6 +287,10 @@ const api_types: Record<string, { href: string; title: string }> = {
   },
   StoreField: { href: "#storeinput", title: "Store schema field" },
   StoreInput: { href: "#storeinput", title: "Store schema input" },
+  Streamable: {
+    href: "https://js.stdlib.run/api/fs#streamable",
+    title: "Readable stream source",
+  },
   TestApp: {
     href: "/api/test#testapp",
     title: "In-process test application",
@@ -281,6 +313,10 @@ const api_types: Record<string, { href: string; title: string }> = {
   ViewOptions: {
     href: "/api/response#viewoptions",
     title: "View rendering and response options",
+  },
+  ValidStatus: {
+    href: "https://js.stdlib.run/api/http#validstatus",
+    title: "HTTP status code",
   },
 };
 
@@ -316,6 +352,43 @@ function link_api_types(highlighted: string) {
   });
 }
 
+const api_functions = new Set([
+  "app", "navigate", "route", "session", "store", "test",
+]);
+
+function api_imports(code: string, page: string) {
+  const links: { name: string; href: string; marker: string }[] = [];
+  const marked = code.replace(
+    /\b(import\s+(?:type\s+)?)([\s\S]*?)(\s+from\s+["'][^"']+["'];?)/g,
+    (_match, start: string, bindings: string, end: string) => {
+      const linked = bindings.replace(/\b[A-Za-z_$][\w$]*\b/g, name => {
+        const href = api_functions.has(name)
+          ? `#${name}`
+          : Object.hasOwn(api_types, name) ? api_types[name].href : undefined;
+        if (!is.defined(href)) return name;
+
+        const marker = `APIIMPORTLINK${links.length}TOKEN`;
+        links.push({ name, href: href.replace(`${page}#`, "#"), marker });
+        return marker;
+      });
+      return start + linked + end;
+    },
+  );
+  return { links, marked };
+}
+
+function link_api_imports(
+  highlighted: string,
+  links: ReturnType<typeof api_imports>["links"],
+) {
+  for (const { name, href, marker } of links) {
+    highlighted = highlighted.replace(marker,
+      `<a class="api-type" href="${escape_html(href)}">`
+      + `${escape_html(name)}</a>`);
+  }
+  return highlighted;
+}
+
 export default {
   marked: {
     hooks: {
@@ -349,13 +422,20 @@ export default {
       code(token: { lang?: string; text: string }) {
         const options = token.lang?.split(/\s+/) ?? [];
         const lang = options[0] ?? "text";
-        let value = highlighter.codeToHtml(token.text, {
+        const import_page = options
+          .find(option => option.startsWith("api-imports="))
+          ?.slice("api-imports=".length);
+        const imports = is.defined(import_page)
+          ? api_imports(token.text, import_page)
+          : null;
+        let value = highlighter.codeToHtml(imports?.marked ?? token.text, {
           lang,
           themes: {
             dark: "nord",
             light: "nord",
           },
         });
+        if (!is.null(imports)) value = link_api_imports(value, imports.links);
         if (options.includes("api-types")) value = link_api_types(value);
         const clipboard = `
           <div class="to-clipboard">

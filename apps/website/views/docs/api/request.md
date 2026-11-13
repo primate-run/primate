@@ -7,14 +7,11 @@ title: Request API
 `primate/request` exports the application-visible request type received by
 route handlers, hooks, layouts, and request-aware module hooks.
 
-```ts
+```ts api-imports=/api/request
 import type { RequestFacade } from "primate/request";
 ```
 
-This entrypoint has no runtime default export. `RequestBody`, `RequestBag`, and
-`RequestView` below describe types exposed through `RequestFacade`; they are
-not independent exports from `primate/request`. See the
-[Requests guide](/docs/requests) for workflows and longer examples.
+See the [Requests guide](/docs/requests) for workflows and longer examples.
 
 ## `RequestFacade`
 
@@ -153,7 +150,7 @@ request.url: URL;
 
 Forwards the original request method and body to another URL.
 
-```ts
+```ts api-types
 forward(to: string, headers?: Dict<string>): Promise<Response>;
 ```
 
@@ -227,11 +224,6 @@ delete(key: string): RequestContext;
 
 Deleting a missing key has no effect.
 
-The direct `request.has()`, `try()`, `get()`, `set()`, and `delete()` methods
-remain functional deprecated aliases. Each actual alias call emits a runtime
-deprecation with its `request.context` replacement. Update application code to
-the context facade; merely referencing an alias does not emit a diagnostic.
-
 ## `request.toJSON()`
 
 Returns the client-safe request view used by rendering and hydration.
@@ -247,7 +239,7 @@ headers, cookies, context, method, target, and the original request are omitted.
 
 The body-reader type exposed as `request.body`.
 
-```ts
+```ts api-types
 declare class RequestBody {
   json(): Promise<JSONValue>;
   form(): Promise<Record<string, string>>;
@@ -270,7 +262,7 @@ returned promise; a Pema parse failure in a route handler becomes Primate's
 
 ## `RequestBody.json()`
 
-```ts
+```ts api-types
 json(): Promise<JSONValue>;
 ```
 
@@ -330,7 +322,7 @@ when present.
 
 Normalized key/value storage used for path, query, headers, and cookies.
 
-```ts
+```ts api-types
 declare class RequestBag<T extends Dict = Dict<string>>
   implements Iterable<[keyof T & string, T[keyof T & string]]> {
   get raw(): string;
@@ -427,7 +419,7 @@ toJSON(): T;
 
 The value returned by [`request.toJSON()`](#request-tojson).
 
-```ts
+```ts api-types
 type RequestView = {
   path: PartialDict<string>;
   query: PartialDict<string>;

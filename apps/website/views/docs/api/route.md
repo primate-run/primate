@@ -8,13 +8,12 @@ title: Route API
 hooks. In browser builds, the same route export becomes a typed client for its
 server endpoint.
 
-```ts
+```ts api-imports=/api/route
 import route from "primate/route";
 ```
 
-The supporting names on this page describe the inferred public contract; they
-are not additional named exports from `primate/route`. See the
-[Routing guide](/docs/routing) for filesystem conventions and walkthroughs.
+See the [Routing guide](/docs/routing) for filesystem conventions and
+walkthroughs.
 
 ## `route()`
 

@@ -50,6 +50,10 @@ export default {
           title: "Store",
         },
         {
+          href: "/db",
+          title: "Database",
+        },
+        {
           href: "/navigate",
           title: "Navigate",
         },

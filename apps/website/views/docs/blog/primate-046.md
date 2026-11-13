@@ -37,4 +37,9 @@ exported by `primate/app`. Direct Core consumers should make the corresponding
 `@primate/core/client`, and use `ResponseDeferred` in
 `@primate/core/response`.
 
+## Database and localization types
+
+Import the database adapter type `DB` from `primate/db` and the localization
+configuration type `I18NConfig` from `primate/i18n`. Both are type-only exports.
+
 [quickstart]: /docs/quickstart

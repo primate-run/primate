@@ -7,16 +7,13 @@ title: Test Application API
 `primate/test` builds an application in testing mode and exposes its request
 pipeline without binding a network listener.
 
-```ts
+```ts api-imports=/api/test
 import test from "primate/test";
 import type { TestApp } from "primate/test";
 ```
 
-This entrypoint is part of the `primate` package. It is distinct from the
-repository's separate `@primate/test` package, which provides framework test
-runner and fixture utilities rather than this application-facing harness. See
-the [Testing guide](/docs/testing) for complete examples, coverage boundaries,
-and dependency-isolation advice.
+See the [Testing guide](/docs/testing) for complete examples, coverage
+boundaries, and dependency-isolation advice.
 
 ## `test()`
 
@@ -40,7 +37,7 @@ const response = await app.request("https://example.test/api/items");
 
 ## `TestApp`
 
-Named type export returned by [`test()`](#test).
+The test application returned by [`test()`](#test).
 
 ```ts
 type TestApp = {

@@ -7,12 +7,11 @@ title: Module API
 The root `primate` entrypoint exports the application-facing `Module` type used
 to extend Primate's build, startup, logging, and request lifecycles.
 
-```ts
+```ts api-imports=/api/module
 import type { Module } from "primate";
 ```
 
-`Module` is type-only; there is no runtime module factory. See the
-[Modules guide](/docs/modules) for authoring patterns and full examples.
+See the [Modules guide](/docs/modules) for authoring patterns and full examples.
 
 ## `Module`
 
@@ -62,9 +61,7 @@ belongs in `onInit`, `onBuild`, or `onServe`.
 
 ## `Setup`
 
-The hook registrar passed to `Module.setup()`. This interface is exposed
-through the public `Module` declaration but is not a separate named export from
-`primate`.
+The hook registrar passed to `Module.setup()`.
 
 ```ts
 interface Setup {
@@ -83,7 +80,7 @@ module/configuration registration order.
 
 ## `setup.onInit()`
 
-```ts
+```ts api-types
 type InitHook = (app: InitApp) => MaybePromise<void>;
 onInit(hook: InitHook): void;
 ```
@@ -91,26 +88,25 @@ onInit(hook: InitHook): void;
 Runs during application initialization before the target and build phases.
 Thrown errors and rejected promises abort initialization.
 
-`InitApp` is a framework-owned callback object, not an application import. Its
-relevant extension surface includes configuration lookup, project/build paths,
+`InitApp` gives hooks access to configuration lookup, project/build paths,
 the logger, runtime mode, `url`, `secure`, and symbol-keyed module state. See
 the [Modules guide](/docs/modules#oninit) for examples.
 
 ## `setup.onBuild()`
 
-```ts
+```ts api-types
 type BuildHook = (app: BuildApp) => MaybePromise<void>;
 onBuild(hook: BuildHook): void;
 ```
 
 Runs during the build. `BuildApp` extends the initialization callback surface
 with loader, build-root, entrypoint, post-build, and esbuild plugin registration
-capabilities. It is a framework-owned callback type, not a public entrypoint.
+capabilities.
 Rejected promises abort the build.
 
 ## `setup.onServe()`
 
-```ts
+```ts api-types
 type ServeHook = (app: ServeApp) => MaybePromise<void>;
 onServe(hook: ServeHook): void;
 ```
@@ -178,8 +174,7 @@ response; observer failures are logged and do not prevent later observers.
 
 ## `RequestError`
 
-Supporting input received by [`setup.onError()`](#setup-onerror). It is not a
-named root `primate` export.
+Error details received by [`setup.onError()`](#setup-onerror).
 
 ```ts api-types
 type RequestError = {

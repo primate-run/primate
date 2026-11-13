@@ -21,6 +21,7 @@ routes, runtime services and data. Browser APIs and testing follow.
 - [I18N](/api/i18n) — Configure locales and translate messages on the server
   and client.
 - [Store](/api/store) — Define database-backed records, relations, and queries.
+- [Database](/api/db) — Type a database adapter shared by stores and migrations.
 - [Navigate](/api/navigate) — Perform browser navigation and inspect its
   results.
 - [Events](/api/events) — Subscribe to browser lifecycle and navigation events.

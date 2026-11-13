@@ -7,7 +7,7 @@ title: Events API
 `primate/events` creates typed, keyed event channels within one JavaScript
 runtime.
 
-```ts
+```ts api-imports=/api/events
 import events from "primate/events";
 ```
 
@@ -22,8 +22,7 @@ channel<Key, Event>(): EventChannel<Key, Event>;
 ```
 
 Creates an independent channel with no listeners. `Key` determines subscription
-routing and `Event` determines the emitted payload. The entrypoint has no named
-exports; `EventChannel` below is an inferred supporting type.
+routing and `Event` determines the emitted payload.
 
 ## `EventChannel`
 

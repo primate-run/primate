@@ -6,14 +6,11 @@ title: Response API
 
 `primate/response` exports server response helpers and their public types.
 
-```ts
+```ts api-imports=/api/response
 import response from "primate/response";
 import type { ResponseDeferred, ResponseFunction } from "primate/response";
 import type { ServeApp } from "primate/serve";
 ```
-
-Other type names in the signatures below describe argument shapes; they are
-not named exports of `primate/response`.
 
 Helpers return [`ResponseFunction`](#responsefunction) values that Primate
 executes with the current serving app and request. See the
@@ -173,10 +170,9 @@ Their props must be JSON-serializable.
 
 ## `ViewOptions`
 
-Supporting options accepted by `response.view()` and `response.page()`; this
-type is not a named export from `primate/response`.
+Rendering options for `response.view()` and `response.page()`.
 
-```ts
+```ts api-types
 interface ViewOptions extends ResponseInit {
   csp?: {
     script_src?: string[];
@@ -211,7 +207,7 @@ reload listener. This is an ordinary response and does not throw.
 
 ## `response.abort()`
 
-```ts
+```ts api-types
 abort(response: Response): never;
 abort(options: AbortOptions): never;
 
@@ -256,8 +252,7 @@ Use this helper with JS/TS page and layout props.
 
 ## `ResponseDeferred`
 
-Named type export representing the server-rendered or client-navigation form
-of a deferred value.
+Value of a deferred prop during server rendering or client navigation.
 
 ```ts
 type ResponseDeferred<T> = T | Promise<T>;
@@ -313,7 +308,7 @@ or Deno for Ruby routes.
 
 ## `ResponseFunction`
 
-Named type export implemented by every helper result.
+Callable result returned by response helpers.
 
 ```ts api-types
 type ResponseFunction<Props = never, Result = never> = {
@@ -333,10 +328,8 @@ request to return a native response, rendered view, `null`, or `undefined`.
 
 ## `ServeApp`
 
-Type export from `primate/serve` for the first
-[`ResponseFunction`](#responsefunction) argument. It is the full serving
-application class; response authors most
-commonly use this response-related subset:
+The first argument to a [`ResponseFunction`](#responsefunction) is the serving
+application. Response authors most commonly use these members:
 
 ```ts api-types
 interface ServeApp {
@@ -348,7 +341,7 @@ interface ServeApp {
 }
 ```
 
-The interface above is a focused view, not a separate exported declaration.
+These signatures show the response-related members of the serving application.
 `respond()` applies response defaults and content length, while `media()` sets
 the requested content type and defaults the status to `200`.
 

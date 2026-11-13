@@ -112,6 +112,7 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/api/app", "main article"],
     ["/api/module", "main article"],
     ["/api/store", "main article"],
+    ["/api/db", "main article"],
     ["/api/changelog", "main article"],
     ["/blog", "main.blog"],
     ["/blog/primate-042", "article.blog"],
@@ -331,6 +332,7 @@ test.case("API overview links every public reference", async assert => {
     "/api/session",
     "/api/i18n",
     "/api/store",
+    "/api/db",
     "/api/navigate",
     "/api/events",
     "/api/test",
@@ -343,6 +345,50 @@ test.case("API overview links every public reference", async assert => {
     '.sidebar a[href^="/api/"]',
   )].map(link => link.getAttribute("href"))).equals(references);
 });
+
+test.case("API import bindings link to their own reference sections",
+  async assert => {
+    await using tab = await browser.open();
+    const imports = [
+      ["app", ["app", "AppFacade"]],
+      ["db", ["DB"]],
+      ["i18n", ["I18NConfig"]],
+      ["module", ["Module"]],
+      ["navigate", ["navigate", "NavigationOptions",
+        "NavigationEventDetail", "NavigationListener", "NavigationSource"]],
+      ["request", ["RequestFacade"]],
+      ["response", ["ResponseDeferred", "ResponseFunction", "ServeApp"]],
+      ["route", ["route"]],
+      ["session", ["session"]],
+      ["store", ["store"]],
+      ["test", ["test", "TestApp"]],
+    ] as const;
+
+    for (const [page, names] of imports) {
+      await tab.goto(`/api/${page}`);
+      const { document } = tab.window;
+      const top = document.querySelector("main article pre");
+      const links = [...top!.querySelectorAll<HTMLAnchorElement>("a.api-type")];
+      assert(links.map(link => link.textContent)).equals(names);
+      for (const link of links) {
+        const href = link.getAttribute("href")!;
+        assert(href.startsWith("#")).true();
+        assert(is.null(document.getElementById(href.slice(1)))).false();
+      }
+      assert(top?.textContent).includes(
+        page === "module" ? '"primate"' : `"primate/${page}"`,
+      );
+    }
+
+    await tab.goto("/api/test");
+    const { document } = tab.window;
+    assert(document.querySelector('main article pre a[href="#test"]')
+      ?.textContent).equals("test");
+    assert(document.querySelector('main article pre a[href="#testapp"]')
+      ?.textContent).equals("TestApp");
+    assert(document.querySelector('main article pre a[href*="primate/test"]'))
+      .equals(null);
+  });
 
 test.case("package changelog renders its owned release history",
   async assert => {
@@ -466,6 +512,14 @@ test.case("Store API matches the public application surface", async assert => {
     "main article pre a.api-type",
   )) {
     const href = link.getAttribute("href")!;
+    if (href === "/api/db#db") {
+      assert(link.textContent).equals("DB");
+      continue;
+    }
+    if (href === "https://js.stdlib.run/api/type#dict") {
+      assert(link.textContent).equals("Dict");
+      continue;
+    }
     assert(/^(#|\/api\/store#)/.test(href)).true();
     assert(is.null(document.querySelector(new URL(link.href).hash))).false();
   }
@@ -498,6 +552,36 @@ test.case("Store API matches the public application surface", async assert => {
       .equals("Open API reference navigation");
     assert(current_document.documentElement.scrollWidth <= width).true();
   }
+});
+
+test.case("DB API documents the public database type", async assert => {
+  await using tab = await browser.open();
+  await tab.goto("/api/db");
+  const { document } = tab.window;
+  assert(document.title).equals("Primate — Database API");
+  assert(document.querySelector("#db")?.textContent.trim()).equals("DB");
+  assert(document.querySelector('.sidebar a[href="/api/db"]')
+    ?.getAttribute("aria-current")).equals("page");
+  assert(document.querySelector("main article")?.textContent)
+    .includes('import type { DB } from "primate/db"');
+  assert(document.querySelector("main article")?.textContent)
+    .includes("DB<Client = unknown>");
+  assert(document.querySelector("main article")?.textContent)
+    .includes("createMany()");
+  assert(is.null(document.querySelector(
+    'main article a[href="/docs/stores#configure-a-database"]',
+  ))).false();
+
+  for (const path of ["/api/app", "/api/store"]) {
+    await tab.goto(path);
+    assert(is.null(tab.window.document.querySelector(
+      'main article pre a.api-type[href="/api/db#db"]',
+    ))).false();
+  }
+
+  await tab.goto("/api/i18n");
+  assert(tab.window.document.querySelector("main article")?.textContent)
+    .includes('import type { I18NConfig } from "primate/i18n"');
 });
 
 test.case("Route API exposes its linked public contract", async assert => {
@@ -564,7 +648,8 @@ test.case("Route API exposes its linked public contract", async assert => {
   }
   const route_example = route_blocks.find(block =>
     block.textContent.includes('import route from "primate/route"'))!;
-  assert(is.null(route_example.querySelector("a.api-type"))).true();
+  assert(route_example.querySelector("a.api-type")?.getAttribute("href"))
+    .equals("#route");
   const hook_info = document.querySelector("main article .info")?.textContent
     ?? "";
   assert(hook_info).includes("Hook files only.");
@@ -928,7 +1013,9 @@ test.case("Response API documents helpers and exported types", async assert => {
     .find(block => block.textContent.includes(
       'import response from "primate/response"',
     ))!;
-  assert(is.null(import_example.querySelector("a.api-type"))).true();
+  assert([...import_example.querySelectorAll<HTMLAnchorElement>("a.api-type")]
+    .map(link => link.getAttribute("href")))
+    .equals(["#responsedeferred", "#responsefunction", "#serveapp"]);
   assert(is.null(document.querySelector(
     'main article a[href="/docs/responses"]',
   ))).false();
@@ -1227,8 +1314,8 @@ test.case("Test Application API exposes the public in-process harness",
       assert(ids.has(new URL(link.href).hash.slice(1))).true();
     }
     const article = document.querySelector("main article")!.textContent;
-    assert(article).includes("It is distinct from the");
-    assert(article).includes("@primate/test package");
+    assert(article).includes("builds an application in testing mode");
+    assert(article).includes("The test application returned by test()");
     assert(is.null(document.querySelector(
       'main article a[href="/docs/testing"]',
     ))).false();
