@@ -8,6 +8,7 @@ import RouteFailure from "#request/RouteFailure";
 import abort from "#response/abort";
 import response_error from "#response/error";
 import response_json from "#response/json";
+import head from "#response/head";
 import respond from "#response/respond";
 import type ResponseLike from "#response/ResponseLike";
 import type RouteHandler from "#route/Handler";
@@ -150,9 +151,7 @@ export default async function (app: ServeApp, partial_request: RequestFacade) {
       layouts: rendered_layouts,
     }, request) as Response;
 
-    return is_head
-      ? new Response(null, { headers: full.headers, status: full.status })
-      : full;
+    return is_head ? head(full) : full;
   } catch (caught) {
     const failure = caught instanceof LayoutFailure ? caught.cause : caught;
     if (caught instanceof LayoutFailure) phase = "layout";

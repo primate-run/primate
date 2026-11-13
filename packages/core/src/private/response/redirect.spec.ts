@@ -14,10 +14,11 @@ function response(
   location: Parameters<typeof redirect>[0],
   init?: Parameters<typeof redirect>[1],
   client = false,
+  request_url = base,
 ) {
   const request = {
     headers: { try: () => client ? "true" : undefined },
-    url: new URL(base),
+    url: new URL(request_url),
   };
   return redirect(location, init)(app as any, {}, request as any) as Response;
 }
@@ -95,4 +96,50 @@ test.case("replaces caller redirect headers case-insensitively", assert => {
   assert(client.headers.get("Primate-Redirect")).equals("/safe");
   assert(client.headers.get("Primate-Redirect-Status")).equals("303");
   assert(client.headers.get("X-Preserved")).equals("yes");
+});
+
+test.case("dot segments cannot turn same-origin redirects into another host",
+  assert => {
+    for (const client of [false, true]) {
+      const header = client ? "Primate-Redirect" : "Location";
+      for (const target of [
+        "/.//evil.example/x", "/..//evil.example/x",
+        "/a/..//evil.example/x", "/%2e//evil.example/x",
+        "https://primate.run/.//evil.example/x",
+        { pathname: "/.//evil.example/x" },
+      ]) {
+        const emitted = response(target, {}, client).headers.get(header)!;
+        assert(emitted).equals("/evil.example/x");
+        assert(new URL(emitted, base).origin).equals(new URL(base).origin);
+      }
+      const emitted = response("./..//evil.example/x", {}, client)
+        .headers.get(header)!;
+      assert(emitted).equals("/evil.example/x");
+    }
+  });
+
+test.case("relative redirects from double-slash request paths stay same-origin",
+  assert => {
+    const request_url = "https://primate.run//evil.example/settings";
+    for (const client of [false, true]) {
+      const header = client ? "Primate-Redirect" : "Location";
+      for (const [target, expected] of [
+        ["?saved=1", "/evil.example/settings?saved=1"],
+        ["#done", "/evil.example/settings#done"],
+        ["./", "/evil.example/"],
+      ]) {
+        const emitted = response(target, {}, client, request_url)
+          .headers.get(header)!;
+        assert(emitted).equals(expected);
+        assert(new URL(emitted, request_url).origin)
+          .equals("https://primate.run");
+      }
+    }
+  });
+
+test.case("explicit external redirect output remains unchanged", assert => {
+  assert(response("https://example.com/.//next", { allowExternal: true })
+    .headers.get("Location")).equals("https://example.com//next");
+  assert(response("/.//next", { allowExternal: true }).headers.get("Location"))
+    .equals("//next");
 });

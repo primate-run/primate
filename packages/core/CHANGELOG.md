@@ -8,6 +8,13 @@
   `Content-Length`. Configure `http.body.limit`, `http.body.uploadLimit`, or
   a handler's `route.with({ limit })` for larger requests. Direct reads through
   `request.original` are not covered. This is not a streaming upload API.
+- Prevent dot-segment normalization from turning same-origin redirects into
+  protocol-relative external targets in `Location` or `Primate-Redirect`.
+  Explicit `allowExternal` behavior is unchanged.
+- Cancel discarded response bodies on HEAD requests, including GET fallback
+  streams and native responses passed to `response.abort()`, so stream-owned
+  cleanup can release timers and subscriptions. Response status and headers
+  are preserved; cancellation does not delay the HEAD response.
 
 ## 0.14.0 (2026-11-12)
 

@@ -88,9 +88,14 @@ function normalize(
 
   const absolute = /^[a-z][a-z\d+.-]*:/i.test(location)
     || location.startsWith("//");
+  // Dot-segment removal can produce a pathname starting with // even after
+  // the origin check passes. Never emit that as a same-origin reference.
+  const pathname = options.allowExternal === true
+    ? url.pathname
+    : url.pathname.replace(/^\/+/, "/");
   const normalized = options.allowExternal === true && absolute
     ? url.toString()
-    : url.pathname + url.search + url.hash;
+    : pathname + url.search + url.hash;
   const max = options.maxLocationBytes ?? 2048;
   if (!is.safeint(max) || max < 0) {
     throw new TypeError("maxLocationBytes must be a non-negative integer");

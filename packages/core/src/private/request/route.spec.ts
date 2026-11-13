@@ -11,6 +11,7 @@ import parse from "#request/parse";
 import RouteFailure from "#request/RouteFailure";
 import route from "#request/route";
 import abort from "#response/abort";
+import sse from "#response/sse";
 import type ResponseFunction from "#response/ResponseFunction";
 import fs from "@rcompat/fs";
 import test from "@rcompat/test";
@@ -268,6 +269,64 @@ test.case("response abort suppresses bodies for HEAD", async assert => {
   assert(response.headers.get("content-length")).equals("7");
   assert(events).equals([]);
 });
+
+test.case("HEAD cancels handler and aborted native streaming responses",
+  async assert => {
+    for (const aborted of [false, true]) {
+      let cancelled = 0;
+      const original = new Response(new ReadableStream({
+        cancel() { cancelled++; },
+      }), {
+        status: 202, statusText: "Accepted stream",
+        headers: { "Content-Length": "7", "X-Stream": "kept" },
+      });
+      const app = fake(async () => matched({
+        handler: () => aborted ? abort(original) : original,
+        is_head: true,
+      }), []);
+      const response = await route(app as any, request("HEAD"));
+      assert(response.body).equals(null);
+      assert(response.status).equals(202);
+      assert(response.statusText).equals("Accepted stream");
+      assert(response.headers.get("content-length")).equals("7");
+      assert(response.headers.get("x-stream")).equals("kept");
+      assert(cancelled).equals(1);
+    }
+  });
+
+test.case("repeated HEAD requests clean up SSE setup for every request",
+  async assert => {
+    let setups = 0;
+    let cleanups = 0;
+    const app = fake(async () => matched({
+      handler: () => sse(() => {
+        setups++;
+        return () => { cleanups++; };
+      }),
+      is_head: true,
+    }), []);
+    for (let count = 0; count < 20; count++) {
+      const response = await route(app as any, request("HEAD"));
+      assert(response.status).equals(200);
+      assert(response.body).equals(null);
+    }
+    assert(setups).equals(20);
+    assert(cleanups).equals(20);
+  });
+
+test.case("GET streaming bodies are retained until their consumer cancels",
+  async assert => {
+    let cancelled = 0;
+    const original = new Response(new ReadableStream({
+      cancel() { cancelled++; },
+    }));
+    const app = fake(async () => matched({ handler: () => original }), []);
+    const response = await route(app as any, request());
+    assert(response === original).true();
+    assert(cancelled).equals(0);
+    await response.body!.cancel();
+    assert(cancelled).equals(1);
+  });
 
 test.case("response abort escapes outer request hooks", async assert => {
   const events: RequestError[] = [];
