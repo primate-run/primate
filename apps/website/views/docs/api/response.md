@@ -225,7 +225,9 @@ type AbortOptions = Omit<ResponseInit, "status"> & {
 Throws an internal control-flow value carrying a native response. `body`
 defaults to `null`; `status` is required. Primate handles it without invoking
 the error route, error logger, or module error observers. A `HEAD` request keeps
-status and headers but strips the body. Call `response.abort(...)` directly;
+status and headers but cancels and strips the body. Cancellation is not
+awaited; failed cancellation does not change the HEAD response.
+Call `response.abort(...)` directly;
 do not prefix it with `throw`.
 The four Wasm SDKs return an explicit abort descriptor rather than invoking
 JS/TS control-flow abort from a nested helper.
@@ -274,7 +276,10 @@ sse(
 
 Creates a `text/event-stream` response. The setup callback runs when the stream
 starts and may return cleanup, which runs once on server close or client
-disconnect.
+disconnect. A HEAD request that runs the GET handler also cancels its discarded
+stream, running the returned cleanup without waiting for asynchronous teardown.
+Application code that locks the body stream remains responsible for releasing
+its reader; cancellation cannot take ownership of an already locked stream.
 
 [s=responses/sse]
 

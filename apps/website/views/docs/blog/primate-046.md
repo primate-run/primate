@@ -35,6 +35,13 @@ Placeholder for the second verified highlight.
 
 ## ZZZ
 
+### HEAD stream cleanup
+
+HEAD responses cancel discarded GET response streams, including SSE setup
+and native responses passed to `response.abort()`. Stream cleanup can release
+timers and subscriptions rather than leaking resources on repeated HEAD
+requests. Status and headers are preserved; cancellation is not awaited.
+
 Placeholder for the third verified highlight.
 
 ## Type export migration

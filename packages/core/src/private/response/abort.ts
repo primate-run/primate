@@ -1,4 +1,5 @@
 import type RequestFacade from "#request/RequestFacade";
+import head from "#response/head";
 import is from "@rcompat/is";
 import type { ValidStatus } from "@rcompat/http";
 
@@ -28,11 +29,7 @@ function resolve_abort(cause: unknown, request: RequestFacade) {
   if (!(cause instanceof ResponseAbort)) return undefined;
   const response = cause.response;
   return request.method === "head"
-    ? new Response(null, {
-      headers: response.headers,
-      status: response.status,
-      statusText: response.statusText,
-    })
+    ? head(response)
     : response;
 }
 
