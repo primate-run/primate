@@ -5,6 +5,18 @@ Version headings are npm package versions. The 0.44.0 package version aligned
 with the Primate 0.44 framework release, whose linked notes also cover other
 packages in that release set.
 
+## 0.45.1 (2026-11-13)
+
+[Primate 0.45.1 security release notes](https://primate.run/blog/primate-0451)
+
+- Require patched Core and Pema dependency versions addressing oversized
+  buffered bodies, email-validation ReDoS, same-origin redirect bypasses and
+  discarded HEAD stream cleanup. Update project lockfiles and reinstall;
+  verify `@primate/core` and `pema` resolve to at least 0.14.1 on this line.
+- JSON/form/text readers now default to 1 MiB and multipart/blob readers to
+  16 MiB total. Raise `http.body.limit`, `http.body.uploadLimit` or a route's
+  `limit` explicitly for larger legitimate requests; overflow returns HTTP 413.
+
 ## 0.45.0 (2026-11-12)
 
 [Primate 0.45 release notes](https://primate.run/blog/primate-045)

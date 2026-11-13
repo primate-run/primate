@@ -1,6 +1,6 @@
 # @primate/core changelog
 
-## Unreleased (0.45 maintenance)
+## 0.14.1 (2026-11-13)
 
 - Bound buffered request bodies before decoding and validation: 1 MiB for
   JSON/form/text and 16 MiB total for multipart/blob by default. Overflow

@@ -232,12 +232,14 @@ test.case("Go module proxy uses Repopack release discovery", async assert => {
 
   const list = await tab.fetch("/primate.run/go/@v/list");
   assert(list.status).equals(200);
-  assert(await list.text()).equals("");
+  const versions = (await list.text()).trim().split("\n");
   assert(list.headers.get("cache-control") ?? "").equals("public, max-age=60");
 
   const latest = await tab.fetch("/primate.run/go/@latest");
-  assert(latest.status).equals(404);
-  assert(latest.headers.get("cache-control") ?? "").equals("no-store");
+  assert(latest.status).equals(200);
+  assert(versions).includes((await latest.json()).Version);
+  assert(latest.headers.get("cache-control") ?? "")
+    .equals("public, max-age=60");
 
   const invalid = await tab.fetch("/primate.run/go/@v/current.zip");
   assert(invalid.status).equals(404);
@@ -1650,6 +1652,27 @@ test.case("transaction examples render as route handlers", async assert => {
     }
   }
 });
+
+test.case("patch release renders security and lockfile upgrade guidance",
+  async assert => {
+    await using tab = await browser.open();
+    const manifest = await fs.ref(import.meta.dirname)
+      .join("../../../packages/primate/package.json")
+      .json<{ version: string }>();
+    const slug = `primate-${manifest.version.replaceAll(".", "")}`;
+    const post = await tab.fetch(`/blog/${slug}`);
+    assert(post.status).equals(200);
+    await tab.goto(`/blog/${slug}`);
+    const text_content = tab.get("main article").text() ?? "";
+    for (const text of ["Bounded bodies", "Safer validation",
+      "Response hardening", "Update dependencies and lockfiles",
+      "http.body.uploadLimit", "flog upgrade", "413"]) {
+      assert(text_content).includes(text);
+    }
+    const changelog = await tab.fetch("/api/changelog.md");
+    assert(changelog.status).equals(200);
+    assert(await changelog.text()).includes(`## ${manifest.version} (`);
+  });
 
 test.case("missing blog posts remain unroutable", async assert => {
   await using tab = await browser.open();

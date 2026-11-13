@@ -2662,7 +2662,7 @@
     },
     "packages/core": {
       "name": "@primate/core",
-      "version": "0.14.0",
+      "version": "0.14.1",
       "path": "packages/core"
     },
     "packages/eta": {
@@ -2727,7 +2727,7 @@
     },
     "packages/pema": {
       "name": "pema",
-      "version": "0.14.0",
+      "version": "0.14.1",
       "path": "packages/pema"
     },
     "packages/postgresql": {
@@ -2737,7 +2737,7 @@
     },
     "packages/primate": {
       "name": "primate",
-      "version": "0.45.0",
+      "version": "0.45.1",
       "path": "packages/primate"
     },
     "packages/python": {
