@@ -14,6 +14,12 @@ started.
 
 ## XXX
 
+### Email validation hardening
+
+Pema's `p.string.email()` rejects hostile long dot sequences without quadratic
+regular-expression backtracking. The accepted email formats are unchanged;
+no application migration is required.
+
 Placeholder for the first verified highlight.
 
 ## YYY

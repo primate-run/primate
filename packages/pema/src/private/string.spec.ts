@@ -169,6 +169,40 @@ test.case("validator: email custom message", assert => {
   }
 });
 
+test.case("email preserves the previous accepted language", assert => {
+  const previous = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
+  const email = p.string.email();
+  function accepts(value: string) {
+    try {
+      email.parse(value);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function check(value: string) {
+    assert(accepts(value)).equals(previous.test(value));
+    if (value.length === 6) return;
+    for (const character of ["a", ".", "@", " ", "\n"]) {
+      check(value + character);
+    }
+  }
+  check("");
+  for (const value of ["a@..b", "a@b..c", "a@.b.c", "a@b.c.",
+    "a@é.例", "a@b.c\n"]) {
+    assert(accepts(value)).equals(previous.test(value));
+  }
+});
+
+test.case("email rejects hostile dot runs without blocking the event loop",
+  assert => {
+    const schema = p({ email: p.string.email() });
+    const hostile = `a@${".".repeat(400_000)}@`;
+    const start = performance.now();
+    assert(() => schema.parse({ email: hostile })).throws();
+    assert(performance.now() - start < 2_000).true();
+  });
+
 test.case("validator: min", assert => {
   assert(() => p.string.min(-10)).throws(Code.min_negative);
   assert(() => p.string.min(Infinity)).throws(Code.min_limit_not_finite);

@@ -44,6 +44,11 @@ Cardinality bounds must be finite, nonnegative integers. Each validator accepts
 a message string or `{ message }`; the message may also be a function of the
 parsed value.
 
+`email()` checks a non-whitespace local part and a domain with an interior dot;
+it does not verify mailbox ownership or deliverability. Its built-in pattern
+avoids ambiguous dot matching that could cause quadratic backtracking on long
+invalid input. Apply `max()` as well when your application needs a length bound.
+
 ```ts
 const Password = p.string.min(12, "Use at least 12 characters");
 const Slug = p.string.startsWith("/", { message: "Start with /" });
