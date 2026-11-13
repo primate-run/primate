@@ -71,6 +71,11 @@ redirect(
 
 Redirects to a string or structured same-origin target. The status defaults to
 `302`; the second argument may be a redirect status number or options object.
+
+Same-origin redirect paths have a single leading slash after URL
+normalization, including when dot segments or a relative redirect from the
+request URL would otherwise produce `//`. This prevents browsers and enhanced
+navigation from interpreting the emitted path as another host.
 The response has an empty body, `Content-Length: 0`, and
 `Cache-Control: no-cache`.
 

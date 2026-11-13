@@ -24,6 +24,13 @@ Placeholder for the first verified highlight.
 
 ## YYY
 
+### Same-origin redirect hardening
+
+Same-origin redirects normalize leading slashes after resolving dot segments.
+Both ordinary and enhanced navigation preserve the origin restriction, even
+for relative redirects from request paths beginning with repeated slashes.
+Explicit `allowExternal` behavior is unchanged.
+
 Placeholder for the second verified highlight.
 
 ## ZZZ

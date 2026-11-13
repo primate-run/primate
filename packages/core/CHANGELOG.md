@@ -1,5 +1,11 @@
 # @primate/core changelog
 
+## Unreleased
+
+- Prevent dot-segment normalization from turning same-origin redirects into
+  protocol-relative external targets in `Location` or `Primate-Redirect`.
+  Explicit `allowExternal` behavior is unchanged.
+
 ## 0.14.0 (2026-11-12)
 
 - Added scoped SQL Store transactions with explicit commit/rollback and held
