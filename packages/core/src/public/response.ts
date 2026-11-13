@@ -11,7 +11,7 @@ import view from "#response/view";
 import ws from "#response/ws";
 import $null from "#response/null";
 
-export type { Deferred } from "#response/defer";
+export type { ResponseDeferred } from "#response/defer";
 
 const response = {
   abort,

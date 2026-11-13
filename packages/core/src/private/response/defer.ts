@@ -3,9 +3,9 @@ import is from "@rcompat/is";
 const brand = Symbol("response.defer");
 
 type DeferredPromise<T> = Promise<T> & { readonly [brand]: true };
-export type Deferred<T> = T | Promise<T>;
+export type ResponseDeferred<T> = T | Promise<T>;
 
-function defer<T>(value: T | PromiseLike<T>): Deferred<Awaited<T>> {
+function defer<T>(value: T | PromiseLike<T>): ResponseDeferred<Awaited<T>> {
   const promise = Promise.resolve(value)
     .then(result => result) as DeferredPromise<Awaited<T>>;
   Object.defineProperty(promise, brand, { value: true });

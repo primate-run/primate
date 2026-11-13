@@ -1,6 +1,6 @@
 import navigation from "#client/navigate";
 import navigation_event from "#client/navigation-event";
-import type { NavigateOptions } from "#client/navigate";
+import type { NavigationOptions } from "#client/navigate";
 import type {
   NavigationEventDetail,
   NavigationListener,
@@ -9,7 +9,7 @@ import type {
 
 function navigate(
   href: string,
-  options_or_event?: NavigateOptions | Event,
+  options_or_event?: NavigationOptions | Event,
   event?: Event,
 ) {
   return navigation.go(href, options_or_event, event);
@@ -20,7 +20,7 @@ navigate.after = navigation_event.after;
 navigate.state = navigation.state;
 
 export type {
-  NavigateOptions,
+  NavigationOptions,
   NavigationEventDetail,
   NavigationListener,
   NavigationSource,

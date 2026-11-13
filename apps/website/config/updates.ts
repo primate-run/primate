@@ -11,6 +11,30 @@ type Updates = {
 const updates: Updates = {
   current: "0.45",
   transitions: {
+    "0.45": {
+      to: "0.46",
+      todos: [
+        {
+          packages: ["primate"],
+          todo: "Rename the `primate/navigate` type import `NavigateOptions` "
+            + "to `NavigationOptions`.",
+        },
+        {
+          packages: ["primate"],
+          todo: "From `primate/response`, rename the `Deferred` type "
+            + "to `ResponseDeferred`; import `ServeApp` from "
+            + "`primate/serve` instead. For custom frontend integrations, "
+            + "import `ViewResponse` from `@primate/core/client`.",
+        },
+        {
+          packages: ["@primate/core"],
+          todo: "In `@primate/core/navigate` and `@primate/core/client`, "
+            + "rename `NavigateOptions` to `NavigationOptions`; in "
+            + "`@primate/core/response`, rename `Deferred` to "
+            + "`ResponseDeferred`.",
+        },
+      ],
+    },
     "0.44": {
       to: "0.45",
       todos: [

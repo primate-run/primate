@@ -60,7 +60,7 @@ type Location = {
   search: string;
 };
 
-export type NavigateOptions = {
+export type NavigationOptions = {
   replace?: boolean;
   shallow?: boolean;
   state?: unknown;
@@ -253,13 +253,13 @@ function refresh() {
 
 async function go(
   href: string,
-  options_or_event: NavigateOptions | Event = {},
+  options_or_event: NavigationOptions | Event = {},
   passed_event?: Event,
 ) {
   const has_event = is.function(
     (options_or_event as Partial<Event>).preventDefault,
   );
-  const options = has_event ? {} : options_or_event as NavigateOptions;
+  const options = has_event ? {} : options_or_event as NavigationOptions;
   const event = has_event ? options_or_event as Event : passed_event;
   const { location } = globalThis;
   const url = new URL(href, location.href);

@@ -15,7 +15,7 @@ import create_form from "#client/create-form";
 import type Data from "#client/Data";
 import modules from "#client/modules";
 import navigate from "#client/navigate";
-import type { NavigateOptions } from "#client/navigate";
+import type { NavigationOptions } from "#client/navigate";
 import type {
   NavigationEventDetail,
   NavigationListener,
@@ -62,7 +62,7 @@ export type {
   ValidateInit,
   ValidateUpdater,
   ValidationError,
-  NavigateOptions,
+  NavigationOptions,
   NavigationEventDetail,
   NavigationListener,
   NavigationSource,

@@ -24,4 +24,17 @@ Placeholder for the second verified highlight.
 
 Placeholder for the third verified highlight.
 
+## Type export migration
+
+Import `NavigationOptions` (formerly `NavigateOptions`) from
+`primate/navigate`, and `ResponseDeferred` (formerly `Deferred`) from
+`primate/response`. Import `ServeApp` from `primate/serve`, not
+`primate/response`. Frontend integration authors can import `ViewResponse`
+from `@primate/core/client`; it is no longer re-exported from
+`primate/response`. `AppFacade` remains the configured application type
+exported by `primate/app`. Direct Core consumers should make the corresponding
+`NavigationOptions` change in `@primate/core/navigate` and
+`@primate/core/client`, and use `ResponseDeferred` in
+`@primate/core/response`.
+
 [quickstart]: /docs/quickstart

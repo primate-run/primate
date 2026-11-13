@@ -889,13 +889,12 @@ test.case("Response API documents helpers and exported types", async assert => {
     ["response.abort()", "response-abort"],
     ["response.null()", "response-null"],
     ["response.defer()", "response-defer"],
-    ["Deferred", "deferred"],
+    ["ResponseDeferred", "responsedeferred"],
     ["response.sse()", "response-sse"],
     ["SSESource", "ssesource"],
     ["response.ws()", "response-ws"],
     ["ResponseFunction", "responsefunction"],
     ["ServeApp", "serveapp"],
-    ["ViewResponse", "viewresponse"],
     ["Browser availability", "browser-availability"],
   ] as const;
   const ids = new Set(
@@ -1096,7 +1095,7 @@ test.case("Navigate and Events APIs expose browser and channel contracts",
     const pages = [
       ["/api/navigate", "Primate — Navigate API", [
         ["navigate()", "navigate"],
-        ["NavigateOptions", "navigateoptions"],
+        ["NavigationOptions", "navigationoptions"],
         ["options.replace", "options-replace"],
         ["options.shallow", "options-shallow"],
         ["options.state", "options-state"],
@@ -1147,7 +1146,7 @@ test.case("Navigate and Events APIs expose browser and channel contracts",
     const signature = [...document.querySelectorAll("main article pre")]
       .find(block => block.textContent.includes("function navigate("))!;
     assert(is.null(signature.querySelector(
-      'a.api-type[href="/api/navigate#navigateoptions"]',
+      'a.api-type[href="/api/navigate#navigationoptions"]',
     ))).false();
     const detail = [...document.querySelectorAll("main article pre")]
       .find(block => block.textContent.includes(
@@ -1276,7 +1275,12 @@ test.case("update endpoint identifies release lines", async assert => {
 
   const latest = await tab.fetch("/update?from=0.45");
   assert(latest.status).equals(200);
-  assert(await latest.json()).equals({ current: "0.45", to: null, todos: [] });
+  const next: unknown = await latest.json();
+  assert(is.dict(next)).true();
+  if (!is.dict(next)) return;
+  assert(next.current).equals("0.45");
+  assert(next.to).equals("0.46");
+  assert(is.array(next.todos) && next.todos.length > 0).true();
 });
 
 test.case("Building combines runtimes and targets before Testing",

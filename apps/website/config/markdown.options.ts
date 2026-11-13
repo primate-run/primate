@@ -96,8 +96,8 @@ const api_types: Record<string, { href: string; title: string }> = {
     href: "/api/app#app-config",
     title: "Value inferred from a configuration path",
   },
-  Deferred: {
-    href: "/api/response#deferred",
+  ResponseDeferred: {
+    href: "/api/response#responsedeferred",
     title: "Immediate or deferred prop value",
   },
   DateOperators: {
@@ -121,8 +121,8 @@ const api_types: Record<string, { href: string; title: string }> = {
     title: "Typed translation facade",
   },
   Module: { href: "/api/module#module", title: "Primate extension module" },
-  NavigateOptions: {
-    href: "/api/navigate#navigateoptions",
+  NavigationOptions: {
+    href: "/api/navigate#navigationoptions",
     title: "Client navigation options",
   },
   NavigationEventDetail: {
@@ -281,10 +281,6 @@ const api_types: Record<string, { href: string; title: string }> = {
   ViewOptions: {
     href: "/api/response#viewoptions",
     title: "View rendering and response options",
-  },
-  ViewResponse: {
-    href: "/api/response#viewresponse",
-    title: "Frontend view response factory",
   },
 };
 

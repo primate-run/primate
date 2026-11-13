@@ -10,7 +10,7 @@ TypeScript types.
 ```ts
 import navigate from "primate/navigate";
 import type {
-  NavigateOptions,
+  NavigationOptions,
   NavigationEventDetail,
   NavigationListener,
   NavigationSource,
@@ -27,7 +27,7 @@ partitions, and workflow examples.
 ```ts api-types
 function navigate(
   href: string,
-  optionsOrEvent?: NavigateOptions | Event,
+  optionsOrEvent?: NavigationOptions | Event,
   event?: Event,
 ): Promise<void>;
 ```
@@ -47,12 +47,12 @@ or hands navigation to the browser. It does not return a success flag.
 await navigate("/projects/42", { replace: true });
 ```
 
-## `NavigateOptions`
+## `NavigationOptions`
 
 Named type export accepted by [`navigate()`](#navigate).
 
 ```ts
-type NavigateOptions = {
+type NavigationOptions = {
   replace?: boolean;
   shallow?: boolean;
   state?: unknown;

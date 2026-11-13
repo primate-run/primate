@@ -4,18 +4,16 @@ title: Response API
 
 # Response API
 
-`primate/response` exports server response helpers and the types used by custom
-response functions and frontend integrations.
+`primate/response` exports server response helpers and their public types.
 
 ```ts
 import response from "primate/response";
-import type {
-  Deferred,
-  ResponseFunction,
-  ServeApp,
-  ViewResponse,
-} from "primate/response";
+import type { ResponseDeferred, ResponseFunction } from "primate/response";
+import type { ServeApp } from "primate/serve";
 ```
+
+Other type names in the signatures below describe argument shapes; they are
+not named exports of `primate/response`.
 
 Helpers return [`ResponseFunction`](#responsefunction) values that Primate
 executes with the current serving app and request. See the
@@ -246,7 +244,7 @@ Returns a response function producing an empty `204` response.
 ## `response.defer()`
 
 ```ts api-types
-defer<T>(value: T | PromiseLike<T>): Deferred<Awaited<T>>;
+defer<T>(value: T | PromiseLike<T>): ResponseDeferred<Awaited<T>>;
 ```
 
 Wraps the input in a branded promise used for direct page and layout props.
@@ -256,13 +254,13 @@ response. The wrapper observes rejection early without changing the promise
 consumed by rendering.
 Use this helper with JS/TS page and layout props.
 
-## `Deferred`
+## `ResponseDeferred`
 
 Named type export representing the server-rendered or client-navigation form
 of a deferred value.
 
 ```ts
-type Deferred<T> = T | Promise<T>;
+type ResponseDeferred<T> = T | Promise<T>;
 ```
 
 ## `response.sse()`
@@ -335,8 +333,9 @@ request to return a native response, rendered view, `null`, or `undefined`.
 
 ## `ServeApp`
 
-Named type export for the first [`ResponseFunction`](#responsefunction)
-argument. It is the full serving application class; response authors most
+Type export from `primate/serve` for the first
+[`ResponseFunction`](#responsefunction) argument. It is the full serving
+application class; response authors most
 commonly use this response-related subset:
 
 ```ts api-types
@@ -352,18 +351,6 @@ interface ServeApp {
 The interface above is a focused view, not a separate exported declaration.
 `respond()` applies response defaults and content length, while `media()` sets
 the requested content type and defaults the status to `200`.
-
-## `ViewResponse`
-
-Named type export used by frontend modules to register view response factories.
-
-```ts api-types
-type ViewResponse = (
-  name: string,
-  props?: Dict,
-  options?: ViewOptions,
-) => ResponseFunction;
-```
 
 ## Browser availability
 
