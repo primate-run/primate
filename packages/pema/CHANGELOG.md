@@ -11,7 +11,8 @@
   rounding policy before validation. Already-rounded JavaScript number inputs
   are unchanged; pass strings or bigint values when exactness matters.
 
-Reported in [#286](https://github.com/primate-run/primate/issues/286).
+The Primate team would like to thank [The PLSE Group](https://ucsbplse.github.io/)
+for reporting this issue.
 
 ## 0.14.1 (2026-11-13)
 
