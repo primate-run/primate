@@ -4,6 +4,16 @@ const buttonId = "docs-menu-button";
 const navigationId = "docs-navigation";
 const backdropId = "docs-menu-backdrop";
 const mobileQuery = "(max-width: 1200px)";
+const scroll_positions = new Map<string, number>();
+
+function remember_scroll(sidebar: HTMLElement) {
+  scroll_positions.set(sidebar.dataset.base!, sidebar.scrollTop);
+}
+
+function restore_scroll(sidebar: HTMLElement) {
+  const position = scroll_positions.get(sidebar.dataset.base!);
+  if (!is.undefined(position)) sidebar.scrollTop = position;
+}
 
 function button() {
   return document.getElementById(buttonId) as HTMLButtonElement | null;
@@ -64,6 +74,8 @@ function sync() {
   }
 }
 
-const docs_navigation = { close, mobileQuery, open, sync, toggle };
+const docs_navigation = {
+  close, mobileQuery, open, remember_scroll, restore_scroll, sync, toggle,
+};
 
 export default docs_navigation;

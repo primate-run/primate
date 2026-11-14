@@ -1581,6 +1581,42 @@ test.case("docs navigation adapts across responsive widths", async assert => {
   assert(document().querySelector("#docs-menu-button")).equals(null);
 });
 
+test.case("docs and API sidebars retain scroll across client navigation",
+  async assert => {
+    if (!csr) return;
+    await using tab = await browser.open();
+    const sidebar = () => tab.window.document.querySelector<HTMLElement>(
+      "#docs-navigation",
+    )!;
+
+    for (const [start, next] of [
+      ["/docs/routing", "/docs/pema"],
+      ["/api/route", "/api/request"],
+    ]) {
+      await tab.goto(start);
+      sidebar().scrollTop = 165;
+      assert(sidebar().scrollTop).equals(165);
+      sidebar().querySelector<HTMLAnchorElement>(`a[href="${next}"]`)!.click();
+      await tab.waitfor(() => tab.pathname() === next);
+      assert(sidebar().scrollTop).equals(165);
+      await tab.back();
+      await tab.waitfor(() => tab.pathname() === start);
+      assert(sidebar().scrollTop).equals(165);
+      await tab.forward();
+      await tab.waitfor(() => tab.pathname() === next);
+      assert(sidebar().scrollTop).equals(165);
+    }
+
+    await tab.goto("/docs/routing");
+    sidebar().scrollTop = 190;
+    sidebar().dispatchEvent(new tab.window.Event("scroll"));
+    await tab.click('.navbar a[href="/api"]');
+    await tab.waitfor(() => tab.pathname() === "/api");
+    await tab.back();
+    await tab.waitfor(() => tab.pathname() === "/docs/routing");
+    assert(sidebar().scrollTop).equals(190);
+  });
+
 test.case("code example tabs expose and update their selected state",
   async assert => {
     await using tab = await browser.open();

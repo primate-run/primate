@@ -34,6 +34,7 @@ export interface Input {
 <nav/sidebarEl
   id="docs-navigation"
   aria-label=input.label
+  data-base=input.base
   data-open="false"
   class="sidebar"
 >
@@ -73,11 +74,19 @@ export interface Input {
   };
 
   const closeOnResize = () => docs_navigation.sync();
+  const sidebar = sidebarEl();
+  const rememberScroll = () => {
+    if (sidebar) docs_navigation.remember_scroll(sidebar);
+  };
 
   document.addEventListener("keydown", closeOnEscape);
   window.addEventListener("resize", closeOnResize);
-  sidebarEl()?.addEventListener("click", closeDrawer);
+  window.addEventListener("popstate", rememberScroll);
+  sidebar?.addEventListener("scroll", rememberScroll);
+  sidebar?.addEventListener("click", rememberScroll, true);
+  sidebar?.addEventListener("click", closeDrawer);
   docs_navigation.sync();
+  if (sidebar) docs_navigation.restore_scroll(sidebar);
 
   function refresh() {
     teardown();
@@ -199,6 +208,8 @@ export interface Input {
   const unsubscribe = navigate.after(() => {
     docs_navigation.close(false);
     refresh();
+    const current = sidebarEl();
+    if (current) docs_navigation.restore_scroll(current);
   });
 
   $signal.addEventListener(
@@ -208,7 +219,10 @@ export interface Input {
       teardown();
       document.removeEventListener("keydown", closeOnEscape);
       window.removeEventListener("resize", closeOnResize);
-      sidebarEl()?.removeEventListener("click", closeDrawer);
+      window.removeEventListener("popstate", rememberScroll);
+      sidebar?.removeEventListener("scroll", rememberScroll);
+      sidebar?.removeEventListener("click", rememberScroll, true);
+      sidebar?.removeEventListener("click", closeDrawer);
       docs_navigation.close(false);
     },
     {

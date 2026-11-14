@@ -71,5 +71,11 @@ exported by `primate/app`. Direct Core consumers should make the corresponding
 Import the database adapter type `DB` from `primate/db` and the localization
 configuration type `I18NConfig` from `primate/i18n`. Both are type-only exports.
 
+## Website navigation
+
+Documentation and API reference sidebars now keep their scroll position when
+you follow links within the site or use the browser's back and forward buttons.
+The mobile navigation drawer still closes after selecting a page.
+
 [quickstart]: /docs/quickstart
 [Primate 0.45.1]: /blog/primate-0451
