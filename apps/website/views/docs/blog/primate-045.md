@@ -254,6 +254,11 @@ The `.sequence()` Store field helper introduced in 0.44 is removed. If you used
 it, replace it with an ordinary unsigned field and supply its values yourself;
 preserve any previously issued sequence values when changing allocators.
 
+## Acknowledgements
+
+The Primate team would like to thank [lioloc](https://github.com/liolocs)
+for contributing iOS app support.
+
 ## Fin
 
 If you like Primate, consider [joining our Discord server][discord], visiting us
