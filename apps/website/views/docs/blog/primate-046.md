@@ -77,5 +77,11 @@ Documentation and API reference sidebars now keep their scroll position when
 you follow links within the site or use the browser's back and forward buttons.
 The mobile navigation drawer still closes after selecting a page.
 
+The API sidebar now has a **Changelogs** category with separate histories for
+[Primate](/api/changelog), [Core](/api/changelog/core), and
+[Pema](/api/changelog/pema), rendered from each package's maintained changelog.
+The existing Primate changelog URL is unchanged, and all three pages also have
+`.md` source URLs.
+
 [quickstart]: /docs/quickstart
 [Primate 0.45.1]: /blog/primate-0451

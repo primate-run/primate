@@ -3,7 +3,15 @@ import type { Component } from "@primate/markdown";
 import is from "@rcompat/is";
 import response from "primate/response";
 import route from "primate/route";
-import changelog from "../../../../../packages/primate/CHANGELOG.md";
+import core_changelog from "../../../../../packages/core/CHANGELOG.md";
+import pema_changelog from "../../../../../packages/pema/CHANGELOG.md";
+import primate_changelog from "../../../../../packages/primate/CHANGELOG.md";
+
+const changelogs = new Map<string, Component>([
+  ["changelog", primate_changelog as Component],
+  ["changelog/core", core_changelog as Component],
+  ["changelog/pema", pema_changelog as Component],
+]);
 
 export default route({
   get(request) {
@@ -11,9 +19,8 @@ export default route({
     const page = is.array(raw_page) ? raw_page.join("/") : raw_page;
     const markdown = page.endsWith(".md");
     const id = markdown ? page.slice(0, -".md".length) : page;
-    const component = id === "changelog"
-      ? changelog as Component
-      : app.views.try(`docs/api/${id}.md`) as Component | undefined;
+    const component = changelogs.get(id)
+      ?? app.views.try(`docs/api/${id}.md`) as Component | undefined;
     if (is.undefined(component)) {
       return response.text("Not found", { status: 404 });
     }

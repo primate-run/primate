@@ -27,4 +27,13 @@ routes, runtime services and data. Browser APIs and testing follow.
 - [Events](/api/events) — Subscribe to browser lifecycle and navigation events.
 - [Test Application](/api/test) — Build an application test harness and make
   in-process requests.
-- [Changelog](/api/changelog) — Read the `primate` package release history.
+
+## Changelogs
+
+Read each package's own release history, using its npm package versions:
+
+- [Primate](/api/changelog) — `primate`.
+- [Core](/api/changelog/core) — `@primate/core`.
+- [Pema](/api/changelog/pema) — `pema`.
+
+Append `.md` to a changelog URL to read its Markdown source.

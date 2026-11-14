@@ -65,12 +65,16 @@ export default {
           href: "/test",
           title: "Test Application",
         },
-        {
-          href: "/changelog",
-          title: "Changelog",
-        },
       ],
       title: "API",
+    },
+    {
+      items: [
+        { href: "/changelog", title: "Primate" },
+        { href: "/changelog/core", title: "Core" },
+        { href: "/changelog/pema", title: "Pema" },
+      ],
+      title: "Changelogs",
     },
   ],
   sidebar: [
