@@ -30,6 +30,29 @@ p.loose.u16.parse("8080"); // 8080
 p.u16.parse("8080");       // ParseError
 ```
 
+Loose bigint schemas (`bigint`, `biguint`, `i64`, `u64`, `i128`, `u128`)
+preserve integer strings exactly, including values beyond JavaScript's safe
+integer range:
+
+```ts
+p.loose.bigint.parse("9007199254740993"); // 9007199254740993n
+p.loose.u64.parse("18446744073709551615"); // 18446744073709551615n
+p.loose.bigint.parse("4.2e1"); // 42n
+```
+
+Decimal strings may include surrounding whitespace, a sign, a decimal point,
+or an exponent, but must represent an **exact integer** within the schema's
+range. Genuinely fractional strings, including `"1.0000000000000001"`, are
+rejected rather than rounded. If your application needs rounding, apply an
+explicit rounding policy before validation. Hexadecimal/binary/octal prefixes,
+numeric separators, bigint `n` suffixes, and non-finite numeric forms are not
+accepted as strings.
+
+JavaScript `number` inputs retain their existing precision semantics: a bigint
+schema cannot recover digits already lost when a number was created. Use a
+string or bigint input when exactness matters. Strict schemas do not coerce
+strings or numbers to bigint.
+
 ## Numeric validators
 
 Numeric types expose:
