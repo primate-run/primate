@@ -1,6 +1,6 @@
 # Pema changelog
 
-## Unreleased (0.45 maintenance)
+## 0.14.2 (2026-11-14)
 
 - Preserve exact integer values when loose bigint schemas coerce decimal
   strings, including integer-valued decimal-point and exponent forms. This
