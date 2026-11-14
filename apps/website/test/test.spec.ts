@@ -113,6 +113,8 @@ test.case("grouped website sections preserve public URLs", async assert => {
     ["/api/module", "main article"],
     ["/api/store", "main article"],
     ["/api/changelog", "main article"],
+    ["/api/changelog/core", "main article"],
+    ["/api/changelog/pema", "main article"],
     ["/blog", "main.blog"],
     ["/blog/primate-042", "article.blog"],
   ] as const;
@@ -317,7 +319,7 @@ test.case("API overview links every public reference", async assert => {
     .equals("page");
   assert([...document.querySelectorAll(".sidebar li.heading")]
     .map(heading => heading.textContent.trim()))
-    .equals(["API"]);
+    .equals(["API", "Changelogs"]);
   const references = [
     "/api/app",
     "/api/module",
@@ -331,6 +333,8 @@ test.case("API overview links every public reference", async assert => {
     "/api/events",
     "/api/test",
     "/api/changelog",
+    "/api/changelog/core",
+    "/api/changelog/pema",
   ];
   assert([...document.querySelectorAll<HTMLAnchorElement>(
     'main article > ul > li > a[href^="/api/"]',
@@ -373,6 +377,59 @@ test.case("package changelog renders its owned release history",
     assert(missing.status).equals(404);
 });
 
+test.case("Core and Pema changelogs render their package-owned sources",
+  async assert => {
+    await using tab = await browser.open();
+    for (const [name, label, title, version] of [
+      ["core", "Core", "@primate/core changelog", "0-14-1-2026-11-13"],
+      ["pema", "Pema", "Pema changelog", "0-14-2-2026-11-14"],
+    ]) {
+      const path = `/api/changelog/${name}`;
+      await tab.goto(path);
+      const { document } = tab.window;
+      assert(document.title).equals(`Primate — ${title}`);
+      const current = document.querySelector(
+        `.sidebar a[href="${path}"]`,
+      );
+      assert(current?.textContent).equals(label);
+      assert(current?.getAttribute("aria-current")).equals("page");
+      assert(is.null(document.getElementById(version))).false();
+      assert(is.null(document.querySelector(
+        `.sidebar a[href="${path}#${version}"]`,
+      ))).false();
+      const source = await tab.fetch(`${path}.md`);
+      assert(source.status).equals(200);
+      const owned = await fs.ref(import.meta.dirname)
+        .join(`../../../packages/${name}/CHANGELOG.md`).text();
+      assert(await source.text()).equals(owned);
+    }
+    for (const name of ["missing", "sqlite", "__proto__", "constructor"]) {
+      for (const extension of ["", ".md"]) {
+        const response = await tab.fetch(`/api/changelog/${name}${extension}`);
+        assert(response.status).equals(404);
+      }
+    }
+  });
+
+test.case("package changelog links navigate client-side", async assert => {
+  if (!csr) return;
+  await using tab = await browser.open();
+  await tab.goto("/api/changelog");
+  for (const [path, title] of [
+    ["/api/changelog/core", "@primate/core changelog"],
+    ["/api/changelog/pema", "Pema changelog"],
+    ["/api/changelog", "Package changelog"],
+  ]) {
+    await tab.click(`.sidebar a[href="${path}"]`);
+    await tab.waitfor(() => tab.pathname() === path);
+    assert(tab.window.document.title).equals(`Primate — ${title}`);
+    assert(tab.get("main article h1").text()).includes(title);
+    assert(tab.window.document.querySelector(`.sidebar a[href="${path}"]`)
+      ?.getAttribute("aria-current"))
+      .equals("page");
+  }
+});
+
 test.case("Store API matches the public application surface", async assert => {
   await using tab = await browser.open();
   await tab.goto("/api/store");
@@ -386,7 +443,7 @@ test.case("Store API matches the public application surface", async assert => {
     .false();
   assert([...document.querySelectorAll(".sidebar li.heading")]
     .map(heading => heading.textContent.trim()))
-    .equals(["API"]);
+    .equals(["API", "Changelogs"]);
   assert(document.querySelector('.sidebar a[href="/api/store"]')
     ?.getAttribute("aria-current"))
     .equals("page");
